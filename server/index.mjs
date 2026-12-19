@@ -23,6 +23,8 @@ fs.mkdirSync(JOBS_DIR, { recursive: true });
 fs.mkdirSync(REF_DIR, { recursive: true });
 fs.mkdirSync(BRAND_DATA_DIR, { recursive: true });
 
+const ALLOWED_MIME = /^(image|video|audio)\//;
+const ALLOWED_EXT = /\.(png|jpe?g|gif|webp|svg|mp4|mov|webm|mkv|m4v|mp3|wav|ogg|m4a|pdf|txt|md|json|csv)$/i;
 const upload = multer({
   storage: multer.diskStorage({
     destination: (req, file, cb) => cb(null, REF_DIR),
@@ -31,8 +33,8 @@ const upload = multer({
       cb(null, `ref-${Date.now()}-${crypto.randomBytes(3).toString("hex")}${safeExt}`);
     },
   }),
-  limits: { fileSize: 60 * 1024 * 1024 },
-  fileFilter: (req, file, cb) => cb(null, /^video\//.test(file.mimetype) || /\.(mp4|mov|webm|mkv|m4v)$/i.test(file.originalname || "")),
+  limits: { fileSize: 25 * 1024 * 1024, files: 21 },
+  fileFilter: (req, file, cb) => cb(null, ALLOWED_MIME.test(file.mimetype) || ALLOWED_EXT.test(file.originalname || "")),
 });
 
 function autoEditorAvailable() {
@@ -115,27 +117,30 @@ app.get("/api/jobs", (req, res) => {
   res.json({ jobs });
 });
 
-app.post("/api/jobs", upload.single("referenceVideo"), async (req, res) => {
-  try {
-    const body = req.body || {};
-    const brief = String(body.brief || "").replace(/\s+/g, " ").trim();
-    if (brief.length < 4) {
-      if (req.file) fs.unlinkSync(req.file.path);
-      return res.status(400).json({ error: "اكتب وصفاً قصيراً للفيديو (4 أحرف على الأقل)." });
-    }
-    let referenceFile = null;
-    if (req.file) {
-      const info = await probe(req.file.path);
+app.post("/api/jobs", upload.any(), async (req, res) => {
+    try {
+      const body = req.body || {};
+      const brief = String(body.brief || "").replace(/\s+/g, " ").trim();
+      const files = req.files || [];
+      const refFile = files.find((f) => f.fieldname === "referenceVideo");
+      const attachments = files.filter((f) => f.fieldname === "attachments");
+      if (brief.length < 4) {
+        files.forEach((f) => { try { fs.unlinkSync(f.path); } catch {} });
+        return res.status(400).json({ error: "اكتب وصفاً قصيراً للفيديو (4 أحرف على الأقل)." });
+      }
+      let referenceFile = null;
+      if (refFile) {
+      const info = await probe(refFile.path);
       const id = crypto.randomBytes(4).toString("hex");
       const sheetName = `ref-${id}.jpg`;
       let sheetOk = false;
       if (info.ok && info.hasVideo) {
-        const cs = await contactSheet({ video: req.file.path, out: path.join(REF_DIR, sheetName), duration: info.duration, frames: 6, cols: 3, rows: 2 });
+        const cs = await contactSheet({ video: refFile.path, out: path.join(REF_DIR, sheetName), duration: info.duration, frames: 6, cols: 3, rows: 2 });
         sheetOk = cs.ok;
       }
       referenceFile = {
-        originalName: String(req.file.originalname || "reference").slice(0, 120),
-        storedName: req.file.filename,
+        originalName: String(refFile.originalname || "reference").slice(0, 120),
+        storedName: refFile.filename,
         duration: info.duration || 0,
         width: info.width || 0,
         height: info.height || 0,
@@ -146,6 +151,14 @@ app.post("/api/jobs", upload.single("referenceVideo"), async (req, res) => {
     } else if (String(body.reference || "").trim().length >= 3) {
       saveReference({ id: crypto.randomBytes(4).toString("hex"), createdAt: new Date().toISOString(), kind: "text", description: String(body.reference).trim().slice(0, 600) });
     }
+
+    const attachmentList = attachments.map((f) => ({
+      originalName: String(f.originalname || "file").slice(0, 120),
+      storedName: f.filename,
+      mimeType: f.mimetype,
+      size: f.size,
+      createdAt: new Date().toISOString(),
+    }));
 
     const id = newJobId();
     const record = createJobRecord({
@@ -162,18 +175,13 @@ app.post("/api/jobs", upload.single("referenceVideo"), async (req, res) => {
       cta: String(body.cta || "").trim().slice(0, 26),
       reference: String(body.reference || "").trim().slice(0, 500),
       referenceFile,
+      attachments: attachmentList,
     });
     saveJob(record);
     enqueue(record);
     res.status(201).json({ id, job: record });
   } catch (err) {
-    if (req.file) {
-      try {
-        fs.unlinkSync(req.file.path);
-      } catch {
-        /* ignore */
-      }
-    }
+    files.forEach((f) => { try { fs.unlinkSync(f.path); } catch {} });
     res.status(500).json({ error: err.message });
   }
 });
