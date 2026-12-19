@@ -112,6 +112,46 @@ function ownerTokenFromRequest(request, body) {
   return "";
 }
 
+
+function allowedAttachment(name, type) {
+  const t = String(type || "").toLowerCase();
+  const n = String(name || "").toLowerCase();
+  if (t.startsWith("image/") || t.startsWith("video/") || t.startsWith("audio/") || t === "application/pdf" || t.startsWith("text/")) return true;
+  if (t === "application/json" || t === "application/xml" || t === "application/javascript") return true;
+  return /\.(png|jpe?g|gif|webp|svg|mp4|mov|webm|mkv|avi|mp3|wav|ogg|m4a|aac|pdf|txt|md|csv|json|xml)$/i.test(n);
+}
+
+function safeAttachmentName(name, index, used) {
+  let base = String(name || `attachment-${index + 1}`).replace(/[^\w.\-]+/g, "_").replace(/^\.+/, "").trim();
+  if (!base) base = `attachment-${index + 1}`;
+  let candidate = base;
+  let n = 2;
+  while (used.has(candidate)) {
+    const dot = base.lastIndexOf(".");
+    if (dot > 0) candidate = `${base.slice(0, dot)}-${n}${base.slice(dot)}`;
+    else candidate = `${base}-${n}`;
+    n++;
+  }
+  used.add(candidate);
+  return candidate;
+}
+
+async function getOrCreateRelease(id) {
+  const tag = `uploads-${id}`;
+  let res = await gh(`/repos/${OWNER()}/${REPO()}/releases`, {
+    method: "POST",
+    body: JSON.stringify({ tag_name: tag, name: `Harrek job ${id}`, body: `Harrek render for job ${id}`, draft: false, prerelease: false }),
+  });
+  if (res.status === 422) {
+    const getRes = await gh(`/repos/${OWNER()}/${REPO()}/releases/tags/${tag}`);
+    if (getRes.ok) return getRes.json();
+  } else if (res.ok) {
+    return res.json();
+  }
+  const text = await res.text().catch(() => "");
+  throw new Error(`release failed: ${res.status} ${text}`.trim());
+}
+
 async function handleCreateJob(request) {
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const rl = await rateLimit(ip);
@@ -119,27 +159,81 @@ async function handleCreateJob(request) {
     return json({ error: `تم تجاوز الحد. أعد المحاولة بعد ${rl.retryAfter} ثانية.`, retryAfter: rl.retryAfter }, 429);
   }
 
-  let body;
+  let body = {};
+  const files = [];
   try {
     const ct = request.headers.get("content-type") || "";
     if (ct.includes("multipart/form-data") || ct.includes("application/x-www-form-urlencoded")) {
       const fd = await request.formData();
-      body = {};
       for (const [k, v] of fd.entries()) {
-        if (v instanceof File) continue;
-        body[k] = v;
+        if (v instanceof File) files.push(v);
+        else body[k] = v;
       }
     } else {
       body = await request.json();
+      if (Array.isArray(body?.attachments)) {
+        for (const a of body.attachments) {
+          if (!a || !a.contentBase64) continue;
+          const bytes = Uint8Array.from(atob(String(a.contentBase64)), (c) => c.charCodeAt(0));
+          const type = String(a.type || "application/octet-stream");
+          const name = String(a.name || "attachment");
+          const blob = new Blob([bytes], { type });
+          files.push(new File([blob], name, { type }));
+        }
+        delete body.attachments;
+      }
     }
   } catch { return json({ error: "invalid body" }, 400); }
+
   const brief = String(body?.brief || "").replace(/\s+/g, " ").trim();
   if (brief.length < 4) return json({ error: "اكتب وصفاً قصيراً للفيديو (4 أحرف على الأقل)." }, 400);
+
+  if (files.length > 20) return json({ error: "الحد الأقصى 20 ملفاً." }, 400);
+  for (const f of files) {
+    if (f.size > 25 * 1024 * 1024) return json({ error: `الملف ${f.name} أكبر من 25MB.` }, 400);
+    if (!allowedAttachment(f.name, f.type)) return json({ error: `نوع الملف غير مدعوم: ${f.name}` }, 400);
+  }
 
   const ownerToken = ownerTokenFromRequest(request, body);
   const ownerHash = await hashOwner(ownerToken);
 
   const id = newJobId();
+
+  let attachments = [];
+  if (files.length) {
+    if (!TOKEN() || !OWNER() || !REPO()) {
+      return json({ error: "إعدادات GitHub غير مكتملة في الـ Worker." }, 500);
+    }
+    try {
+      const release = await getOrCreateRelease(id);
+      const uploadUrl = String(release.upload_url || "").replace(/\{.*\}$/, "");
+      const usedNames = new Set();
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        const fileName = safeAttachmentName(f.name, i, usedNames);
+        const res = await fetch(`${uploadUrl}?name=${encodeURIComponent(fileName)}`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${TOKEN()}`,
+            "Content-Type": f.type || "application/octet-stream",
+            "Content-Length": String(f.size),
+          },
+          body: f.stream(),
+          duplex: "half",
+        });
+        if (!res.ok) {
+          const t = await res.text().catch(() => "");
+          throw new Error(`${res.status} ${t}`.trim());
+        }
+        const data = await res.json().catch(() => ({}));
+        const url = data.browser_download_url || `https://github.com/${OWNER()}/${REPO()}/releases/download/uploads-${id}/${encodeURIComponent(fileName)}`;
+        attachments.push({ name: f.name, fileName, type: f.type || "application/octet-stream", size: f.size, url });
+      }
+    } catch (e) {
+      return json({ error: `فشل رفع الملفات: ${e.message}` }, 502);
+    }
+  }
+
   const job = {
     id,
     createdAt: new Date().toISOString(),
@@ -150,7 +244,8 @@ async function handleCreateJob(request) {
     currentStep: "plan",
     activity: "في الانتظار…",
     steps: [],
-    request: { brief, duration: Number(body.duration) || 30, aspect: body.aspect || "portrait", style: body.style || "tech-neon" },
+    request: { brief, duration: Number(body.duration) || 30, aspect: body.aspect || "portrait", style: body.style || "tech-neon", attachments },
+    attachments,
     provider: null,
     model: null,
     notice: "",
@@ -165,7 +260,6 @@ async function handleCreateJob(request) {
   };
   await JOBS.put(`job:${id}`, JSON.stringify(job), { expirationTtl: 60 * 60 * 24 * 14 });
 
-  // trigger workflow
   const inputs = {
     jobId: id,
     brief,
@@ -179,6 +273,7 @@ async function handleCreateJob(request) {
     autoEditor: (body.autoEditor === true || body.autoEditor === "true") ? "true" : "false",
     cta: String(body.cta || "جرّب حرّك دكا").slice(0, 26),
     reference: String(body.reference || "").slice(0, 500),
+    attachments: JSON.stringify(attachments),
   };
 
   const trig = await gh(`/repos/${OWNER()}/${REPO()}/actions/workflows/${WF()}/dispatches`, {
@@ -193,11 +288,10 @@ async function handleCreateJob(request) {
     return json({ error: job.error }, 502);
   }
 
-  // record trigger time to find the run later
   job.triggeredAt = new Date().toISOString();
   await JOBS.put(`job:${id}`, JSON.stringify(job));
 
-  return json({ id, job }, 201);
+  return json({ id, job, attachments }, 201);
 }
 
 async function handleGetJob(request, id) {
