@@ -33,6 +33,13 @@ function readInput() {
 }
 const input = readInput();
 
+const attachmentsDir = process.env.ATTACHMENTS_DIR || path.join(ROOT, "work", input.id, "attachments");
+const attachments = (Array.isArray(input.attachments) ? input.attachments : []).map((a) => {
+  const fileName = a.fileName || a.name;
+  const localPath = fileName ? path.join(attachmentsDir, fileName) : null;
+  return { ...a, localPath: localPath && fs.existsSync(localPath) ? localPath : null };
+});
+
 const job = createJobRecord({
   id: input.id,
   brief: input.brief,
@@ -47,6 +54,7 @@ const job = createJobRecord({
   cta: input.cta || "",
   reference: input.reference || "",
   referenceFile: null,
+  attachments,
 });
 
 fs.mkdirSync(JOBS_DIR, { recursive: true });
