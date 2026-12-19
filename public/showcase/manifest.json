@@ -1,25 +1,18 @@
 {
   "items": [
     {
-      "title": "هوك إعلان — خدمة توصيل",
-      "subtitle": "ريل عمودي 15 ثانية · حركة أرقام · توهج دافي",
-      "src": "/showcase/clip-1.mp4",
-      "poster": "/showcase/poster-1.jpg",
-      "ratio": "9:16"
-    },
-    {
-      "title": "هوية متحركة — استوديو تصميم",
-      "subtitle": "مكعب العلامة · تايبوغرافي عربي · خاتمة",
-      "src": "/showcase/clip-2.mp4",
-      "poster": "/showcase/poster-2.jpg",
-      "ratio": "9:16"
-    },
-    {
       "title": "إعلان منتج — علامة قهوة",
-      "subtitle": "عنوان عربي كبير · بخار متحرك · خاتمة بالشعار",
+      "subtitle": "ريل عمودي 15 ثانية · عنوان عربي · خاتمة بالشعار",
       "src": "/showcase/clip-3.mp4",
       "poster": "/showcase/poster-3.jpg",
       "ratio": "9:16"
+    },
+    {
+      "title": "إعلان تطبيق توصيل",
+      "subtitle": "مربع 30 ثانية · مزايا وحركة سريعة",
+      "src": "/showcase/clip-2.mp4",
+      "poster": "/showcase/poster-2.jpg",
+      "ratio": "1:1"
     }
   ]
 }
