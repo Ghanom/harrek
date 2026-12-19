@@ -13,6 +13,13 @@
       "src": "/showcase/clip-2.mp4",
       "poster": "/showcase/poster-2.jpg",
       "ratio": "1:1"
+    },
+    {
+      "title": "دعوة للتسجيل — دورة موشن جرافيك",
+      "subtitle": "أفقي 16:9 · 15 ثانية · تايبوغرافي عربي",
+      "src": "/showcase/clip-4.mp4",
+      "poster": "/showcase/poster-4.jpg",
+      "ratio": "16:9"
     }
   ]
 }
