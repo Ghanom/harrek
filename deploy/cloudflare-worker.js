@@ -48,6 +48,7 @@ async function gh(pathname, opts = {}) {
     headers: {
       Authorization: `Bearer ${TOKEN()}`,
       Accept: "application/vnd.github+json",
+      "User-Agent": "harrek-worker",
       "X-GitHub-Api-Version": "2022-11-28",
       ...(opts.headers || {}),
     },
