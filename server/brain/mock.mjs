@@ -35,7 +35,7 @@ function plan(options) {
   const brief = String(options.brief || "").trim();
   const keys = topics(brief);
   const subject = clip(keys.slice(0, 3).join(" "), 26) || "فكرتك";
-  const line = clip(brief, 58) || subject;
+  const line = clip(brief, 44) || subject;
 
   const hook = {
     role: "hook",

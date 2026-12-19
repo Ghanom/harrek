@@ -55,6 +55,12 @@
   /* Square canvas: keep the footer clear of the bottom captions. */
   body.short .foot { bottom: calc(90px*var(--u)); }
 </style>
+<style>
+  /* guardrails: never overflow the frame, keep copy readable on a phone */
+  #headline { display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-wrap: balance; }
+  #subtext { display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #badge { max-width: 70%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
 </head>
 <body>
 <div id="root" data-composition-id="main" data-start="0" data-duration="%%DURATION%%" data-width="%%WIDTH%%" data-height="%%HEIGHT%%" data-fps="30">
