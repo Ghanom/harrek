@@ -654,6 +654,16 @@
       /* ignore */
     }
   });
+  const heroScene = document.querySelector(".hero-scene");
+  if (heroScene) {
+    heroScene.addEventListener("pointermove", (e) => {
+      const r = heroScene.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      heroScene.style.setProperty("--ry", (-11 + x * 10).toFixed(1) + "deg");
+      heroScene.style.setProperty("--rx", (6 - y * 8).toFixed(1) + "deg");
+    }, { passive: true });
+  }
   initScene3D();
 
   // ---------- reveal on scroll ----------

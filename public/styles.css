@@ -347,3 +347,59 @@ code { font-family: 'Cairo', monospace; background: rgba(255,255,255,.07); paddi
 
 /* focus */
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* ---------- hero scene (CSS 3D composition) ---------- */
+.hero-scene {
+  min-height: 520px; border-radius: 26px; overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 72% 8%, rgba(255,107,44,.18), transparent 62%),
+    radial-gradient(90% 80% at 18% 96%, rgba(59,13,18,.6), transparent 70%);
+  border: 1px solid rgba(232,180,90,.16); perspective: 1200px;
+}
+@media (max-width: 900px) { .hero-scene { min-height: 430px; } }
+.scene-ui { position: absolute; inset: 0; display: grid; place-items: center; transform-style: preserve-3d; }
+.sc-card {
+  position: absolute; border-radius: 20px; border: 1px solid rgba(232,180,90,.22);
+  background: linear-gradient(165deg, #171009, #0a0807 70%);
+  box-shadow: 0 40px 90px rgba(0,0,0,.65), inset 0 1px 0 rgba(244,237,225,.06);
+}
+.sc-main { width: min(320px, 78%); padding: 12px; transform: rotateY(var(--ry, -11deg)) rotateX(var(--rx, 6deg)) translateZ(40px); transition: transform .3s ease; }
+.sc-mid { width: min(320px, 78%); height: 76%; transform: rotateY(-11deg) rotateX(6deg) translate3d(18px,24px,-40px); opacity: .55; filter: blur(1px); }
+.sc-back { width: min(320px, 78%); height: 72%; transform: rotateY(-11deg) rotateX(6deg) translate3d(38px,44px,-90px); opacity: .3; filter: blur(3px); }
+.sc-top { display: flex; align-items: center; gap: 8px; font-size: 11px; color: #cdbfae; padding: 2px 4px 8px; }
+.sc-dot { width: 6px; height: 6px; border-radius: 50%; background: #8FAE7C; box-shadow: 0 0 12px rgba(143,174,124,.8); }
+.sc-name { font-weight: 600; }
+.sc-badge { margin-inline-start: auto; font-size: 10px; padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(232,180,90,.35); color: #E8B45A; }
+.sc-frame {
+  position: relative; aspect-ratio: 9 / 12; border-radius: 14px; overflow: hidden;
+  background: radial-gradient(circle at 30% 15%, #4a1a0c 0%, #1a0d09 55%, #0b0807 100%);
+  display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; padding: 18px;
+  border: 1px solid rgba(255,107,44,.14);
+}
+.sc-ring { position: absolute; width: 230px; height: 230px; border-radius: 50%; border: 1px solid rgba(232,180,90,.22); top: -60px; left: -40px; }
+.sc-orb {
+  position: absolute; width: 190px; height: 190px; left: 58%; top: 33%; translate: -50% -50%;
+  border-radius: 50%; background: conic-gradient(from 120deg, #FF6B2C, #E8B45A, #7A2A16, #FF6B2C);
+  filter: blur(14px); opacity: .7; animation: orbSpin 14s linear infinite;
+}
+@keyframes orbSpin { to { rotate: 360deg; } }
+.sc-overline { position: relative; font-size: 10px; letter-spacing: .18em; color: #E8B45A; text-transform: uppercase; }
+.sc-title { position: relative; font-family: var(--font-display); font-size: 26px; line-height: 1.2; color: #F4EDE1; }
+.sc-caption { position: relative; font-size: 11px; color: #b7a795; }
+.sc-progress { height: 4px; border-radius: 999px; background: rgba(255,255,255,.08); margin-top: 12px; overflow: hidden; }
+.sc-progress i { display: block; height: 100%; width: 62%; border-radius: 999px; background: linear-gradient(90deg, #FF6B2C, #E8B45A); animation: prog 7s ease-in-out infinite; }
+@keyframes prog { 0% { width: 8%; } 60% { width: 78%; } 100% { width: 96%; } }
+.sc-row { display: flex; justify-content: space-between; font-size: 10px; color: #9b8b79; padding: 6px 2px 2px; }
+.sc-chip {
+  position: absolute; padding: 7px 12px; border-radius: 999px; font-size: 11px; color: #F4EDE1;
+  background: rgba(20,13,9,.82); border: 1px solid rgba(232,180,90,.25);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  box-shadow: 0 10px 26px rgba(0,0,0,.4); animation: floatChip 6s ease-in-out infinite;
+}
+.chip-1 { top: 16%; inset-inline-start: 6%; }
+.chip-2 { top: 46%; inset-inline-end: 3%; animation-delay: 1.4s; }
+.chip-3 { bottom: 16%; inset-inline-start: 9%; animation-delay: 2.6s; }
+@keyframes floatChip { 50% { transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) {
+  .sc-orb, .sc-chip, .sc-progress i { animation: none; }
+  .sc-main { transition: none; }
+}
