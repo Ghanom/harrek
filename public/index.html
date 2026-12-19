@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>حرّك — استوديو Motion Graphics بالكود</title>
-  <meta name="description" content="حرّك يحوّل وصفك إلى فيديو Motion Graphics عمودي جاهز للنشر. HyperFrames + Remotion + FFmpeg، تعليق صوتي عربي، سابتايتل، موسيقى." />
+  <meta name="description" content="حرّك يحوّل وصفك إلى فيديو Motion Graphics عربي جاهز للنشر — في دقائق. Storyboard، صوت عربي، رندر HyperFrames + Remotion، دمج FFmpeg." />
   <link rel="icon" href="/brand/avatar.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -37,17 +37,18 @@
   <main id="top">
     <section class="hero" aria-labelledby="heroTitle">
       <div class="hero-copy reveal">
-        <h2 id="heroTitle">من وصف إلى <span class="grad-text">فيديو عمودي</span> في دقائق</h2>
-        <p class="hero-lead">اكتب ما تريد. حرّك يكتب Storyboard، يولّد الصوت العربي، يرندر مشاهد بـ HyperFrames و Remotion، ثم يدمجها و يفحصها قبل التسليم.</p>
+        <h2 id="heroTitle">حوّل وصفك إلى <span class="grad-text">فيديو موشن جرافيك عربي</span> — في دقائق</h2>
+        <p class="hero-lead">للصناع، الوكالات، وفرق التسويق. حرّك يكتب Storyboard، يولّد الصوت العربي، يرندر المشاهد بـ HyperFrames و Remotion، ثم يدمجها ويفحصها — ويلسّم MP4 جاهزاً للنشر.</p>
         <div class="hero-cta">
-          <a class="btn-primary" href="#tab-studio">ابدأ الآن</a>
-          <a class="btn-ghost" href="#how">كيف يخدم</a>
+          <a class="btn-primary" href="#tab-studio">أنشئ فيديوك الآن</a>
+          <a class="btn-ghost" href="#portfolio">شوف مثال</a>
         </div>
         <ul class="hero-stats">
           <li><b>15–45</b><span>ثانية</span></li>
           <li><b>3</b><span>محركات</span></li>
           <li><b>100%</b><span>عربي</span></li>
         </ul>
+        <p class="hero-trust">خصوصيتك محفوظة · حقوق الفيديو لك · بلا بطاقة للبدء</p>
       </div>
 
       <div class="hero-scene reveal" aria-hidden="true">
@@ -91,6 +92,39 @@
       </div>
     </section>
 
+    <section id="portfolio" class="section reveal">
+      <h2 class="section-title">مثال من إنتاج حرّك</h2>
+      <p class="section-lead">فيديو موشن جرافيك عربي عمودي، 30 ثانية، جاهز للريلز/تيك توك.</p>
+      <div class="portfolio-grid">
+        <div class="portfolio-phone">
+          <video id="portfolioVideo" src="https://kasso.eu.cc/media/20261219-175052-8ab8/final.mp4" poster="https://kasso.eu.cc/media/20261219-175052-8ab8/poster.jpg" controls playsinline preload="metadata"></video>
+        </div>
+        <div class="portfolio-cards">
+          <div class="portfolio-card">
+            <div class="portfolio-thumb" style="background-image:url('https://kasso.eu.cc/media/20261219-175052-8ab8/poster.jpg')"></div>
+            <div>
+              <h3>إعلان ريل 30 ثانية</h3>
+              <p>هوك قوي، المزايا، النتيجة، دعوة للتجربة. صوت عربي، سابتايتل، موسيقى.</p>
+            </div>
+          </div>
+          <div class="portfolio-card">
+            <div class="portfolio-thumb t2"></div>
+            <div>
+              <h3>عرض ميزات منتج</h3>
+              <p>شبكة ميزات + عداد + CTA. مناسب لصفحات الهبوط.</p>
+            </div>
+          </div>
+          <div class="portfolio-card">
+            <div class="portfolio-thumb t3"></div>
+            <div>
+              <h3>إعلان فعالية</h3>
+              <p>كاروسيل 3D + تايبوغرافي. مناسب لإعلانات Events.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section id="how" class="section reveal">
       <h2 class="section-title">كيف يخدم</h2>
       <p class="section-lead">ثلاث خطوات، بلا تعقيد.</p>
@@ -119,7 +153,19 @@
           <button type="submit" class="btn-primary full" id="submitBtn"><svg class="spark" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z"/></svg> أنشئ الفيديو</button>
           <p class="hint">الرندر 2–4 دقائق. لا تغلق الصفحة.</p>
         </form>
-        <div class="card job-card" id="jobCard"><div class="job-empty" id="jobEmpty"><div class="cube-art">&lt;/&gt;</div><h2>جاهز نبدؤوا؟</h2><p>اكتب وصف الفيديو واضغط «أنشئ الفيديو». المنصة تكتب Storyboard، تولّد الصوت، ترندر المشاهد، ثم تفحصها.</p><ul class="engine-list"><li><b>HyperFrames</b> هوك 3D · تايبوغرافي · كارت نتيجة</li><li><b>Remotion</b> كاروسيل 3D · شبكة ميزات · عداد · CTA</li><li><b>FFmpeg</b> دمج · صوت -15 LUFS · سابتايتل</li></ul></div><div id="jobView" class="hidden"></div></div>
+        <div class="card job-card" id="jobCard">
+          <div class="job-empty" id="jobEmpty">
+            <div class="cube-art">&lt;/&gt;</div>
+            <h2>جاهز نبدؤوا؟</h2>
+            <p>اكتب وصف الفيديو واضغط «أنشئ الفيديو». المنصة تكتب Storyboard، تولّد الصوت، ترندر المشاهد، ثم تفحصها.</p>
+            <ul class="engine-list">
+              <li><b>HyperFrames</b> هوك 3D · تايبوغرافي · كارت نتيجة</li>
+              <li><b>Remotion</b> كاروسيل 3D · شبكة ميزات · عداد · CTA</li>
+              <li><b>FFmpeg</b> دمج · صوت -15 LUFS · سابتايتل</li>
+            </ul>
+          </div>
+          <div id="jobView" class="hidden"></div>
+        </div>
       </div>
     </section>
 
@@ -142,14 +188,80 @@
       </div>
     </section>
 
-    <section class="section reveal"><h2 class="section-title">أمثلة</h2><p class="section-lead">─────</p><div class="gallery"><div class="gallery-card"><div class="gallery-thumb g1"></div><p>إعلان ريل 30 ثانية</p></div><div class="gallery-card"><div class="gallery-thumb g2"></div><p>عرض ميزات منتج</p></div><div class="gallery-card"><div class="gallery-thumb g3"></div><p>إعلان فعالية</p></div></div></section>
-
     <section class="section reveal"><h2 class="section-title">الميزات</h2><div class="features"><div class="feature"><h3>صوت عربي</h3><p>edge-tts بدارجة جزائرية، تعليق + سابتايتل.</p></div><div class="feature"><h3>رندر مزدوج</h3><p>HyperFrames للهوك، Remotion للمحتوى.</p></div><div class="feature"><h3>فحص تلقائي</h3><p>15+ فحص: مدة، fps، صوت، تباين.</p></div><div class="feature"><h3>خصوصية</h3><p>كل مستخدم يرى مهامه فقط.</p></div></div></section>
 
-    <section class="section reveal" id="faq"><h2 class="section-title">أسئلة شائعة</h2><div class="faq"><details><summary>كم يستغرق الرندر؟</summary><p>2–4 دقائق عادة، بحسب المدة والتعقيد.</p></details><details><summary>هل أحتاج بطاقة؟</summary><p>لا. النشر على Cloudflare + GitHub Actions (free tier).</p></details><details><summary>ما الصيغ المدعومة؟</summary><p>MP4 عمودي/مربع/أفقي + SRT + contact sheet.</p></details><details><summary>هل يمكن إعادة استخدام مهمة؟</summary><p>نعم، من المكتبة → إعادة الاستخدام.</p></details></div></section>
+    <section id="pricing" class="section reveal">
+      <h2 class="section-title">الخطط</h2>
+      <p class="section-lead">اختر ما يناسبك. أسعار مقترحة، قابلة للتعديل.</p>
+      <div class="pricing-grid">
+        <div class="price-card">
+          <h3>تجريبي</h3>
+          <div class="price"><b>0</b><span>د.ع / شهرياً</span></div>
+          <ul>
+            <li>3 videos / شهر</li>
+            <li>حتى 15 ثانية</li>
+            <li>علامة مائية</li>
+            <li>دعم مجتمعي</li>
+          </ul>
+          <a class="btn-ghost full" href="#tab-studio">ابدأ مجاناً</a>
+        </div>
+        <div class="price-card featured">
+          <div class="price-badge">الأكثر طلباً</div>
+          <h3>Pro</h3>
+          <div class="price"><b>15,000</b><span>د.ع / شهرياً</span></div>
+          <ul>
+            <li>30 videos / شهر</li>
+            <li>حتى 45 ثانية</li>
+            <li>بلا علامة مائية</li>
+            <li>SRT + contact sheet</li>
+            <li>دعم بريد</li>
+          </ul>
+          <button class="btn-primary full" type="button" data-waitlist="pro">انضم لقائمة الانتظار</button>
+        </div>
+        <div class="price-card">
+          <h3>أعمال</h3>
+          <div class="price"><b>تجاري</b><span>حسب الطلب</span></div>
+          <ul>
+            <li>videos غير محدودة</li>
+            <li>API + webhooks</li>
+            <li>بروفايل علامة مخصص</li>
+            <li>SLA + دعم مخصص</li>
+          </ul>
+          <button class="btn-ghost full" type="button" data-waitlist="business">قريباً — انضم</button>
+        </div>
+      </div>
+
+      <div class="waitlist-box" id="waitlistBox">
+        <h3>قائمة الانتظار</h3>
+        <p>سجّل إيميلك وسنوافيك عند إطلاق Pro/أعمال.</p>
+        <form id="waitlistForm" class="waitlist-form">
+          <input type="email" id="waitlistEmail" placeholder="you@example.com" required dir="ltr" />
+          <button type="submit" class="btn-primary">سجّل</button>
+        </form>
+        <p class="hint" id="waitlistStatus"></p>
+      </div>
+    </section>
+
+    <section class="section reveal" id="faq">
+      <h2 class="section-title">أسئلة شائعة</h2>
+      <div class="faq">
+        <details><summary>كم يستغرق الرندر؟</summary><p>2–4 دقائق عادة، بحسب المدة والتعقيد.</p></details>
+        <details><summary>هل أحتاج بطاقة؟</summary><p>لا. النشر على Cloudflare + GitHub Actions (free tier). التجريبي يعمل بدون بطاقة.</p></details>
+        <details><summary>ما الصيغ المدعومة؟</summary><p>MP4 عمودي/مربع/أفقي + SRT + contact sheet.</p></details>
+        <details><summary>هل يمكن إعادة استخدام مهمة؟</summary><p>نعم، من المكتبة → إعادة الاستخدام.</p></details>
+        <details><summary>من يملك الفيديو؟</summary><p>أنت. راجع <a href="/terms.html">الشروط</a>.</p></details>
+      </div>
+    </section>
   </main>
 
-  <footer class="foot"><span>حرّك (Harrek)</span><nav class="foot-links"><a href="/privacy.html">الخصوصية</a><a href="/terms.html">الشروط</a></nav></footer>
+  <footer class="foot">
+    <span>حرّك (Harrek) — استوديو Motion Graphics بالكود</span>
+    <nav class="foot-links">
+      <a href="/privacy.html">الخصوصية</a>
+      <a href="/terms.html">الشروط</a>
+      <a href="mailto:hello@harrek.studio">تواصل</a>
+    </nav>
+  </footer>
 
   <script src="/app.js" defer></script>
 </body>
