@@ -36,13 +36,13 @@
   .shadow { position: absolute; bottom: calc(34px*var(--u)); width: calc(420px*var(--u)); height: calc(54px*var(--u)); border-radius: 50%; background: rgba(0,0,0,.55); filter: blur(calc(18px*var(--u))); }
   .cube { position: relative; width: calc(230px*var(--u)); height: calc(230px*var(--u)); transform-style: preserve-3d; }
   .face { position: absolute; inset: 0; border-radius: calc(24px*var(--u)); border: calc(4px*var(--u)) solid rgba(255,255,255,.6); display: grid; place-items: center;
-    box-shadow: inset 0 0 calc(46px*var(--u)) rgba(255,255,255,.22), 0 0 calc(34px*var(--u)) rgba(34,211,238,.18); backface-visibility: visible; }
+    box-shadow: inset 0 0 calc(46px*var(--u)) rgba(255,255,255,.22), 0 0 calc(34px*var(--u)) rgba(255,107,44,.18); backface-visibility: visible; }
   .f-front { background: linear-gradient(145deg, var(--primary), var(--secondary)); transform: translateZ(calc(115px*var(--u))); }
-  .f-back { background: linear-gradient(145deg, #1e1b4b, #0f172a); transform: rotateY(180deg) translateZ(calc(115px*var(--u))); }
-  .f-right { background: linear-gradient(145deg, #FDBA74, var(--accent)); transform: rotateY(90deg) translateZ(calc(115px*var(--u))); }
-  .f-left { background: linear-gradient(145deg, #7C3AED, var(--secondary)); transform: rotateY(-90deg) translateZ(calc(115px*var(--u))); }
-  .f-top { background: linear-gradient(145deg, #A5F3FC, var(--primary)); transform: rotateX(90deg) translateZ(calc(115px*var(--u))); }
-  .f-bottom { background: linear-gradient(145deg, #4C1D95, #1E1B4B); transform: rotateX(-90deg) translateZ(calc(115px*var(--u))); }
+  .f-back { background: linear-gradient(145deg, #241008, #160C06); transform: rotateY(180deg) translateZ(calc(115px*var(--u))); }
+  .f-right { background: linear-gradient(145deg, #FF9560, var(--accent)); transform: rotateY(90deg) translateZ(calc(115px*var(--u))); }
+  .f-left { background: linear-gradient(145deg, #C24A2A, var(--secondary)); transform: rotateY(-90deg) translateZ(calc(115px*var(--u))); }
+  .f-top { background: linear-gradient(145deg, #F2C89B, var(--primary)); transform: rotateX(90deg) translateZ(calc(115px*var(--u))); }
+  .f-bottom { background: linear-gradient(145deg, #2A0A0C, #1E1B4B); transform: rotateX(-90deg) translateZ(calc(115px*var(--u))); }
   .code { font-family: 'Cairo', monospace; font-weight: 900; font-size: calc(92px*var(--u)); color: #fff; letter-spacing: calc(-4px*var(--u));
     text-shadow: 0 calc(5px*var(--u)) calc(10px*var(--u)) rgba(6,9,19,.55); direction: ltr; }
   .brace { font-family: 'Cairo', monospace; font-weight: 900; font-size: calc(76px*var(--u)); color: rgba(255,255,255,.85); direction: ltr; }
