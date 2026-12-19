@@ -34,6 +34,7 @@ function json(obj, status = 200, extra = {}) {
 }
 
 function cors(res) {
+  // Same-origin via Worker Routes, but allow cross-origin for safety.
   const h = new Headers(res.headers);
   h.set("Access-Control-Allow-Origin", "*");
   h.set("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
@@ -53,11 +54,13 @@ async function gh(pathname, opts = {}) {
   });
 }
 
+// ---------- rate limiting ----------
 async function rateLimit(ip) {
   const key = `rl:${ip}`;
   const now = Date.now();
   const raw = await JOBS.get(key);
   const rec = raw ? JSON.parse(raw) : { count: 0, first: now };
+  // window: 5 minutes, max 1 new job per window per IP
   if (now - rec.first > 5 * 60 * 1000) {
     rec.count = 0;
     rec.first = now;
@@ -71,6 +74,7 @@ async function rateLimit(ip) {
   return { ok: true };
 }
 
+// ---------- handlers ----------
 async function handleHealth() {
   return json({
     ok: true,
@@ -101,7 +105,19 @@ async function handleCreateJob(request) {
   }
 
   let body;
-  try { body = await request.json(); } catch { return json({ error: "invalid json" }, 400); }
+  try {
+    const ct = request.headers.get("content-type") || "";
+    if (ct.includes("multipart/form-data") || ct.includes("application/x-www-form-urlencoded")) {
+      const fd = await request.formData();
+      body = {};
+      for (const [k, v] of fd.entries()) {
+        if (v instanceof File) continue;
+        body[k] = v;
+      }
+    } else {
+      body = await request.json();
+    }
+  } catch { return json({ error: "invalid body" }, 400); }
   const brief = String(body?.brief || "").replace(/\s+/g, " ").trim();
   if (brief.length < 4) return json({ error: "اكتب وصفاً قصيراً للفيديو (4 أحرف على الأقل)." }, 400);
 
@@ -130,6 +146,7 @@ async function handleCreateJob(request) {
   };
   await JOBS.put(`job:${id}`, JSON.stringify(job), { expirationTtl: 60 * 60 * 24 * 14 });
 
+  // trigger workflow
   const inputs = {
     jobId: id,
     brief,
@@ -137,10 +154,10 @@ async function handleCreateJob(request) {
     aspect: body.aspect || "portrait",
     style: body.style || "tech-neon",
     colors: JSON.stringify(body.colors || { bg: body.bg || "#060913", primary: body.primary || "#22D3EE", secondary: body.secondary || "#8B5CF6", accent: body.accent || "#FB923C" }),
-    voice: body.voice === false ? "false" : "true",
-    subtitles: body.subtitles === false ? "false" : "true",
-    music: body.music === false ? "false" : "true",
-    autoEditor: body.autoEditor === true ? "true" : "false",
+    voice: (body.voice === false || body.voice === "false") ? "false" : "true",
+    subtitles: (body.subtitles === false || body.subtitles === "false") ? "false" : "true",
+    music: (body.music === false || body.music === "false") ? "false" : "true",
+    autoEditor: (body.autoEditor === true || body.autoEditor === "true") ? "true" : "false",
     cta: String(body.cta || "جرّب حرّك دكا").slice(0, 26),
     reference: String(body.reference || "").slice(0, 500),
   };
@@ -157,6 +174,7 @@ async function handleCreateJob(request) {
     return json({ error: job.error }, 502);
   }
 
+  // record trigger time to find the run later
   job.triggeredAt = new Date().toISOString();
   await JOBS.put(`job:${id}`, JSON.stringify(job));
 
@@ -168,11 +186,13 @@ async function handleGetJob(id) {
   if (!raw) return json({ error: "job not found" }, 404);
   const job = JSON.parse(raw);
 
+  // If still queued/running, try to enrich from GitHub Actions run status.
   if (job.status === "queued" || job.status === "running") {
     try {
       const runsRes = await gh(`/repos/${OWNER()}/${REPO()}/actions/workflows/${WF()}/runs?event=workflow_dispatch&per_page=5`);
       if (runsRes.ok) {
         const data = await runsRes.json();
+        // find the run whose created_at is after triggeredAt and inputs match (best-effort: newest run)
         const runs = data.workflow_runs || [];
         const since = job.triggeredAt ? new Date(job.triggeredAt).getTime() - 30000 : 0;
         const candidate = runs.find((r) => new Date(r.created_at).getTime() >= since);
@@ -213,6 +233,7 @@ async function handleGetJob(id) {
 }
 
 async function handleListJobs() {
+  // KV list with prefix
   const list = await JOBS.list({ prefix: "job:", limit: 50 });
   const jobs = [];
   for (const k of list.keys) {
@@ -251,6 +272,7 @@ async function handleStatusCallback(request, id) {
 async function handleMedia(id, file) {
   const allowed = new Set(["final.mp4", "poster.jpg", "contact-sheet.jpg", "subtitles.srt", "motion.md", "storyboard.json", "checks.json"]);
   if (!allowed.has(file)) return new Response("not found", { status: 404 });
+  // redirect to GitHub Release asset
   const tag = `job-${id}`;
   const url = `https://github.com/${OWNER()}/${REPO()}/releases/download/${tag}/${encodeURIComponent(file)}`;
   return Response.redirect(url, 302);
@@ -272,14 +294,17 @@ async function handleBrand(request) {
     return json({ brand: body, references });
   }
   if (request.method === "POST") {
+    // reset -> delete
     await JOBS.delete("brand");
     return json({ brand: null, references: [] });
   }
   return json({ error: "method not allowed" }, 405);
 }
 
+// ---------- router ----------
 export default {
   async fetch(request, env, ctx) {
+    // bind env to globals for convenience
     globalThis.JOBS = env.JOBS;
     globalThis.GITHUB_TOKEN = env.GITHUB_TOKEN;
     globalThis.GITHUB_OWNER = env.GITHUB_OWNER;
@@ -323,6 +348,7 @@ export default {
       await JOBS.put("references", JSON.stringify(refs.slice(0, 50)));
       res = json({ reference: ref, references: refs });
     } else {
+      // Not an API route -> let Pages handle (should not reach worker if routed correctly)
       res = json({ error: "not found" }, 404);
     }
     return cors(res);
