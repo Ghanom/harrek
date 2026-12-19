@@ -5,6 +5,25 @@
   const state = { health: null, jobId: null, job: null, timer: null, brand: null, references: [], jobs: [] };
   const EXAMPLE_BRIEF = "إعلان ريل 30 ثانية لـ «حرّك» بالدارجة البيضاء: هوك قوي، المشكلة، المزايا، كيفاش يخدم، النتيجة، ثم دعوة للتجربة. النبرة شابة واحترافية.";
   const DEFAULT_COLORS = { bg: "#060913", primary: "#22D3EE", secondary: "#8B5CF6", accent: "#FB923C" };
+  const OWNER_KEY = "harrek_owner_token";
+  function ownerToken() {
+    try {
+      let t = localStorage.getItem(OWNER_KEY);
+      if (!t) {
+        t = (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : (Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
+        localStorage.setItem(OWNER_KEY, t);
+      }
+      return t;
+    } catch {
+      return (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : "anon";
+    }
+  }
+  const OWNER = ownerToken();
+  function ownerHeaders(extra) {
+    const h = { "X-Harrek-Owner": OWNER };
+    if (extra) Object.assign(h, extra);
+    return h;
+  }
 
   function el(tag, cls, text) {
     const n = document.createElement(tag);
@@ -54,7 +73,7 @@
   // ---------- health ----------
   async function loadHealth() {
     try {
-      const res = await fetch("/api/health");
+      const res = await fetch("/api/health", { headers: ownerHeaders() });
       const h = await res.json();
       state.health = h;
       const badge = $("#providerBadge");
@@ -113,7 +132,7 @@
     btn.disabled = true;
     btn.textContent = "جارٍ إرسال الطلب…";
     try {
-      const res = await fetch("/api/jobs", { method: "POST", body: fd });
+      const res = await fetch("/api/jobs", { method: "POST", body: fd, headers: ownerHeaders() });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "فشل إنشاء المهمة");
       state.jobId = data.id;
@@ -134,7 +153,7 @@
     if (state.timer) clearInterval(state.timer);
     state.timer = setInterval(async () => {
       try {
-        const res = await fetch(`/api/jobs/${id}`);
+        const res = await fetch(`/api/jobs/${id}`, { headers: ownerHeaders() });
         if (!res.ok) return;
         const { job } = await res.json();
         if (state.jobId !== id) return;
@@ -315,7 +334,7 @@
   async function loadLibrary() {
     const grid = $("#libraryGrid");
     try {
-      const res = await fetch("/api/jobs");
+      const res = await fetch("/api/jobs", { headers: ownerHeaders() });
       const { jobs } = await res.json();
       state.jobs = jobs;
       grid.textContent = "";
@@ -403,7 +422,7 @@
   // ---------- brand ----------
   async function loadBrand() {
     try {
-      const res = await fetch("/api/brand");
+      const res = await fetch("/api/brand", { headers: ownerHeaders() });
       const { brand, references } = await res.json();
       state.brand = brand;
       state.references = references || [];
@@ -460,7 +479,7 @@
       rules: $("#brandRules").value.split("\n").map((s) => s.trim()).filter(Boolean),
     };
     try {
-      const res = await fetch("/api/brand", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      const res = await fetch("/api/brand", { method: "PUT", headers: ownerHeaders({ "Content-Type": "application/json" }), body: JSON.stringify(payload) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "خطأ");
       $("#brandStatus").textContent = "تم الحفظ ✅ سيُستعمل البروفايل في المهام القادمة.";
@@ -471,7 +490,7 @@
     }
   });
   $("#brandReset").addEventListener("click", async () => {
-    const res = await fetch("/api/brand/reset", { method: "POST" });
+    const res = await fetch("/api/brand/reset", { method: "POST", headers: ownerHeaders() });
     const data = await res.json();
     applyBrandColorsToStudio(data.brand);
     loadBrand();
@@ -494,7 +513,7 @@
   if (qTab && ["studio", "library", "brand"].includes(qTab)) goTab(qTab);
   loadHealth().then(async () => {
     try {
-      const r = await fetch("/api/brand");
+      const r = await fetch("/api/brand", { headers: ownerHeaders() });
       const { brand } = await r.json();
       applyBrandColorsToStudio(brand);
     } catch {

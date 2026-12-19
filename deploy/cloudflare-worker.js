@@ -38,7 +38,7 @@ function cors(res) {
   const h = new Headers(res.headers);
   h.set("Access-Control-Allow-Origin", "*");
   h.set("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
-  h.set("Access-Control-Allow-Headers", "Content-Type,X-Harrek-Secret");
+  h.set("Access-Control-Allow-Headers", "Content-Type,X-Harrek-Secret,X-Harrek-Owner");
   return new Response(res.body, { status: res.status, headers: h });
 }
 
@@ -48,7 +48,6 @@ async function gh(pathname, opts = {}) {
     headers: {
       Authorization: `Bearer ${TOKEN()}`,
       Accept: "application/vnd.github+json",
-      "User-Agent": "harrek-worker",
       "X-GitHub-Api-Version": "2022-11-28",
       ...(opts.headers || {}),
     },
@@ -95,7 +94,22 @@ function newJobId() {
   const d = new Date();
   const p = (n) => String(n).padStart(2, "0");
   const stamp = `${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}-${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())}`;
-  return `${stamp}-${Math.random().toString(16).slice(2, 6)}`;
+  const rnd = crypto.randomUUID().replace(/-/g, "").slice(0, 8);
+  return `${stamp}-${rnd}`;
+}
+
+async function hashOwner(token) {
+  const t = String(token || "").trim();
+  if (!t) return null;
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function ownerTokenFromRequest(request, body) {
+  const h = request.headers.get("X-Harrek-Owner");
+  if (h && String(h).trim()) return String(h).trim();
+  if (body && body.ownerToken) return String(body.ownerToken).trim();
+  return "";
 }
 
 async function handleCreateJob(request) {
@@ -122,12 +136,16 @@ async function handleCreateJob(request) {
   const brief = String(body?.brief || "").replace(/\s+/g, " ").trim();
   if (brief.length < 4) return json({ error: "اكتب وصفاً قصيراً للفيديو (4 أحرف على الأقل)." }, 400);
 
+  const ownerToken = ownerTokenFromRequest(request, body);
+  const ownerHash = await hashOwner(ownerToken);
+
   const id = newJobId();
   const job = {
     id,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     status: "queued",
+    ownerHash,
     progress: 0,
     currentStep: "plan",
     activity: "في الانتظار…",
@@ -182,10 +200,16 @@ async function handleCreateJob(request) {
   return json({ id, job }, 201);
 }
 
-async function handleGetJob(id) {
+async function handleGetJob(request, id) {
   const raw = await JOBS.get(`job:${id}`);
   if (!raw) return json({ error: "job not found" }, 404);
   const job = JSON.parse(raw);
+
+  const reqOwnerHash = await hashOwner(ownerTokenFromRequest(request, null));
+  // Privacy: only the owner may read a job. Old jobs without ownerHash are hidden.
+  if (!job.ownerHash || !reqOwnerHash || job.ownerHash !== reqOwnerHash) {
+    return json({ error: "job not found" }, 404);
+  }
 
   // If still queued/running, try to enrich from GitHub Actions run status.
   if (job.status === "queued" || job.status === "running") {
@@ -233,7 +257,10 @@ async function handleGetJob(id) {
   return json({ job });
 }
 
-async function handleListJobs() {
+async function handleListJobs(request) {
+  const reqOwnerHash = await hashOwner(ownerTokenFromRequest(request, null));
+  // No owner token -> no jobs (hides legacy jobs without ownerHash too).
+  if (!reqOwnerHash) return json({ jobs: [] });
   // KV list with prefix
   const list = await JOBS.list({ prefix: "job:", limit: 50 });
   const jobs = [];
@@ -242,6 +269,7 @@ async function handleListJobs() {
     if (!raw) continue;
     try {
       const j = JSON.parse(raw);
+      if (j.ownerHash !== reqOwnerHash) continue;
       jobs.push({
         id: j.id, createdAt: j.createdAt, status: j.status, progress: j.progress,
         brief: j.request?.brief || "", duration: j.request?.duration, aspect: j.request?.aspect,
@@ -264,6 +292,7 @@ async function handleStatusCallback(request, id) {
   const raw = await JOBS.get(`job:${id}`);
   const existing = raw ? JSON.parse(raw) : null;
   const updated = { ...(existing || {}), ...body.job, id, status: body.status || body.job?.status || existing?.status, updatedAt: new Date().toISOString() };
+  if (existing?.ownerHash) updated.ownerHash = existing.ownerHash;
   if (body.resultUrl) updated.resultUrl = body.resultUrl;
   if (body.tag) updated.tag = body.tag;
   await JOBS.put(`job:${id}`, JSON.stringify(updated));
@@ -323,13 +352,13 @@ export default {
     let res;
     if (path === "/api/health") res = await handleHealth();
     else if (path === "/api/jobs" && request.method === "POST") res = await handleCreateJob(request);
-    else if (path === "/api/jobs" && request.method === "GET") res = await handleListJobs();
+    else if (path === "/api/jobs" && request.method === "GET") res = await handleListJobs(request);
     else if (path.startsWith("/api/jobs/") && path.endsWith("/status") && request.method === "POST") {
       const id = path.split("/")[3];
       res = await handleStatusCallback(request, id);
     } else if (path.startsWith("/api/jobs/")) {
       const id = path.split("/")[3];
-      if (request.method === "GET") res = await handleGetJob(id);
+      if (request.method === "GET") res = await handleGetJob(request, id);
       else res = json({ error: "not found" }, 404);
     } else if (path.startsWith("/media/")) {
       const parts = path.split("/");
