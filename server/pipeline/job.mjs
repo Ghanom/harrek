@@ -1,4 +1,3 @@
-// Job orchestrator for Harrek: plan → voice → build → render → edit → self-check → (revise up to 2x) → deliver.
 import fs from "node:fs";
 import path from "node:path";
 import { getConfig, ROOT } from "../env.mjs";
@@ -17,8 +16,8 @@ const STEP_DEFS = [
   { id: "plan", label: "تحليل الطلب وكتابة الـ Storyboard", base: 4 },
   { id: "voice", label: "توليد التعليق الصوتي العربي (edge-tts)", base: 18 },
   { id: "build", label: "كتابة كود المشاهد من القوالب", base: 22 },
-  { id: "render", label: "الرندر: HyperFrames + Remotion", base: 26 },
-  { id: "edit", label: "المونتاج: دمج، انتقالات، صوت، سابتايتل (FFmpeg)", base: 74 },
+  { id: "render", label: "الرندر", base: 26 },
+  { id: "edit", label: "المونتاج: دمج، انتقالات، صوت، سابتايتل", base: 74 },
   { id: "check", label: "الفحص الذاتي للمخرجات", base: 91 },
   { id: "deliver", label: "تجهيز المخرجات", base: 97 },
 ];
@@ -80,6 +79,7 @@ export function createJobRecord(input) {
       cta: input.cta,
       reference: input.reference,
       referenceFile: input.referenceFile || null,
+      attachments: input.attachments || [],
     },
     provider: null,
     model: null,
@@ -242,7 +242,7 @@ export async function processJob(job) {
           });
           manifest.templateMap = Object.fromEntries(Object.entries(TEMPLATES).map(([k, v]) => [k, v.engine]));
           fs.writeFileSync(path.join(buildDir, "manifest.json"), JSON.stringify(manifest, null, 2));
-          setStep(job, jd, "build", "done", `HyperFrames: ${manifest.engines.hyperframes || 0} · Remotion: ${manifest.engines.remotion || 0}`);
+          setStep(job, jd, "build", "done", `محرّك الرندر: ${manifest.engines.hyperframes || 0} · وكلاء الإخراج: ${manifest.engines.remotion || 0}`);
 
           // ---------- Render ----------
           setStep(job, jd, "render", "active", "رندر المشاهد…");
@@ -260,7 +260,7 @@ export async function processJob(job) {
             saveJob(job);
           };
           renderRes = await renderScenes({ storyboard, options, brand, jobDir: jd, log, onScene });
-          setStep(job, jd, "render", "done", `تم رندر ${renderRes.clips.length} مشاهد · ${renderRes.enginesUsed.join(" + ")}`);
+          setStep(job, jd, "render", "done", `تم رندر ${renderRes.clips.length} مشاهد`);
 
           // ---------- Edit (FFmpeg) ----------
           setStep(job, jd, "edit", "active", "دمج المشاهد وانتقالات xfade…");
