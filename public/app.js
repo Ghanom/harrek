@@ -807,3 +807,231 @@
     zone.addEventListener("drop", (e) => { addFiles(e.dataTransfer.files); });
   }
 })();
+
+/* ---------- hero: one-shot prompt -> generation scene ---------- */
+(() => {
+  const card = document.getElementById("genCard");
+  if (!card) return;
+  const typed = document.getElementById("genTyped");
+  const fill = document.getElementById("genFill");
+  const status = document.getElementById("genStatus");
+  const pct = document.getElementById("genPct");
+  const stage = document.getElementById("genStage");
+  const skeleton = document.getElementById("genSkeleton");
+  const video = document.getElementById("genVideo");
+  const play = document.getElementById("genPlay");
+  const replay = document.getElementById("genReplay");
+  const live = document.getElementById("genLive");
+  const PROMPT = "ريل عمودي 15 ثانية لعلامة قهوة: عنوان عربي كبير، بخار متحرك فوق الكوب، والشعار في الخاتمة.";
+  const PHASES = [
+    { at: 0, label: "نكتب الستوري بورد…" },
+    { at: 32, label: "نولّد الصوت العربي…" },
+    { at: 62, label: "نرندر المشاهد…" },
+    { at: 88, label: "نفحص ونلسّم MP4…" }
+  ];
+  let timers = [];
+  let src = null;
+  let poster = null;
+  const clearAll = () => { timers.forEach(clearTimeout); timers = []; };
+  const wait = (ms) => new Promise((r) => { const t = setTimeout(r, ms); timers.push(t); });
+
+  async function loadClip() {
+    try {
+      const res = await fetch("/media/showcase/manifest.json", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      const first = (data.items || [])[0];
+      if (first && first.src) { src = first.src; poster = first.poster || null; }
+    } catch { /* leave src null */ }
+  }
+
+  function setProgress(p) {
+    if (fill) fill.style.width = p + "%";
+    if (pct) pct.textContent = Math.round(p) + "%";
+    if (status) {
+      const phase = PHASES.filter((x) => p >= x.at).pop();
+      if (phase) status.textContent = phase.label;
+    }
+  }
+
+  async function run() {
+    clearAll();
+    if (typed) typed.textContent = "";
+    if (video) { video.classList.add("hidden"); try { video.pause(); } catch {} }
+    if (play) play.classList.add("hidden");
+    if (skeleton) skeleton.classList.remove("hidden");
+    if (live) live.textContent = "مباشر";
+    setProgress(0);
+    if (!src) await loadClip();
+    if (!timers.length && !typed) return;
+    for (let i = 0; i < PROMPT.length; i++) {
+      if (typed) typed.textContent = PROMPT.slice(0, i + 1);
+      await wait(38);
+    }
+    if (status) status.textContent = "نقرأ الوصف…";
+    for (const step of [12, 26, 44, 58, 71, 83, 94, 100]) {
+      await wait(260);
+      setProgress(step);
+    }
+    if (status) status.textContent = "جاهز";
+    if (skeleton) skeleton.classList.add("hidden");
+    if (src && video) {
+      video.src = src;
+      if (poster) video.poster = poster;
+      video.classList.remove("hidden");
+      if (play) play.classList.remove("hidden");
+      video.muted = true;
+      video.play().catch(() => {});
+    } else if (stage) {
+      const fb = document.createElement("div");
+      fb.className = "showcase-fallback";
+      fb.textContent = "فيديوك جاهز هنا";
+      stage.appendChild(fb);
+    }
+  }
+
+  if (play && video) {
+    play.addEventListener("click", () => {
+      video.muted = false;
+      video.loop = false;
+      video.play().catch(() => { video.muted = true; video.play().catch(() => {}); });
+      play.classList.add("hidden");
+    });
+  }
+  if (replay) replay.addEventListener("click", () => {
+    const fb = stage && stage.querySelector(".showcase-fallback");
+    if (fb) fb.remove();
+    run();
+  });
+
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduced) {
+    if (typed) typed.textContent = PROMPT;
+    setProgress(100);
+    if (skeleton) skeleton.classList.add("hidden");
+    if (status) status.textContent = "جاهز";
+    loadClip().then(() => {
+      if (src && video) { video.src = src; if (poster) video.poster = poster; video.classList.remove("hidden"); if (play) play.classList.remove("hidden"); }
+    });
+  } else {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) { io.disconnect(); run(); } });
+    }, { threshold: 0.25 });
+    io.observe(card);
+  }
+})();
+
+/* ---------- showcase gallery ---------- */
+(() => {
+  const grid = document.getElementById("showcaseGrid");
+  if (!grid) return;
+  const ICON = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
+
+  function fallbackCards() {
+    const items = [
+      { title: "إعلان ريل عمودي", subtitle: "هوك، مزايا، نتيجة، دعوة للتجربة" },
+      { title: "تسويق منتج", subtitle: "كروت 3D وعداد أرقام عربي" },
+      { title: "هوية متحركة", subtitle: "شعار، ألوان، خطوط، خاتمة" }
+    ];
+    items.forEach((it) => {
+      const card = document.createElement("article");
+      card.className = "showcase-card";
+      const media = document.createElement("div");
+      media.className = "showcase-media";
+      const fb = document.createElement("div");
+      fb.className = "showcase-fallback";
+      fb.textContent = it.title;
+      media.appendChild(fb);
+      const body = document.createElement("div");
+      body.className = "showcase-body";
+      const h = document.createElement("h3"); h.textContent = it.title;
+      const p = document.createElement("p"); p.textContent = it.subtitle;
+      body.append(h, p);
+      card.append(media, body);
+      grid.appendChild(card);
+    });
+  }
+
+  function openLightbox(item) {
+    const box = document.createElement("div");
+    box.className = "lightbox";
+    const inner = document.createElement("div");
+    inner.className = "lightbox-inner";
+    const v = document.createElement("video");
+    v.src = item.src;
+    v.controls = true;
+    v.autoplay = true;
+    v.playsInline = true;
+    if (item.poster) v.poster = item.poster;
+    const close = document.createElement("button");
+    close.className = "lightbox-close";
+    close.type = "button";
+    close.setAttribute("aria-label", "إغلاق");
+    close.textContent = "×";
+    const shut = () => { try { v.pause(); } catch {} box.remove(); document.body.style.overflow = ""; };
+    close.addEventListener("click", shut);
+    box.addEventListener("click", (e) => { if (e.target === box) shut(); });
+    inner.append(v, close);
+    box.appendChild(inner);
+    document.body.appendChild(box);
+    document.body.style.overflow = "hidden";
+  }
+
+  function card(item) {
+    const wrap = document.createElement("article");
+    wrap.className = "showcase-card";
+    if (item.ratio) wrap.dataset.ratio = item.ratio;
+    const media = document.createElement("div");
+    media.className = "showcase-media";
+    const v = document.createElement("video");
+    v.src = item.src;
+    v.muted = true;
+    v.loop = true;
+    v.playsInline = true;
+    v.preload = "none";
+    if (item.poster) v.poster = item.poster;
+    v.addEventListener("error", () => {
+      const fb = document.createElement("div");
+      fb.className = "showcase-fallback";
+      fb.textContent = item.title || "نموذج";
+      media.appendChild(fb);
+      v.remove();
+    });
+    media.appendChild(v);
+    if (item.ratio) {
+      const badge = document.createElement("span");
+      badge.className = "showcase-badge";
+      badge.textContent = item.ratio;
+      media.appendChild(badge);
+    }
+    const playBtn = document.createElement("button");
+    playBtn.className = "showcase-play";
+    playBtn.type = "button";
+    playBtn.setAttribute("aria-label", "تشغيل");
+    playBtn.innerHTML = ICON;
+    playBtn.addEventListener("click", (e) => { e.stopPropagation(); openLightbox(item); });
+    media.appendChild(playBtn);
+
+    const body = document.createElement("div");
+    body.className = "showcase-body";
+    const h = document.createElement("h3"); h.textContent = item.title || "نموذج";
+    const p = document.createElement("p"); p.textContent = item.subtitle || "";
+    body.append(h, p);
+    wrap.append(media, body);
+
+    wrap.addEventListener("mouseenter", () => { v.play().catch(() => {}); });
+    wrap.addEventListener("mouseleave", () => { try { v.pause(); v.currentTime = 0; } catch {} });
+    wrap.addEventListener("click", () => openLightbox(item));
+    return wrap;
+  }
+
+  (async () => {
+    try {
+      const res = await fetch("/media/showcase/manifest.json", { cache: "no-store" });
+      const data = res.ok ? await res.json() : { items: [] };
+      const items = Array.isArray(data.items) ? data.items.filter((i) => i && i.src) : [];
+      if (!items.length) { fallbackCards(); return; }
+      items.slice(0, 6).forEach((it) => grid.appendChild(card(it)));
+    } catch { fallbackCards(); }
+  })();
+})();

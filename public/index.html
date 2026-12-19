@@ -52,33 +52,36 @@
         <p class="hero-trust">خصوصيتك محفوظة · حقوق الفيديو لك · بلا بطاقة للبدء</p>
       </div>
 
-      <div class="hero-scene reveal" aria-hidden="true">
-        <canvas id="scene3d"></canvas>
-        <div id="sceneFallback" class="scene-fallback" aria-hidden="true"></div>
+      <div class="hero-scene reveal">
+        <div class="gen-card" id="genCard">
+          <div class="gen-top">
+            <span class="gen-dot" aria-hidden="true"></span>
+            <span class="gen-title">استوديو حرّك</span>
+            <span class="gen-live" id="genLive">مباشر</span>
+          </div>
+          <div class="gen-prompt"><span id="genTyped"></span><span class="gen-caret" aria-hidden="true"></span></div>
+          <div class="gen-track" aria-hidden="true"><div class="gen-fill" id="genFill"></div></div>
+          <div class="gen-row"><span id="genStatus">في الانتظار…</span><span id="genPct">0%</span></div>
+          <div class="gen-stage" id="genStage">
+            <div class="gen-skeleton" id="genSkeleton" aria-hidden="true"><i></i><i></i><i></i></div>
+            <video id="genVideo" class="gen-video hidden" playsinline muted loop preload="metadata"></video>
+            <button class="gen-play hidden" id="genPlay" type="button" aria-label="تشغيل الفيديو">
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+            </button>
+          </div>
+          <div class="gen-foot">
+            <span id="genMeta">ريل عمودي · 9:16 · صوت عربي</span>
+            <button class="gen-replay" id="genReplay" type="button">أعد المشهد</button>
+          </div>
+        </div>
       </div>
     </section>
 
     <!-- ============ WORKS ============ -->
     <section id="works" class="section reveal">
-      <h2 class="section-title">أعمال</h2>
-      <p class="section-lead">عينات قريباً — نعمل على إصدار عينة جديدة بلا شعار.</p>
-      <div class="works-grid">
-        <article class="work-card">
-          <div class="work-thumb w1"></div>
-          <h3>إعلان ريل 30 ثانية</h3>
-          <p>هوك قوي، المزايا، النتيجة، دعوة للتجربة. صوت عربي، سابتايتل، موسيقى.</p>
-        </article>
-        <article class="work-card">
-          <div class="work-thumb w2"></div>
-          <h3>عرض ميزات منتج</h3>
-          <p>شبكة ميزات + عداد + CTA. مناسب لصفحات الهبوط.</p>
-        </article>
-        <article class="work-card">
-          <div class="work-thumb w3"></div>
-          <h3>إعلان فعالية</h3>
-          <p>كاروسيل 3D + تايبوغرافي. مناسب لإعلانات Events.</p>
-        </article>
-      </div>
+      <h2 class="section-title">أمثلة</h2>
+      <p class="section-lead">نماذج من محرّك حرّك — فيديوهات حقيقية، صوت وصورة.</p>
+      <div id="showcaseGrid" class="showcase-grid" aria-live="polite"></div>
     </section>
 
     <!-- ============ HOW IT WORKS ============ -->
