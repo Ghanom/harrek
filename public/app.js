@@ -914,10 +914,7 @@
       if (src && video) { video.src = src; if (poster) video.poster = poster; video.classList.remove("hidden"); if (play) play.classList.remove("hidden"); }
     });
   } else {
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => { if (e.isIntersecting) { io.disconnect(); run(); } });
-    }, { threshold: 0.25 });
-    io.observe(card);
+    setTimeout(run, 500);
   }
 })();
 
