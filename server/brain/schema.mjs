@@ -83,6 +83,7 @@ export function normalizeOptions(body, brand) {
     voiceName: brand?.voice?.ttsVoice || undefined,
     reference: cleanText(b.reference, 500),
     referenceFile: b.referenceFile || null,
+    attachments: Array.isArray(b.attachments) ? b.attachments : [],
   };
 }
 
