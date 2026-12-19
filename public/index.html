@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>حرّك — استوديو Motion Graphics بالوكلاء</title>
+  <link rel="icon" href="/brand/avatar.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="glow g-a"></div>
+  <div class="glow g-b"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <img src="/brand/avatar.svg" alt="شعار حرّك" class="logo" />
+      <div>
+        <h1>حرّك <span class="en">Harrek</span></h1>
+        <p>استوديو Motion Graphics بالوكلاء — من الوصف إلى MP4 عمودي جاهز</p>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button data-tab="studio" class="active">الاستوديو</button>
+      <button data-tab="library">المكتبة</button>
+      <button data-tab="brand">العلامة والتوصيف</button>
+    </nav>
+    <div class="provider" id="providerBadge">جارٍ الفحص…</div>
+  </header>
+
+  <div id="providerNotice" class="notice hidden"></div>
+
+  <main>
+    <!-- ============ STUDIO ============ -->
+    <section id="tab-studio" class="tab-panel active">
+      <div class="studio-grid">
+        <form id="jobForm" class="card form-card" autocomplete="off">
+          <h2>وصف الفيديو</h2>
+          <label class="field">
+            <span>اكتب ما تريد صناعته (Brief)</span>
+            <textarea id="brief" name="brief" rows="4" maxlength="1500" placeholder="مثال: إعلان ريل 30 ثانية لـ «حرّك» بالدارجة البيضاء، يبيّن كيف يتحوّل الوصف إلى فيديو Motion Graphics جاهز للنشر."></textarea>
+          </label>
+          <button type="button" class="link" id="fillExample">املأ مثال: إعلان ريل 30 ثانية لـ «حرّك» بالدارجة البيضاء</button>
+
+          <div class="row">
+            <div class="field">
+              <span>المدة</span>
+              <div class="segmented" id="durationSeg">
+                <label><input type="radio" name="duration" value="15" /><span>15 ثانية</span></label>
+                <label><input type="radio" name="duration" value="30" checked /><span>30 ثانية</span></label>
+                <label><input type="radio" name="duration" value="45" /><span>45 ثانية</span></label>
+              </div>
+            </div>
+            <label class="field">
+              <span>المقاس</span>
+              <select id="aspect" name="aspect">
+                <option value="portrait" selected>عمودي 1080×1920 (ريلز/تيك توك)</option>
+                <option value="square">مربع 1080×1080</option>
+                <option value="landscape">أفقي 1920×1080</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>الأسلوب / النمط</span>
+              <select id="style" name="style">
+                <option value="tech-neon" selected>نيون تقني</option>
+                <option value="cinema">سينمائي</option>
+                <option value="playful">مرح وملوّن</option>
+                <option value="corporate">مؤسسي هادئ</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="field">
+            <span>ألوان العلامة</span>
+            <div class="colors">
+              <label class="color"><input type="color" id="bg" name="bg" value="#060913" /><span>الخلفية <b id="bgHex">#060913</b></span></label>
+              <label class="color"><input type="color" id="primary" name="primary" value="#22D3EE" /><span>سماوي <b id="primaryHex">#22D3EE</b></span></label>
+              <label class="color"><input type="color" id="secondary" name="secondary" value="#8B5CF6" /><span>بنفسجي <b id="secondaryHex">#8B5CF6</b></span></label>
+              <label class="color"><input type="color" id="accent" name="accent" value="#FB923C" /><span>برتقالي <b id="accentHex">#FB923C</b></span></label>
+            </div>
+            <button type="button" class="link" id="resetColors">استرجاع ألوان حرّك</button>
+          </div>
+
+          <div class="toggles">
+            <label class="toggle"><input type="checkbox" id="voice" name="voice" checked /><span>تعليق صوتي عربي (edge-tts)</span></label>
+            <label class="toggle"><input type="checkbox" id="subtitles" name="subtitles" checked /><span>سابتايتل محروق + SRT</span></label>
+            <label class="toggle"><input type="checkbox" id="music" name="music" checked /><span>موسيقى خلفية مولّدة</span></label>
+            <label class="toggle" title="يقصّ الصمت من مقاطع التعليق الصوتي إن كانت أداة auto-editor مثبّتة"><input type="checkbox" id="autoEditor" name="autoEditor" /><span>قصّ الصمت (auto-editor)</span></label>
+          </div>
+
+          <label class="field">
+            <span>نص الخاتمة CTA</span>
+            <input type="text" id="cta" name="cta" maxlength="26" value="جرّب حرّك دكا" placeholder="مثال: جرّب حرّك دكا" />
+          </label>
+
+          <details class="ref-box">
+            <summary>مرجع لإعادة توليد الأسلوب (اختياري)</summary>
+            <label class="field">
+              <span>وصف الأسلوب المرجعي (ترتيب المشاهد، الإيقاع، الانتقالات)</span>
+              <textarea id="reference" name="reference" rows="2" maxlength="500" placeholder="مثال: هوك سريع بمكعب يدور، ثم 3 كروت مزايا بإيقاع 100 BPM، ثم CTA نابض."></textarea>
+            </label>
+            <label class="field">
+              <span>أو ارفع فيديو مرجعي (MP4/MOV/WebM حتى 60MB)</span>
+              <input type="file" id="referenceVideo" name="referenceVideo" accept="video/*" />
+            </label>
+          </details>
+
+          <button type="submit" class="primary" id="submitBtn">
+            <svg class="spark" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z"/></svg> أنشئ الفيديو
+          </button>
+          <p class="hint">الرندر يستغرق عادة 2–4 دقائق على هذا الجهاز. لا تغلق الصفحة.</p>
+        </form>
+
+        <div class="card job-card" id="jobCard">
+          <div class="job-empty" id="jobEmpty">
+            <div class="cube-art">&#60;/&#62;</div>
+            <h2>جاهز نبدؤوا؟</h2>
+            <p>اكتب وصف الفيديو واضغط «أنشئ الفيديو». المنصة تكتب الـ Storyboard، تولّد الصوت العربي، ترندر المشاهد بـ HyperFrames و Remotion، ثم تدمجها و تفحصها قبل التسليم.</p>
+            <ul class="engine-list">
+              <li><b>HyperFrames</b> هوك بمكعب 3D · تايبوغرافي حركي · كارت نتيجة</li>
+              <li><b>Remotion</b> كاروسيل 3D · شبكة ميزات · عداد أرقام · CTA</li>
+              <li><b>FFmpeg</b> دمج وانتقالات · صوت -15 LUFS · سابتايتل محروق</li>
+            </ul>
+          </div>
+          <div id="jobView" class="hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ LIBRARY ============ -->
+    <section id="tab-library" class="tab-panel">
+      <div class="section-head">
+        <h2>المكتبة — المهام السابقة</h2>
+        <button class="ghost" id="refreshLibrary">تحديث</button>
+      </div>
+      <div id="libraryGrid" class="library-grid"></div>
+    </section>
+
+    <!-- ============ BRAND ============ -->
+    <section id="tab-brand" class="tab-panel">
+      <div class="studio-grid">
+        <form class="card" id="brandForm">
+          <h2>بروفايل العلامة (Brand Kit)</h2>
+          <div class="row">
+            <label class="field"><span>الاسم</span><input type="text" id="brandName" value="حرّك" /></label>
+            <label class="field"><span>الاسم اللاتيني</span><input type="text" id="brandNameEn" value="Harrek" /></label>
+          </div>
+          <div class="row">
+            <label class="field"><span>المعرّف</span><input type="text" id="brandHandle" value="@harrek.motion" dir="ltr" /></label>
+            <label class="field"><span>الشعار النصي</span><input type="text" id="brandTagline" value="Motion Graphics بالكود" /></label>
+          </div>
+          <div class="field">
+            <span>الألوان</span>
+            <div class="colors">
+              <label class="color"><input type="color" id="bBg" /><span>الخلفية</span></label>
+              <label class="color"><input type="color" id="bPrimary" /><span>سماوي</span></label>
+              <label class="color"><input type="color" id="bSecondary" /><span>بنفسجي</span></label>
+              <label class="color"><input type="color" id="bAccent" /><span>برتقالي</span></label>
+            </div>
+          </div>
+          <label class="field"><span>نبرة المحتوى</span><textarea id="brandTone" rows="2"></textarea></label>
+          <div class="row">
+            <label class="field"><span>صوت التعليق</span>
+              <select id="brandVoice">
+                <option value="ar-DZ-IsmaelNeural">ar-DZ-IsmaelNeural (ذكر · دارجة جزائرية)</option>
+                <option value="ar-DZ-AminaNeural">ar-DZ-AminaNeural (أنثى · دارجة جزائرية)</option>
+              </select>
+            </label>
+            <label class="field"><span>سرعة الكلام</span>
+              <select id="brandRate"><option value="+0%">عادية</option><option value="+8%">أسرع قليلاً</option><option value="-6%">أهدأ</option></select>
+            </label>
+          </div>
+          <label class="field"><span>قواعد العلامة (سطر لكل قاعدة)</span><textarea id="brandRules" rows="4"></textarea></label>
+          <div class="row actions">
+            <button type="submit" class="primary">حفظ البروفايل</button>
+            <button type="button" class="ghost" id="brandReset">استرجاع الافتراضي</button>
+          </div>
+          <p class="hint" id="brandStatus"></p>
+        </form>
+
+        <div class="card">
+          <h2>الهوية والمخرجات</h2>
+          <div class="brand-preview">
+            <img src="/brand/logo.svg" alt="شعار حرّك" />
+            <img src="/brand/avatar.svg" alt="أفتار حرّك" class="avatar" />
+          </div>
+          <p class="hint">ملف <code>Motion.md</code> يُولَّد مع كل مهمة ويصف ترتيب المشاهد، التوقيت، الانتقالات، الصوت وقواعد المراجعة (بصيغة مستوحاة من مشروع OpenMotion).</p>
+          <h3>مراجع الأسلوب المحفوظة</h3>
+          <div id="refList" class="ref-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>حرّك (Harrek) — MVP محلي · HyperFrames + Remotion + FFmpeg + edge-tts</span>
+    <span>المفتاح يُقرأ من <code>.env</code> فقط ولا يُخزَّن في الكود</span>
+  </footer>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

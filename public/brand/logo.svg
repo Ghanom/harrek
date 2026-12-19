@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <radialGradient id="bg" cx="22%" cy="16%" r="95%">
+      <stop offset="0" stop-color="#0d2b3a" />
+      <stop offset="0.45" stop-color="#060913" />
+      <stop offset="1" stop-color="#1a0b33" />
+    </radialGradient>
+    <linearGradient id="topFace" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#67E8F9" />
+      <stop offset="1" stop-color="#22D3EE" />
+    </linearGradient>
+    <linearGradient id="leftFace" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#A78BFA" />
+      <stop offset="1" stop-color="#7C3AED" />
+    </linearGradient>
+    <linearGradient id="rightFace" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FDBA74" />
+      <stop offset="1" stop-color="#FB923C" />
+    </linearGradient>
+    <linearGradient id="wordGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22D3EE" />
+      <stop offset="0.5" stop-color="#8B5CF6" />
+      <stop offset="1" stop-color="#FB923C" />
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="26" result="b" />
+      <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+    </filter>
+    <filter id="cubeGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="18" result="b" />
+      <feColorMatrix in="b" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.55 0" result="g" />
+      <feMerge><feMergeNode in="g" /><feMergeNode in="SourceGraphic" /></feMerge>
+    </filter>
+  </defs>
+  <rect width="1080" height="1080" fill="url(#bg)" />
+
+  <!-- soft brand glows -->
+  <circle cx="180" cy="170" r="240" fill="#22D3EE" opacity="0.10" filter="url(#glow)" />
+  <circle cx="920" cy="260" r="220" fill="#FB923C" opacity="0.08" filter="url(#glow)" />
+  <circle cx="880" cy="880" r="300" fill="#8B5CF6" opacity="0.16" filter="url(#glow)" />
+
+  <!-- 3D cube -->
+  <g filter="url(#cubeGlow)" stroke-linejoin="round">
+    <polygon points="540,176 762,300 540,424 318,300" fill="url(#topFace)" stroke="#BAE6FD" stroke-width="8" />
+    <polygon points="318,300 540,424 540,752 318,628" fill="url(#leftFace)" stroke="#DDD6FE" stroke-width="8" />
+    <polygon points="762,300 540,424 540,752 762,628" fill="url(#rightFace)" stroke="#FED7AA" stroke-width="8" />
+  </g>
+  <!-- </> mark -->
+  <g transform="rotate(-6 540 470)" font-family="monospace" font-weight="700" font-size="112" text-anchor="middle" fill="#FFFFFF" stroke="#0B1220" stroke-width="14" paint-order="stroke" letter-spacing="-4">
+    <text x="540" y="505">&lt;/&gt;</text>
+  </g>
+
+  <!-- wordmark -->
+  <text x="540" y="884" text-anchor="middle" font-family="Tajawal, Cairo, sans-serif" font-weight="900" font-size="186" fill="#FFFFFF">حرّك</text>
+  <text x="540" y="958" text-anchor="middle" font-family="Tajawal, Cairo, sans-serif" font-weight="700" font-size="42" fill="url(#wordGrad)">Motion Graphics بالكود</text>
+  <text x="540" y="1012" text-anchor="middle" font-family="monospace" font-size="28" fill="#94A3B8" letter-spacing="2">@harrek.motion</text>
+  <circle cx="516" cy="1052" r="7" fill="#22D3EE" />
+  <circle cx="540" cy="1052" r="7" fill="#8B5CF6" />
+  <circle cx="564" cy="1052" r="7" fill="#FB923C" />
+</svg>

@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Generated jobs, renders and uploads
+data/jobs/
+data/references/
+data/brand.json
+
+# Large media outputs (screenshots in screenshots/ are tracked)
+*.mp4
+*.mov
+*.webm
+*.mkv
+
+# Local toolchain, browser libraries and caches (one-time setup per machine)
+.sysroot/
+.bin/
+remotion/.bundle/
+remotion/public/fonts/
+assets/fonts/.uuid
+.fontcache/
+.fonts.conf
+.tmp/
+.tmp-*
+*.tmp
+*.log
+.DS_Store

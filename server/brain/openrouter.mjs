@@ -1,0 +1,96 @@
+// OpenRouter client (OpenAI-compatible chat completions). The API key comes from env / .env only.
+import { getConfig } from "../env.mjs";
+
+export class OpenRouterError extends Error {
+  constructor(message, meta = {}) {
+    super(message);
+    this.name = "OpenRouterError";
+    this.meta = meta;
+  }
+}
+
+function parseJsonLoose(text) {
+  if (typeof text !== "string" || !text.trim()) throw new OpenRouterError("empty model response");
+  let t = text.trim();
+  // Strip code fences if the model ignored the JSON-only instruction.
+  t = t.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
+  try {
+    return JSON.parse(t);
+  } catch {
+    const start = t.indexOf("{");
+    const end = t.lastIndexOf("}");
+    if (start !== -1 && end > start) {
+      try {
+        return JSON.parse(t.slice(start, end + 1));
+      } catch {
+        /* fallthrough */
+      }
+    }
+    throw new OpenRouterError("model response is not valid JSON");
+  }
+}
+
+async function callModel(model, messages, { temperature = 0.55, maxTokens = 4000 } = {}) {
+  const cfg = getConfig();
+  const body = {
+    model,
+    messages,
+    temperature,
+    max_tokens: maxTokens,
+    response_format: { type: "json_object" },
+  };
+  let res;
+  try {
+    res = await fetch(`${cfg.baseUrl}/chat/completions`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${cfg.openrouterKey}`,
+        "Content-Type": "application/json",
+        "HTTP-Referer": "http://localhost:3001",
+        "X-Title": "Harrek Motion Studio",
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(120000),
+    });
+  } catch (err) {
+    throw new OpenRouterError(`network error calling OpenRouter: ${err.message}`);
+  }
+  const text = await res.text();
+  if (!res.ok) {
+    let detail = text.slice(0, 300);
+    try {
+      const j = JSON.parse(text);
+      detail = j?.error?.message || detail;
+    } catch {
+      /* keep raw */
+    }
+    throw new OpenRouterError(`OpenRouter ${res.status} for ${model}: ${detail}`, { status: res.status, model });
+  }
+  let json;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    throw new OpenRouterError("OpenRouter returned a non-JSON envelope");
+  }
+  const content = json?.choices?.[0]?.message?.content;
+  const data = parseJsonLoose(typeof content === "string" ? content : JSON.stringify(content));
+  return { data, model: json.model || model, usage: json.usage || null };
+}
+
+/** Calls the primary model, then the fallback models. Returns {data, model, usage}. */
+export async function callOpenRouter(messages, opts = {}) {
+  const cfg = getConfig();
+  if (!cfg.openrouterKey) throw new OpenRouterError("OPENROUTER_API_KEY is not set");
+  // Built-in last resort: a free model that was available when the defaults were rate-limited.
+  const BUILTIN_EXTRA = ["nvidia/nemotron-3-ultra-550b-a55b:free"];
+  const models = [cfg.model, cfg.fallbackModel, ...(cfg.extraModels || []), ...BUILTIN_EXTRA].filter((m, i, a) => m && a.indexOf(m) === i);
+  const errors = [];
+  for (const model of models) {
+    try {
+      return await callModel(model, messages, opts);
+    } catch (err) {
+      errors.push(`${model}: ${err.message}`);
+    }
+  }
+  throw new OpenRouterError(`all models failed — ${errors.join(" | ")}`);
+}

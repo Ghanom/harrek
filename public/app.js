@@ -1,0 +1,504 @@
+/* Harrek UI (RTL Arabic). Vanilla JS, no build step. All user/model strings are inserted via textContent. */
+(() => {
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const state = { health: null, jobId: null, job: null, timer: null, brand: null, references: [], jobs: [] };
+  const EXAMPLE_BRIEF = "إعلان ريل 30 ثانية لـ «حرّك» بالدارجة البيضاء: هوك قوي، المشكلة، المزايا، كيفاش يخدم، النتيجة، ثم دعوة للتجربة. النبرة شابة واحترافية.";
+  const DEFAULT_COLORS = { bg: "#060913", primary: "#22D3EE", secondary: "#8B5CF6", accent: "#FB923C" };
+
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+  function hexLabel(input) {
+    const b = document.getElementById(input.id + "Hex");
+    if (b) b.textContent = input.value.toUpperCase();
+  }
+
+  // ---------- tabs ----------
+  $$("#tabs button").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      $$("#tabs button").forEach((b) => b.classList.toggle("active", b === btn));
+      $$(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${btn.dataset.tab}`));
+      if (btn.dataset.tab === "library") loadLibrary();
+      if (btn.dataset.tab === "brand") loadBrand();
+    })
+  );
+  function goTab(name) {
+    const b = $(`#tabs button[data-tab="${name}"]`);
+    if (b) b.click();
+  }
+
+  // ---------- colors ----------
+  ["bg", "primary", "secondary", "accent"].forEach((id) => {
+    const inp = document.getElementById(id);
+    inp.addEventListener("input", () => {
+      hexLabel(inp);
+      document.documentElement.style.setProperty(id === "bg" ? "--bg" : `--${id}`, inp.value);
+    });
+  });
+  $("#resetColors").addEventListener("click", () => {
+    Object.entries(DEFAULT_COLORS).forEach(([k, v]) => {
+      const inp = document.getElementById(k);
+      inp.value = v;
+      hexLabel(inp);
+    });
+  });
+  $("#fillExample").addEventListener("click", () => {
+    $("#brief").value = EXAMPLE_BRIEF;
+    $("#brief").focus();
+  });
+
+  // ---------- health ----------
+  async function loadHealth() {
+    try {
+      const res = await fetch("/api/health");
+      const h = await res.json();
+      state.health = h;
+      const badge = $("#providerBadge");
+      const notice = $("#providerNotice");
+      if (h.provider.mode === "openrouter") {
+        badge.className = "provider live";
+        badge.textContent = `OpenRouter متصل · ${h.provider.model}`;
+        badge.title = `الموديل الاحتياطي: ${h.provider.fallbackModel}`;
+        notice.className = "notice info";
+        notice.textContent = `العقل متصل بـ OpenRouter. الموديل الأساسي: ${h.provider.model} — الاحتياطي: ${h.provider.fallbackModel} — ثم بدائل مجانية تلقائية إن فشلا (مثل nvidia/nemotron-3-ultra-550b-a55b:free).`;
+      } else {
+        badge.className = "provider mock";
+        badge.textContent = "وضع تجريبي (mock) · يحتاج مفتاح OpenRouter";
+        notice.className = "notice";
+        notice.textContent = "لا يوجد مفتاح OpenRouter. المنصة تعمل الآن بـ Storyboard تجريبي (mock) حتى يشتغل الديمو كامل. أضف OPENROUTER_API_KEY في ملف .env ثم أعد تشغيل الخادم لتشغيل العقل الحقيقي.";
+      }
+      if (!h.tools.autoEditor) {
+        const t = $("#autoEditor");
+        t.disabled = true;
+        t.closest("label").title = "أداة auto-editor غير مثبّتة على هذا الجهاز";
+      }
+    } catch {
+      $("#providerBadge").textContent = "الخادم غير متاح";
+    }
+  }
+
+  // ---------- job creation ----------
+  $("#jobForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const brief = $("#brief").value.trim();
+    if (brief.length < 4) {
+      $("#brief").focus();
+      $("#brief").style.borderColor = "#F87171";
+      return;
+    }
+    $("#brief").style.borderColor = "";
+    const fd = new FormData();
+    fd.append("brief", brief);
+    fd.append("duration", $('input[name="duration"]:checked').value);
+    fd.append("aspect", $("#aspect").value);
+    fd.append("style", $("#style").value);
+    fd.append("bg", $("#bg").value);
+    fd.append("primary", $("#primary").value);
+    fd.append("secondary", $("#secondary").value);
+    fd.append("accent", $("#accent").value);
+    fd.append("cta", $("#cta").value.trim() || "جرّب حرّك دكا");
+    fd.append("voice", $("#voice").checked ? "true" : "false");
+    fd.append("subtitles", $("#subtitles").checked ? "true" : "false");
+    fd.append("music", $("#music").checked ? "true" : "false");
+    fd.append("autoEditor", $("#autoEditor").checked ? "true" : "false");
+    fd.append("reference", $("#reference").value.trim());
+    const file = $("#referenceVideo").files[0];
+    if (file) fd.append("referenceVideo", file);
+
+    const btn = $("#submitBtn");
+    btn.disabled = true;
+    btn.textContent = "جارٍ إرسال الطلب…";
+    try {
+      const res = await fetch("/api/jobs", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "فشل إنشاء المهمة");
+      state.jobId = data.id;
+      state.job = data.job;
+      $("#jobEmpty").classList.add("hidden");
+      $("#jobView").classList.remove("hidden");
+      renderJob(data.job);
+      startPolling(data.id);
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<svg class="spark" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z"/></svg> أنشئ الفيديو';
+    }
+  });
+
+  function startPolling(id) {
+    if (state.timer) clearInterval(state.timer);
+    state.timer = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/jobs/${id}`);
+        if (!res.ok) return;
+        const { job } = await res.json();
+        if (state.jobId !== id) return;
+        state.job = job;
+        renderJob(job);
+        if (job.status === "done" || job.status === "failed") {
+          clearInterval(state.timer);
+          state.timer = null;
+          if (job.status === "done" && state.health) {
+            /* keep the completion visible */
+          }
+        }
+      } catch {
+        /* keep polling */
+      }
+    }, 1200);
+  }
+
+  const STEP_ICON = { pending: "•", active: "◐", done: "✓", failed: "✗", retry: "↻" };
+  const STATUS_LABEL = { queued: "في الانتظار", running: "قيد التنفيذ", done: "مكتمل", failed: "فشل" };
+
+  function renderJob(job) {
+    const view = $("#jobView");
+    view.textContent = "";
+    $("#jobEmpty").classList.add("hidden");
+    view.classList.remove("hidden");
+
+    // header
+    const head = el("div", "job-head");
+    const title = el("h2", "", "مهمة الإنتاج");
+    head.appendChild(title);
+    const pills = el("div", "btn-row");
+    pills.style.margin = "0";
+    const statusCls = job.status === "done" ? "ok" : job.status === "failed" ? "bad" : job.status === "running" ? "run" : "";
+    pills.appendChild(el("span", `pill ${statusCls}`, STATUS_LABEL[job.status] || job.status));
+    if (job.provider) pills.appendChild(el("span", `pill ${job.provider === "openrouter" ? "ok" : "retry"}`, job.provider === "openrouter" ? `العقل: ${job.model}` : "العقل: mock"));
+    pills.appendChild(el("span", "pill", `المحاولة ${job.currentAttempt || Math.max(1, job.attempts?.length || 1)} / 3`));
+    head.appendChild(pills);
+    view.appendChild(head);
+
+    // progress
+    const prog = el("div", "progress");
+    const bar = el("i");
+    bar.style.width = `${job.progress || 0}%`;
+    prog.appendChild(bar);
+    view.appendChild(prog);
+    const meta = el("div", "progress-meta");
+    meta.appendChild(el("span", "activity", job.activity || ""));
+    meta.appendChild(el("span", "", `${job.progress || 0}%`));
+    view.appendChild(meta);
+
+    if (job.notice) {
+      const n = el("div", "notice " + (job.provider === "openrouter" ? "info" : ""), job.notice);
+      n.style.margin = "0 0 14px";
+      view.appendChild(n);
+    }
+
+    // steps
+    const steps = el("ul", "steps");
+    (job.steps || []).forEach((s) => {
+      const li = el("li", s.status);
+      li.appendChild(el("span", "ic", STEP_ICON[s.status] || "•"));
+      const lab = el("span", "lab", s.label);
+      if (s.detail) lab.appendChild(el("span", "det", s.detail));
+      li.appendChild(lab);
+      steps.appendChild(li);
+    });
+    view.appendChild(steps);
+
+    // scenes
+    if (job.scenes && job.scenes.length) {
+      const chips = el("div", "scene-chips");
+      job.scenes.forEach((s, i) => {
+        const c = el("span", `scene-chip ${s.status || ""}`);
+        c.appendChild(el("span", "eng " + s.engine, s.engine === "hyperframes" ? "HyperFrames" : "Remotion"));
+        c.appendChild(document.createTextNode(`${i + 1}. ${s.templateLabel || s.template} · ${Number(s.duration).toFixed(1)}s`));
+        chips.appendChild(c);
+      });
+      view.appendChild(chips);
+    }
+
+    // checks
+    if (job.checks && job.checks.length) {
+      const grid = el("div", "checks");
+      job.checks.forEach((c) => {
+        const d = el("div", `check ${c.ok ? "ok" : "bad"}`);
+        d.appendChild(el("span", "mk", c.ok ? "✓" : "✗"));
+        const box = el("div");
+        box.appendChild(el("b", "", c.label));
+        box.appendChild(el("span", "", c.detail));
+        d.appendChild(box);
+        grid.appendChild(d);
+      });
+      view.appendChild(grid);
+    }
+
+    if (job.error) view.appendChild(el("div", "error-box", job.error));
+
+    // result
+    if (job.outputs && job.status === "done") {
+      const base = `/media/${job.id}`;
+      const result = el("div", "result");
+      const vw = el("div", "video-wrap");
+      const video = el("video");
+      video.id = "finalVideo";
+      video.controls = true;
+      video.playsInline = true;
+      video.preload = "metadata";
+      if (job.outputs.poster) video.poster = `${base}/${job.outputs.poster}`;
+      video.src = `${base}/${job.outputs.video}`;
+      vw.appendChild(video);
+      result.appendChild(vw);
+
+      const side = el("div", "result-side");
+      side.appendChild(el("h3", "", "الفيديو جاهز ✅"));
+      const vi = job.outputs.videoInfo || {};
+      const metricsLine = el("p");
+      const metricsLtr = el("span", "ltr", `${vi.width || "?"}×${vi.height || "?"} · ${Number(vi.fps || 0).toFixed(0)}fps · ${Number(vi.duration || 0).toFixed(2)}s${job.metrics?.loudnessI != null ? ` · ${Number(job.metrics.loudnessI).toFixed(1)} LUFS` : ""}`);
+      metricsLine.appendChild(metricsLtr);
+      side.appendChild(metricsLine);
+      const btns = el("div", "btn-row");
+      const mk = (href, label, download = true) => {
+        const a = el("a", "ghost", label);
+        a.href = href;
+        if (download) {
+          a.setAttribute("download", "");
+          a.classList.add("primary");
+          a.style.width = "auto";
+          a.style.padding = "10px 18px";
+          a.style.fontSize = "14px";
+        }
+        return a;
+      };
+      btns.appendChild(mk(`${base}/${job.outputs.video}`, "⬇ تحميل MP4"));
+      if (job.outputs.srt) btns.appendChild(mk(`${base}/${job.outputs.srt}`, "تحميل SRT"));
+      if (job.outputs.contactSheet) btns.appendChild(mk(`${base}/${job.outputs.contactSheet}`, "contact sheet", false));
+      btns.appendChild(mk(`${base}/${job.outputs.motionMd}`, "Motion.md", false));
+      btns.appendChild(mk(`${base}/${job.outputs.storyboard}`, "Storyboard", false));
+      side.appendChild(btns);
+
+      const warns = job.warnings || [];
+      if (warns.length) side.appendChild(el("p", "", `تنبيهات: ${warns.join(" · ")}`));
+      result.appendChild(side);
+      view.appendChild(result);
+
+      if (job.outputs.contactSheet) {
+        const img = el("img", "sheet");
+        img.src = `${base}/${job.outputs.contactSheet}?t=${encodeURIComponent(job.updatedAt || "")}`;
+        img.alt = "contact sheet للمراجعة";
+        view.appendChild(el("h3", "", "Contact sheet (24 إطار للمراجعة)"));
+        view.appendChild(img);
+      }
+
+      const det = el("details", "files");
+      det.appendChild(el("summary", "", "عرض الـ Storyboard JSON"));
+      fetch(`${base}/${job.outputs.storyboard}`)
+        .then((r) => r.text())
+        .then((t) => {
+          const pre = el("pre", "", t);
+          det.appendChild(pre);
+        })
+        .catch(() => {});
+      view.appendChild(det);
+
+      const det2 = el("details", "files");
+      det2.appendChild(el("summary", "", "عرض Motion.md"));
+      fetch(`${base}/${job.outputs.motionMd}`)
+        .then((r) => r.text())
+        .then((t) => det2.appendChild(el("pre", "", t)))
+        .catch(() => {});
+      view.appendChild(det2);
+    } else if (job.status === "running" || job.status === "queued") {
+      view.appendChild(el("p", "hint", "المخرجات ستظهر هنا تلقائياً عند انتهاء الرندر والفحص."));
+    }
+  }
+
+  // ---------- library ----------
+  async function loadLibrary() {
+    const grid = $("#libraryGrid");
+    try {
+      const res = await fetch("/api/jobs");
+      const { jobs } = await res.json();
+      state.jobs = jobs;
+      grid.textContent = "";
+      if (!jobs.length) {
+        grid.appendChild(el("div", "empty-state", "ما زالت المكتبة فارغة. أنشئ أول فيديو من الاستوديو وسيظهر هنا مع إمكانية التحميل وإعادة الاستخدام."));
+        return;
+      }
+      jobs.forEach((j) => {
+        const card = el("article", "lib-card");
+        const thumb = el("div", "lib-thumb");
+        if (j.outputs?.poster) {
+          const img = el("img");
+          img.src = `/media/${j.id}/${j.outputs.poster}`;
+          img.alt = "ملصق الفيديو";
+          img.loading = "lazy";
+          thumb.appendChild(img);
+        } else {
+          thumb.appendChild(el("div", "job-empty", j.status === "running" ? "قيد الرندر…" : "لا يوجد فيديو"));
+        }
+        card.appendChild(thumb);
+        const body = el("div", "lib-body");
+        body.appendChild(el("p", "", j.brief || "بدون وصف"));
+        const meta = el("div", "lib-meta");
+        meta.appendChild(el("span", "", `${j.duration || "?"} ثانية`));
+        meta.appendChild(el("span", "", j.provider === "openrouter" ? `OpenRouter` : "mock"));
+        meta.appendChild(el("span", "", `${j.attempts} محاولة`));
+        if (j.outputs?.videoInfo) meta.appendChild(el("span", "ltr", `${j.outputs.videoInfo.width}×${j.outputs.videoInfo.height}`));
+        if (j.checksTotal) meta.appendChild(el("span", "", `${j.checksPassed}/${j.checksTotal} فحص`));
+        body.appendChild(meta);
+        if (j.notice && j.provider === "mock") body.appendChild(el("div", "hint", "أُنشئ بوضع mock"));
+        const actions = el("div", "lib-actions");
+        if (j.status === "done" && j.outputs?.video) {
+          const a = el("a", "", "تحميل MP4");
+          a.href = `/media/${j.id}/${j.outputs.video}`;
+          a.setAttribute("download", "");
+          actions.appendChild(a);
+          if (j.outputs.contactSheet) {
+            const s = el("a", "ghost", "Sheet");
+            s.href = `/media/${j.id}/${j.outputs.contactSheet}`;
+            s.target = "_blank";
+            s.style.background = "rgba(255,255,255,.05)";
+            s.style.color = "#E2E8F0";
+            actions.appendChild(s);
+          }
+        }
+        const reuse = el("button", "", "إعادة الاستخدام");
+        reuse.addEventListener("click", () => reuseJob(j));
+        actions.appendChild(reuse);
+        body.appendChild(actions);
+        card.appendChild(body);
+        grid.appendChild(card);
+      });
+    } catch (err) {
+      grid.textContent = "";
+      grid.appendChild(el("div", "empty-state", `تعذّر تحميل المكتبة: ${err.message}`));
+    }
+  }
+  function reuseJob(j) {
+    const o = j.options || {};
+    $("#brief").value = o.brief || j.brief || "";
+    const d = document.querySelector(`input[name="duration"][value="${o.duration || 30}"]`);
+    if (d) d.checked = true;
+    if (o.aspect) $("#aspect").value = o.aspect;
+    if (o.style) $("#style").value = o.style;
+    if (o.colors) {
+      ["bg", "primary", "secondary", "accent"].forEach((k) => {
+        if (o.colors[k]) {
+          const inp = document.getElementById(k);
+          inp.value = o.colors[k];
+          hexLabel(inp);
+        }
+      });
+    }
+    if (o.cta) $("#cta").value = o.cta;
+    if (o.voice !== undefined) $("#voice").checked = Boolean(o.voice);
+    if (o.subtitles !== undefined) $("#subtitles").checked = Boolean(o.subtitles);
+    if (o.music !== undefined) $("#music").checked = Boolean(o.music);
+    if (o.autoEditor !== undefined && !$("#autoEditor").disabled) $("#autoEditor").checked = Boolean(o.autoEditor);
+    goTab("studio");
+    $("#brief").focus();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  $("#refreshLibrary").addEventListener("click", loadLibrary);
+
+  // ---------- brand ----------
+  async function loadBrand() {
+    try {
+      const res = await fetch("/api/brand");
+      const { brand, references } = await res.json();
+      state.brand = brand;
+      state.references = references || [];
+      $("#brandName").value = brand.name || "";
+      $("#brandNameEn").value = brand.nameEn || "";
+      $("#brandHandle").value = brand.handle || "";
+      $("#brandTagline").value = brand.tagline || "";
+      $("#bBg").value = brand.colors.bg;
+      $("#bPrimary").value = brand.colors.primary;
+      $("#bSecondary").value = brand.colors.secondary;
+      $("#bAccent").value = brand.colors.accent;
+      $("#brandTone").value = brand.voice?.tone || "";
+      $("#brandVoice").value = brand.voice?.ttsVoice || "ar-DZ-IsmaelNeural";
+      $("#brandRate").value = brand.voice?.rate || "+0%";
+      $("#brandRules").value = (brand.rules || []).join("\n");
+      $("#brandStatus").textContent = brand.isCustom ? "البروفايل المخصص محفوظ في data/brand.json" : "البروفايل الافتراضي لـ «حرّك» (brand/harrek.brandkit.json)";
+      renderReferences();
+    } catch (err) {
+      $("#brandStatus").textContent = `تعذّر تحميل البروفايل: ${err.message}`;
+    }
+  }
+  function renderReferences() {
+    const box = $("#refList");
+    box.textContent = "";
+    if (!state.references.length) {
+      box.appendChild(el("div", "hint", "لا توجد مراجع بعد. أضف وصف أسلوب أو ارفع فيديو مرجعي من الاستوديو."));
+      return;
+    }
+    state.references.forEach((r) => {
+      const item = el("div", "ref-item");
+      if (r.video?.sheet) {
+        const img = el("img");
+        img.src = `/references/${r.video.sheet}`;
+        img.alt = "contact sheet للمرجع";
+        item.appendChild(img);
+      }
+      const txt = el("div");
+      txt.appendChild(el("div", "", r.description || ""));
+      const meta = r.video ? `فيديو مرجعي · ${r.video.width}×${r.video.height} · ${Number(r.video.duration || 0).toFixed(1)}s` : "وصف نصي";
+      txt.appendChild(el("small", "", `${meta} · ${new Date(r.createdAt).toLocaleString("ar-DZ")}`));
+      item.appendChild(txt);
+      box.appendChild(item);
+    });
+  }
+  $("#brandForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const payload = {
+      name: $("#brandName").value,
+      nameEn: $("#brandNameEn").value,
+      handle: $("#brandHandle").value,
+      tagline: $("#brandTagline").value,
+      colors: { bg: $("#bBg").value, primary: $("#bPrimary").value, secondary: $("#bSecondary").value, accent: $("#bAccent").value },
+      voice: { tone: $("#brandTone").value, ttsVoice: $("#brandVoice").value, rate: $("#brandRate").value },
+      rules: $("#brandRules").value.split("\n").map((s) => s.trim()).filter(Boolean),
+    };
+    try {
+      const res = await fetch("/api/brand", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "خطأ");
+      $("#brandStatus").textContent = "تم الحفظ ✅ سيُستعمل البروفايل في المهام القادمة.";
+      applyBrandColorsToStudio(data.brand);
+      loadHealth();
+    } catch (err) {
+      $("#brandStatus").textContent = `فشل الحفظ: ${err.message}`;
+    }
+  });
+  $("#brandReset").addEventListener("click", async () => {
+    const res = await fetch("/api/brand/reset", { method: "POST" });
+    const data = await res.json();
+    applyBrandColorsToStudio(data.brand);
+    loadBrand();
+    loadHealth();
+  });
+  function applyBrandColorsToStudio(brand) {
+    ["bg", "primary", "secondary", "accent"].forEach((k) => {
+      const inp = document.getElementById(k);
+      if (brand?.colors?.[k]) {
+        inp.value = brand.colors[k];
+        hexLabel(inp);
+      }
+    });
+    const nameEl = $(".brand h1");
+    if (nameEl && brand?.name) nameEl.firstChild.textContent = `${brand.name} `;
+  }
+
+  // ---------- boot ----------
+  const qTab = new URLSearchParams(location.search).get("tab");
+  if (qTab && ["studio", "library", "brand"].includes(qTab)) goTab(qTab);
+  loadHealth().then(async () => {
+    try {
+      const r = await fetch("/api/brand");
+      const { brand } = await r.json();
+      applyBrandColorsToStudio(brand);
+    } catch {
+      /* ignore */
+    }
+  });
+})();
