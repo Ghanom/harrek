@@ -837,7 +837,7 @@
 
   async function loadClip() {
     try {
-      const res = await fetch("/media/showcase/manifest.json", { cache: "no-store" });
+      const res = await fetch("/showcase/manifest.json", { cache: "no-store" });
       if (!res.ok) return;
       const data = await res.json();
       const first = (data.items || [])[0];
@@ -1024,7 +1024,7 @@
 
   (async () => {
     try {
-      const res = await fetch("/media/showcase/manifest.json", { cache: "no-store" });
+      const res = await fetch("/showcase/manifest.json", { cache: "no-store" });
       const data = res.ok ? await res.json() : { items: [] };
       const items = Array.isArray(data.items) ? data.items.filter((i) => i && i.src) : [];
       if (!items.length) { fallbackCards(); return; }
