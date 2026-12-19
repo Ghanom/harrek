@@ -2,7 +2,7 @@
 (() => {
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
-  const state = { health: null, jobId: null, job: null, timer: null, brand: null, references: [], jobs: [] };
+  const state = { health: null, jobId: null, job: null, timer: null, brand: null, references: [], jobs: [], attachments: [] };
   const EXAMPLE_BRIEF = "إعلان ريل 30 ثانية لـ «حرّك» بالدارجة البيضاء: هوك قوي، المشكلة، المزايا، كيفاش يخدم، النتيجة، ثم دعوة للتجربة. النبرة شابة واحترافية.";
   const DEFAULT_COLORS = { bg: "#0A0908", primary: "#FF6B2C", secondary: "#E8B45A", accent: "#3B0D12" };
   const OWNER_KEY = "harrek_owner_token";
@@ -126,6 +126,7 @@
     fd.append("reference", $("#reference").value.trim());
     const file = $("#referenceVideo").files[0];
     if (file) fd.append("referenceVideo", file);
+    (state.attachments || []).forEach((f) => fd.append("attachments", f));
 
     const btn = $("#submitBtn");
     btn.disabled = true;
@@ -227,7 +228,7 @@
       const chips = el("div", "scene-chips");
       job.scenes.forEach((s, i) => {
         const c = el("span", `scene-chip ${s.status || ""}`);
-        c.appendChild(el("span", "eng " + s.engine, s.engine === "hyperframes" ? "HyperFrames" : "Remotion"));
+        c.appendChild(el("span", "eng " + s.engine, s.engine === "hyperframes" ? "محرّك الرندر" : "وكلاء الإخراج"));
         c.appendChild(document.createTextNode(`${i + 1}. ${s.templateLabel || s.template} · ${Number(s.duration).toFixed(1)}s`));
         chips.appendChild(c);
       });
@@ -374,8 +375,8 @@
             const s = el("a", "ghost", "Sheet");
             s.href = `/media/${j.id}/${j.outputs.contactSheet}`;
             s.target = "_blank";
-            s.style.background = "rgba(244,237,225,.06)";
-            s.style.color = "#F4EDE1";
+            s.style.background = "rgba(255,255,255,.05)";
+            s.style.color = "#E2E8F0";
             actions.appendChild(s);
           }
         }
@@ -451,7 +452,7 @@
       return;
     }
     state.references.forEach((r) => {
-      const item = el("div", "ref-item");
+      const box = el("div", "ref-item");
       if (r.video?.sheet) {
         const img = el("img");
         img.src = `/references/${r.video.sheet}`;
@@ -513,11 +514,6 @@
     if (!canvas) return;
     const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const fallback = document.getElementById("sceneFallback");
-    if (reduced) {
-      canvas.style.display = "none";
-      if (fallback) fallback.style.display = "grid";
-      return;
-    }
     let THREE = null;
     const cdns = [
       "https://esm.sh/three@0.160.0",
@@ -526,123 +522,106 @@
     for (const url of cdns) {
       try { THREE = await import(url); break; } catch (e) { THREE = null; }
     }
-    if (!THREE || !THREE.WebGLRenderer) {
+    if (reduced || !THREE || !THREE.WebGLRenderer) {
       canvas.style.display = "none";
       if (fallback) fallback.style.display = "grid";
       return;
     }
-
-    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-    if ("toneMapping" in renderer) renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    if ("toneMappingExposure" in renderer) renderer.toneMappingExposure = 1.15;
-    if ("outputColorSpace" in renderer && THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
-
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x0A0908, 0.055);
-
-    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
-    camera.position.set(0, 0.15, 7.4);
-
-    try {
-      const { RoomEnvironment } = await import("https://esm.sh/three@0.160.0/examples/jsm/environments/RoomEnvironment.js");
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    } catch (e) { /* reflections optional */ }
-
-    scene.add(new THREE.AmbientLight(0xF4EDE1, 0.35));
-    const key = new THREE.DirectionalLight(0xFF8A4C, 3.2); key.position.set(3.5, 4.5, 4); scene.add(key);
-    const rim = new THREE.PointLight(0xE8B45A, 60, 22, 2); rim.position.set(-4.5, -1.5, -2.5); scene.add(rim);
-    const fill = new THREE.PointLight(0x3B0D12, 40, 20, 2); fill.position.set(0, -3, 4); scene.add(fill);
+    scene.fog = new THREE.Fog(0xFAF7F2, 5, 12);
+    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+    camera.position.set(0, 0, 5.2);
+    const ambient = new THREE.AmbientLight(0xF4EDE1, 0.35);
+    scene.add(ambient);
+    const key = new THREE.DirectionalLight(0xFF6B2C, 1.3); key.position.set(3, 4, 5); key.castShadow = true; key.shadow.mapSize.set(512, 512); scene.add(key);
+    const rim = new THREE.PointLight(0xE8B45A, 1.0, 20); rim.position.set(-4, -2, -3); scene.add(rim);
+    const fill = new THREE.PointLight(0x3B0D12, 0.8, 20); fill.position.set(0, -3, 4); scene.add(fill);
 
     const group = new THREE.Group();
     scene.add(group);
 
-    const ringMat = new THREE.MeshPhysicalMaterial({
-      color: 0xE8B45A, metalness: 1, roughness: 0.16,
-      clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.4
-    });
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.028, 20, 220), ringMat);
-    ring.rotation.set(1.15, 0.15, 0.25);
-    group.add(ring);
+    // inner torus (ribbon)
+    const torusGeo = new THREE.TorusGeometry(1.35, 0.07, 16, 72);
+    const torusMat = new THREE.MeshStandardMaterial({ color: 0xE8B45A, metalness: 0.55, roughness: 0.28 });
+    const torus = new THREE.Mesh(torusGeo, torusMat);
+    torus.castShadow = true; torus.receiveShadow = true;
+    group.add(torus);
 
-    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.012, 16, 180), ringMat.clone());
-    ring2.material.color.set(0xFF6B2C);
-    ring2.rotation.set(0.55, 1.2, 0.1);
-    group.add(ring2);
+    // outer thin torus
+    const torus2Geo = new THREE.TorusGeometry(1.9, 0.03, 12, 72);
+    const torus2Mat = new THREE.MeshStandardMaterial({ color: 0xFF6B2C, metalness: 0.45, roughness: 0.35 });
+    const torus2 = new THREE.Mesh(torus2Geo, torus2Mat);
+    torus2.rotation.x = Math.PI / 2;
+    group.add(torus2);
 
-    const frameGeo = new THREE.BoxGeometry(1.75, 1.0, 0.055);
-    const glowGeo = new THREE.PlaneGeometry(1.62, 0.88);
+    // floating video frames in a ring
+    const frameGeo = new THREE.BoxGeometry(0.85, 0.5, 0.05);
     const frames = [];
-    const N = 8;
-    for (let i = 0; i < N; i++) {
-      const a = (i / N) * Math.PI * 2;
-      const holder = new THREE.Group();
-      const body = new THREE.Mesh(frameGeo, new THREE.MeshPhysicalMaterial({
-        color: 0x120a08, metalness: 0.9, roughness: 0.22,
-        clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 1.1
-      }));
-      holder.add(body);
-      const tint = i % 3 === 0 ? 0xFF6B2C : (i % 3 === 1 ? 0xE8B45A : 0xC96B5A);
-      const glow = new THREE.Mesh(glowGeo, new THREE.MeshBasicMaterial({
-        color: tint, transparent: true, opacity: 0.42, side: THREE.DoubleSide
-      }));
-      glow.position.z = 0.031;
-      holder.add(glow);
-      holder.position.set(Math.sin(a) * 2.35, Math.sin(a * 2) * 0.42, Math.cos(a) * 2.35);
-      holder.rotation.y = a + Math.PI;
-      holder.rotation.z = Math.sin(a) * 0.12;
-      group.add(holder);
-      frames.push(holder);
+    const count = 5;
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2;
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0xFFFFFF,
+        metalness: 0.15, roughness: 0.25,
+        emissive: i % 2 ? 0xFF6B2C : 0xE8B45A, emissiveIntensity: 0.12
+      });
+      const m = new THREE.Mesh(frameGeo, mat);
+      m.position.set(Math.cos(angle) * 1.9, Math.sin(angle) * 0.35, Math.sin(angle) * 1.9);
+      m.rotation.y = -angle;
+      m.castShadow = true; m.receiveShadow = true;
+      group.add(m);
+      frames.push(m);
     }
-
-    group.rotation.x = 0.18;
 
     function resize() {
       const w = canvas.clientWidth || 400;
-      const h = canvas.clientHeight || 360;
+      const h = canvas.clientHeight || 400;
       renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
+      camera.aspect = w / h; camera.updateProjectionMatrix();
     }
     resize();
     window.addEventListener("resize", resize);
-    if ("ResizeObserver" in window) new ResizeObserver(resize).observe(canvas);
-
     let mx = 0, my = 0, tx = 0, ty = 0;
-    canvas.addEventListener("pointermove", (e) => {
+    canvas.addEventListener("mousemove", (e) => {
       const r = canvas.getBoundingClientRect();
-      mx = ((e.clientX - r.left) / r.width) * 2 - 1;
+      mx = (e.clientX - r.left) / r.width * 2 - 1;
       my = -((e.clientY - r.top) / r.height) * 2 + 1;
-    }, { passive: true });
+    });
     let scrollY = 0;
     window.addEventListener("scroll", () => { scrollY = window.scrollY; }, { passive: true });
-
     let visible = true;
     if ("IntersectionObserver" in window) {
-      new IntersectionObserver((ents) => { ents.forEach((e) => { visible = e.isIntersecting; }); }, { threshold: 0.05 }).observe(canvas);
+      const io = new IntersectionObserver((ents) => { ents.forEach((e) => { visible = e.isIntersecting; }); }, { threshold: 0.05 });
+      io.observe(canvas);
     }
-
     let t = 0;
     function animate() {
       requestAnimationFrame(animate);
-      if (document.visibilityState === "hidden" || !visible) return;
-      t += 0.006;
-      tx += (mx - tx) * 0.045;
-      ty += (my - ty) * 0.045;
-      camera.position.x = tx * 0.75;
-      camera.position.y = 0.15 + ty * 0.4;
+      if (document.visibilityState === "hidden") return;
+      if (!visible) return;
+      t += 0.004;
+      tx += (mx - tx) * 0.06;
+      ty += (my - ty) * 0.06;
+      camera.position.x = tx * 0.6;
+      camera.position.y = ty * 0.4;
       camera.lookAt(0, 0, 0);
-      group.rotation.y = scrollY * 0.0006 + t * 0.12;
-      frames.forEach((f, i) => {
-        f.position.y += Math.sin(t * 2 + i * 0.8) * 0.0012;
-        f.rotation.z = Math.sin(t + i) * 0.06;
+      const sr = scrollY * 0.00025;
+      group.rotation.y = sr + t * 0.35;
+      group.rotation.x = Math.sin(t * 0.5) * 0.08;
+      frames.forEach((m, i) => {
+        m.rotation.x = Math.sin(t + i) * 0.12;
+        m.position.y = Math.sin(t * 0.8 + i) * 0.08;
       });
       renderer.render(scene, camera);
     }
     animate();
   }
 
+  // ---------- boot ----------
   const qTab = new URLSearchParams(location.search).get("tab");
   if (qTab && ["studio", "library", "brand"].includes(qTab)) goTab(qTab);
   loadHealth().then(async () => {
@@ -654,16 +633,6 @@
       /* ignore */
     }
   });
-  const heroScene = document.querySelector(".hero-scene");
-  if (heroScene) {
-    heroScene.addEventListener("pointermove", (e) => {
-      const r = heroScene.getBoundingClientRect();
-      const x = (e.clientX - r.left) / r.width - 0.5;
-      const y = (e.clientY - r.top) / r.height - 0.5;
-      heroScene.style.setProperty("--ry", (-11 + x * 10).toFixed(1) + "deg");
-      heroScene.style.setProperty("--rx", (6 - y * 8).toFixed(1) + "deg");
-    }, { passive: true });
-  }
   initScene3D();
 
   // ---------- reveal on scroll ----------
@@ -710,7 +679,7 @@
         // render phase
         if (demoStep) demoStep.textContent = "جارٍ كتابة Storyboard…";
         let p = 0;
-        const steps = ["جارٍ كتابة Storyboard…", "توليد الصوت العربي…", "رندر HyperFrames…", "رندر Remotion…", "دمج FFmpeg…", "فحص…"];
+        const steps = ["جارٍ كتابة Storyboard…", "توليد الصوت العربي…", "رندر المشاهد…", "تجميع المشاهد…", "دمج وفحص…", "فحص…"];
         let si = 0;
         const tick = setInterval(() => {
           p += 4;
@@ -791,4 +760,50 @@
       if (inp) inp.focus();
     });
   });
+
+  // ---------- uploads ----------
+  const MAX_FILES = 20;
+  const MAX_SIZE = 25 * 1024 * 1024;
+  const ALLOWED_MIME = /^(image|video|audio)\//;
+  const ALLOWED_EXT = /\.(png|jpe?g|gif|webp|svg|mp4|mov|webm|mkv|m4v|mp3|wav|ogg|m4a|pdf|txt|md|json|csv)$/i;
+  function fmtSize(b) { if (b < 1024) return b + " B"; if (b < 1024 * 1024) return (b / 1024).toFixed(1) + " KB"; return (b / (1024 * 1024)).toFixed(1) + " MB"; }
+  function renderUploads() {
+    const list = document.getElementById("uploadList");
+    const err = document.getElementById("uploadError");
+    if (!list) return;
+    list.textContent = "";
+    if (err) err.textContent = "";
+    state.attachments.forEach((f, idx) => {
+      const item = el("div", "upload-item");
+      item.appendChild(el("span", "name", f.name));
+      item.appendChild(el("span", "meta", `${f.type || "file"} · ${fmtSize(f.size)}`));
+      const btn = el("button", "", "×");
+      btn.type = "button";
+      btn.addEventListener("click", () => { state.attachments.splice(idx, 1); renderUploads(); });
+      item.appendChild(btn);
+      list.appendChild(item);
+    });
+  }
+  function addFiles(files) {
+    const err = document.getElementById("uploadError");
+    if (err) err.textContent = "";
+    const arr = Array.from(files || []);
+    for (const f of arr) {
+      if (state.attachments.length >= MAX_FILES) { if (err) err.textContent = `الحد الأقصى ${MAX_FILES} ملف.`; break; }
+      if (f.size > MAX_SIZE) { if (err) err.textContent = `${f.name}: حجم أكبر من 25MB.`; continue; }
+      if (!ALLOWED_MIME.test(f.type) && !ALLOWED_EXT.test(f.name)) { if (err) err.textContent = `${f.name}: نوع غير مدعوم.`; continue; }
+      state.attachments.push(f);
+    }
+    renderUploads();
+  }
+  const zone = document.getElementById("uploadZone");
+  const input = document.getElementById("uploadInput");
+  if (zone && input) {
+    zone.addEventListener("click", () => input.click());
+    zone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
+    input.addEventListener("change", (e) => { addFiles(e.target.files); input.value = ""; });
+    ["dragenter", "dragover"].forEach((ev) => zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.add("drag"); }));
+    ["dragleave", "drop"].forEach((ev) => zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.remove("drag"); }));
+    zone.addEventListener("drop", (e) => { addFiles(e.dataTransfer.files); });
+  }
 })();
