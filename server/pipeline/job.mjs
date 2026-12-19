@@ -1,3 +1,4 @@
+// Job orchestrator for Harrek: plan → voice → build → render → edit → self-check → (revise up to 2x) → deliver.
 import fs from "node:fs";
 import path from "node:path";
 import { getConfig, ROOT } from "../env.mjs";
@@ -129,8 +130,11 @@ export async function processJob(job) {
     const options = normalizeOptions(job.request, brand);
     options.voiceName = brand.voice.ttsVoice;
     options.loudnessTarget = cfg.loudnessTarget;
+    const attachmentSummary = (options.attachments || [])
+      .map((a) => `مرفق: ${a.name || a.fileName || "file"}${a.localPath ? ` (${a.localPath})` : ""}`)
+      .join(" · ");
     const reference = {
-      description: [options.reference, options.referenceFile ? `مرجع مرفوع: ${options.referenceFile.originalName} (${options.referenceFile.duration ? options.referenceFile.duration.toFixed(1) + "s" : "فيديو"})` : ""]
+      description: [options.reference, options.referenceFile ? `مرجع مرفوع: ${options.referenceFile.originalName} (${options.referenceFile.duration ? options.referenceFile.duration.toFixed(1) + "s" : "فيديو"})` : "", attachmentSummary]
         .filter(Boolean)
         .join(" · "),
     };
@@ -149,6 +153,7 @@ export async function processJob(job) {
       autoEditor: options.autoEditor,
       cta: options.cta,
       reference: options.reference,
+      attachments: options.attachments || [],
     };
     // Fonts for libass burning, relative to the job dir.
     const fontsDir = path.join(jd, "fonts");
@@ -158,6 +163,10 @@ export async function processJob(job) {
     }
     if (options.referenceFile?.markerPath && fs.existsSync(options.referenceFile.markerPath)) {
       fs.writeFileSync(path.join(jd, "reference.json"), JSON.stringify(options.referenceFile, null, 2));
+    }
+
+    if (Array.isArray(options.attachments) && options.attachments.length) {
+      fs.writeFileSync(path.join(jd, "attachments.json"), JSON.stringify(options.attachments, null, 2));
     }
 
     // ---------- Plan ----------
