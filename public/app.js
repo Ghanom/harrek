@@ -80,15 +80,14 @@
       const notice = $("#providerNotice");
       if (h.provider.mode === "openrouter") {
         badge.className = "provider live";
-        badge.textContent = `OpenRouter متصل · ${h.provider.model}`;
-        badge.title = `الموديل الاحتياطي: ${h.provider.fallbackModel}`;
-        notice.className = "notice info";
-        notice.textContent = `العقل متصل بـ OpenRouter. الموديل الأساسي: ${h.provider.model} — الاحتياطي: ${h.provider.fallbackModel} — ثم بدائل مجانية تلقائية إن فشلا (مثل nvidia/nemotron-3-ultra-550b-a55b:free).`;
+        badge.textContent = "متصل";
+        badge.title = "العقل متصل ويعمل";
+        notice.className = "notice info hidden";
       } else {
         badge.className = "provider mock";
-        badge.textContent = "وضع تجريبي (mock) · يحتاج مفتاح OpenRouter";
-        notice.className = "notice";
-        notice.textContent = "لا يوجد مفتاح OpenRouter. المنصة تعمل الآن بـ Storyboard تجريبي (mock) حتى يشتغل الديمو كامل. أضف OPENROUTER_API_KEY في ملف .env ثم أعد تشغيل الخادم لتشغيل العقل الحقيقي.";
+        badge.textContent = "تجريبي";
+        badge.title = "وضع تجريبي — Storyboard mock";
+        notice.className = "notice hidden";
       }
       if (!h.tools.autoEditor) {
         const t = $("#autoEditor");
@@ -189,7 +188,7 @@
     pills.style.margin = "0";
     const statusCls = job.status === "done" ? "ok" : job.status === "failed" ? "bad" : job.status === "running" ? "run" : "";
     pills.appendChild(el("span", `pill ${statusCls}`, STATUS_LABEL[job.status] || job.status));
-    if (job.provider) pills.appendChild(el("span", `pill ${job.provider === "openrouter" ? "ok" : "retry"}`, job.provider === "openrouter" ? `العقل: ${job.model}` : "العقل: mock"));
+         if (job.provider) pills.appendChild(el("span", `pill ${job.provider === "openrouter" ? "ok" : "retry"}`, job.provider === "openrouter" ? "العقل: متصل" : "العقل: تجريبي"));
     pills.appendChild(el("span", "pill", `المحاولة ${job.currentAttempt || Math.max(1, job.attempts?.length || 1)} / 3`));
     head.appendChild(pills);
     view.appendChild(head);
@@ -359,7 +358,7 @@
         body.appendChild(el("p", "", j.brief || "بدون وصف"));
         const meta = el("div", "lib-meta");
         meta.appendChild(el("span", "", `${j.duration || "?"} ثانية`));
-        meta.appendChild(el("span", "", j.provider === "openrouter" ? `OpenRouter` : "mock"));
+                 meta.appendChild(el("span", "", j.provider === "openrouter" ? `متصل` : "تجريبي"));
         meta.appendChild(el("span", "", `${j.attempts} محاولة`));
         if (j.outputs?.videoInfo) meta.appendChild(el("span", "ltr", `${j.outputs.videoInfo.width}×${j.outputs.videoInfo.height}`));
         if (j.checksTotal) meta.appendChild(el("span", "", `${j.checksPassed}/${j.checksTotal} فحص`));
@@ -622,4 +621,28 @@
     }
     draw();
   }
+
+  // ---------- waitlist ----------
+  const waitlistForm = document.getElementById("waitlistForm");
+  if (waitlistForm) {
+    waitlistForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const email = (document.getElementById("waitlistEmail").value || "").trim();
+      if (!email) return;
+      const list = JSON.parse(localStorage.getItem("harrek_waitlist") || "[]");
+      if (!list.includes(email)) list.push(email);
+      localStorage.setItem("harrek_waitlist", JSON.stringify(list));
+      const st = document.getElementById("waitlistStatus");
+      if (st) st.textContent = "تم التسجيل. سنوافيك عند الإطلاق.";
+      waitlistForm.reset();
+    });
+  }
+  document.querySelectorAll("[data-waitlist]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const box = document.getElementById("waitlistBox");
+      if (box) box.scrollIntoView({ behavior: "smooth", block: "center" });
+      const inp = document.getElementById("waitlistEmail");
+      if (inp) inp.focus();
+    });
+  });
 })();
