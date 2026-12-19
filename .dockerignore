@@ -1,0 +1,39 @@
+# Never send secrets into the build context
+.env
+.env.*
+!.env.example
+
+# Dependencies and local toolchains (installed inside the image)
+node_modules
+.sysroot
+.bin
+.fontcache
+.fonts.conf
+.tmp
+.tmp-*
+*.tmp
+*.log
+
+# Generated jobs, renders, uploads and brand overrides (kept on the host volume)
+data
+*.mp4
+*.mov
+*.webm
+*.mkv
+
+# Build caches and generated assets
+remotion/.bundle
+remotion/public/fonts
+assets/fonts/.uuid
+
+# Repository and editor noise
+.git
+.gitignore
+.DS_Store
+.idea
+.vscode
+
+# Docs / screenshots not needed at runtime
+screenshots
+deploy
+README.md

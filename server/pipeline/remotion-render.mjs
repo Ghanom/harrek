@@ -8,6 +8,11 @@ import { bundle } from "@remotion/bundler";
 import { selectComposition, renderMedia } from "@remotion/renderer";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+// In Docker (and anywhere a system Chromium is installed) use that browser instead of a
+// downloaded chrome-headless-shell. HARREK_BROWSER_PATH points at a full Chromium binary,
+// so Remotion must run in "chrome-for-testing" mode (--headless=new) with it.
+const BROWSER_EXECUTABLE = process.env.HARREK_BROWSER_PATH || process.env.REMOTION_BROWSER_EXECUTABLE || null;
+const BROWSER_OPTIONS = BROWSER_EXECUTABLE ? { browserExecutable: BROWSER_EXECUTABLE, chromeMode: "chrome-for-testing" } : {};
 
 async function main() {
   const jobsFile = process.argv[2];
@@ -28,7 +33,7 @@ async function main() {
   for (const job of jobs) {
     const inputProps = { ...job.scene, duration: job.renderDuration, width: job.width, height: job.height, fps: job.fps };
     process.stdout.write(`HARREK_EVENT ${JSON.stringify({ type: "scene_start", id: job.id, template: job.scene.template })}\n`);
-    const composition = await selectComposition({ serveUrl, id: "Scene", inputProps, timeoutInMilliseconds: 120000 });
+    const composition = await selectComposition({ serveUrl, id: "Scene", inputProps, timeoutInMilliseconds: 120000, ...BROWSER_OPTIONS });
     let lastPct = -1;
     await renderMedia({
       composition,
@@ -42,6 +47,7 @@ async function main() {
       imageFormat: "jpeg",
       jpegQuality: 92,
       timeoutInMilliseconds: 180000,
+      ...BROWSER_OPTIONS,
       onProgress: ({ progress }) => {
         const pct = Math.floor(progress * 100);
         if (pct >= lastPct + 10) {

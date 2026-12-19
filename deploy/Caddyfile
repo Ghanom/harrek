@@ -1,0 +1,19 @@
+# Harrek behind Caddy with HTTPS + Basic Auth (optional, recommended for a public domain).
+# 1) Install Caddy on the VM (see deploy/oracle-cloud.md, section 6).
+# 2) Generate a password hash:   caddy hash-password --plaintext 'your-strong-password'
+# 3) Replace harrek.example.com and PASTE_HASH_HERE, then copy this file to /etc/caddy/Caddyfile.
+# 4) In docker-compose.yml change the port mapping to "127.0.0.1:3001:3001" and run:
+#      docker compose up -d
+#      sudo systemctl reload caddy
+#
+# Caddy 2.8+ uses `basic_auth` (older builds: `basicauth`).
+
+harrek.example.com {
+    encode zstd gzip
+
+    basic_auth {
+        admin PASTE_HASH_HERE
+    }
+
+    reverse_proxy 127.0.0.1:3001
+}

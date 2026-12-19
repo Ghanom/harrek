@@ -1,0 +1,26 @@
+# Harrek — Docker Compose (Oracle Cloud Always Free Ampere A1 / ARM64 or any Docker host).
+#   cp .env.example .env   # put OPENROUTER_API_KEY=... inside .env
+#   docker compose up -d --build
+# Full deployment guide: deploy/oracle-cloud.md
+
+services:
+  harrek:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: harrek:latest
+    container_name: harrek
+    restart: unless-stopped
+    ports:
+      # Direct access on port 3001. If you put Caddy/Nginx in front for HTTPS,
+      # change this to "127.0.0.1:3001:3001" so only the proxy can reach the app.
+      - "3001:3001"
+    env_file:
+      - .env
+    environment:
+      PORT: 3001
+      NODE_ENV: production
+    volumes:
+      # Jobs, references and brand.json live on the host and survive rebuilds.
+      - ./data:/app/data
+    shm_size: "1gb"
