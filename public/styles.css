@@ -494,5 +494,5 @@ code { font-family: 'Cairo', monospace; background: rgba(26,20,16,.06); padding:
 .hero-scene .gen-card { max-width: 420px; }
 @media (max-width: 900px) {
   .hero-scene { grid-template-columns: 1fr; }
-  .hero-3d { min-height: 240px; height: 240px; }
+  .hero-3d { min-height: 0; height: auto; aspect-ratio: 4 / 3; }
 }
