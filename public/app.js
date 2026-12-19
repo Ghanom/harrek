@@ -36,6 +36,7 @@
     if (b) b.textContent = input.value.toUpperCase();
   }
 
+  // ---------- tabs ----------
   $$("#tabs button").forEach((btn) =>
     btn.addEventListener("click", () => {
       $$("#tabs button").forEach((b) => b.classList.toggle("active", b === btn));
@@ -49,6 +50,7 @@
     if (b) b.click();
   }
 
+  // ---------- colors ----------
   ["bg", "primary", "secondary", "accent"].forEach((id) => {
     const inp = document.getElementById(id);
     inp.addEventListener("input", () => {
@@ -68,6 +70,7 @@
     $("#brief").focus();
   });
 
+  // ---------- health ----------
   async function loadHealth() {
     try {
       const res = await fetch("/api/health", { headers: ownerHeaders() });
@@ -96,6 +99,7 @@
     }
   }
 
+  // ---------- job creation ----------
   $("#jobForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const brief = $("#brief").value.trim();
@@ -157,6 +161,9 @@
         if (job.status === "done" || job.status === "failed") {
           clearInterval(state.timer);
           state.timer = null;
+          if (job.status === "done" && state.health) {
+            /* keep the completion visible */
+          }
         }
       } catch {
         /* keep polling */
@@ -173,17 +180,20 @@
     $("#jobEmpty").classList.add("hidden");
     view.classList.remove("hidden");
 
+    // header
     const head = el("div", "job-head");
-    head.appendChild(el("h2", "", "مهمة الإنتاج"));
+    const title = el("h2", "", "مهمة الإنتاج");
+    head.appendChild(title);
     const pills = el("div", "btn-row");
     pills.style.margin = "0";
     const statusCls = job.status === "done" ? "ok" : job.status === "failed" ? "bad" : job.status === "running" ? "run" : "";
     pills.appendChild(el("span", `pill ${statusCls}`, STATUS_LABEL[job.status] || job.status));
-    if (job.provider) pills.appendChild(el("span", `pill ${job.provider === "openrouter" ? "ok" : "retry"}`, job.provider === "openrouter" ? "العقل: متصل" : "العقل: تجريبي"));
+         if (job.provider) pills.appendChild(el("span", `pill ${job.provider === "openrouter" ? "ok" : "retry"}`, job.provider === "openrouter" ? "العقل: متصل" : "العقل: تجريبي"));
     pills.appendChild(el("span", "pill", `المحاولة ${job.currentAttempt || Math.max(1, job.attempts?.length || 1)} / 3`));
     head.appendChild(pills);
     view.appendChild(head);
 
+    // progress
     const prog = el("div", "progress");
     const bar = el("i");
     bar.style.width = `${job.progress || 0}%`;
@@ -200,6 +210,7 @@
       view.appendChild(n);
     }
 
+    // steps
     const steps = el("ul", "steps");
     (job.steps || []).forEach((s) => {
       const li = el("li", s.status);
@@ -211,6 +222,7 @@
     });
     view.appendChild(steps);
 
+    // scenes
     if (job.scenes && job.scenes.length) {
       const chips = el("div", "scene-chips");
       job.scenes.forEach((s, i) => {
@@ -222,6 +234,7 @@
       view.appendChild(chips);
     }
 
+    // checks
     if (job.checks && job.checks.length) {
       const grid = el("div", "checks");
       job.checks.forEach((c) => {
@@ -238,6 +251,7 @@
 
     if (job.error) view.appendChild(el("div", "error-box", job.error));
 
+    // result
     if (job.outputs && job.status === "done") {
       const base = `/media/${job.id}`;
       const result = el("div", "result");
@@ -315,6 +329,7 @@
     }
   }
 
+  // ---------- library ----------
   async function loadLibrary() {
     const grid = $("#libraryGrid");
     try {
@@ -343,7 +358,7 @@
         body.appendChild(el("p", "", j.brief || "بدون وصف"));
         const meta = el("div", "lib-meta");
         meta.appendChild(el("span", "", `${j.duration || "?"} ثانية`));
-        meta.appendChild(el("span", "", j.provider === "openrouter" ? `متصل` : "تجريبي"));
+                 meta.appendChild(el("span", "", j.provider === "openrouter" ? `متصل` : "تجريبي"));
         meta.appendChild(el("span", "", `${j.attempts} محاولة`));
         if (j.outputs?.videoInfo) meta.appendChild(el("span", "ltr", `${j.outputs.videoInfo.width}×${j.outputs.videoInfo.height}`));
         if (j.checksTotal) meta.appendChild(el("span", "", `${j.checksPassed}/${j.checksTotal} فحص`));
@@ -403,6 +418,7 @@
   }
   $("#refreshLibrary").addEventListener("click", loadLibrary);
 
+  // ---------- brand ----------
   async function loadBrand() {
     try {
       const res = await fetch("/api/brand", { headers: ownerHeaders() });
@@ -491,17 +507,12 @@
     if (nameEl && brand?.name) nameEl.firstChild.textContent = `${brand.name} `;
   }
 
+  // ---------- 3D scene (three.js, CDN with fallback) ----------
   async function initScene3D() {
     const canvas = document.getElementById("scene3d");
     if (!canvas) return;
     const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const weak = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || window.innerWidth < 768 || /Mobi|Android/i.test(navigator.userAgent);
     const fallback = document.getElementById("sceneFallback");
-    if (reduced || weak) {
-      canvas.style.display = "none";
-      if (fallback) fallback.style.display = "grid";
-      return;
-    }
     let THREE = null;
     const cdns = [
       "https://esm.sh/three@0.160.0",
@@ -510,39 +521,64 @@
     for (const url of cdns) {
       try { THREE = await import(url); break; } catch (e) { THREE = null; }
     }
-    if (!THREE || !THREE.WebGLRenderer) {
+    if (reduced || !THREE || !THREE.WebGLRenderer) {
       canvas.style.display = "none";
       if (fallback) fallback.style.display = "grid";
       return;
     }
     const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0x0A0908, 6, 14);
+    scene.fog = new THREE.Fog(0x0A0908, 5, 12);
     const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
-    camera.position.set(0, 0, 6);
-    const ambient = new THREE.AmbientLight(0xF4EDE1, 0.4);
+    camera.position.set(0, 0, 5.2);
+    const ambient = new THREE.AmbientLight(0xF4EDE1, 0.35);
     scene.add(ambient);
-    const key = new THREE.DirectionalLight(0xFF6B2C, 1.2); key.position.set(3, 4, 5); scene.add(key);
-    const rim = new THREE.PointLight(0xE8B45A, 1.1, 20); rim.position.set(-4, -2, -3); scene.add(rim);
-    const fill = new THREE.PointLight(0x3B0D12, 0.9, 20); fill.position.set(0, -3, 4); scene.add(fill);
-    const geo = new THREE.BoxGeometry(1.6, 0.9, 0.08);
+    const key = new THREE.DirectionalLight(0xFF6B2C, 1.3); key.position.set(3, 4, 5); key.castShadow = true; key.shadow.mapSize.set(512, 512); scene.add(key);
+    const rim = new THREE.PointLight(0xE8B45A, 1.0, 20); rim.position.set(-4, -2, -3); scene.add(rim);
+    const fill = new THREE.PointLight(0x3B0D12, 0.8, 20); fill.position.set(0, -3, 4); scene.add(fill);
+
+    const group = new THREE.Group();
+    scene.add(group);
+
+    // inner torus (ribbon)
+    const torusGeo = new THREE.TorusGeometry(1.35, 0.07, 16, 72);
+    const torusMat = new THREE.MeshStandardMaterial({ color: 0xE8B45A, metalness: 0.75, roughness: 0.22 });
+    const torus = new THREE.Mesh(torusGeo, torusMat);
+    torus.castShadow = true; torus.receiveShadow = true;
+    group.add(torus);
+
+    // outer thin torus
+    const torus2Geo = new THREE.TorusGeometry(1.9, 0.03, 12, 72);
+    const torus2Mat = new THREE.MeshStandardMaterial({ color: 0xFF6B2C, metalness: 0.6, roughness: 0.3 });
+    const torus2 = new THREE.Mesh(torus2Geo, torus2Mat);
+    torus2.rotation.x = Math.PI / 2;
+    group.add(torus2);
+
+    // floating video frames in a ring
+    const frameGeo = new THREE.BoxGeometry(0.85, 0.5, 0.05);
     const frames = [];
-    for (let i = 0; i < 6; i++) {
-      const mat = new THREE.MeshPhysicalMaterial({
-        color: i % 2 ? 0xE8B45A : 0xFF6B2C,
-        metalness: 0.6, roughness: 0.25, transmission: 0.35, thickness: 0.5,
-        clearcoat: 1, clearcoatRoughness: 0.1
+    const count = 5;
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2;
+      const mat = new THREE.MeshStandardMaterial({
+        color: i % 2 ? 0xFF6B2C : 0xE8B45A,
+        metalness: 0.45, roughness: 0.35,
+        emissive: i % 2 ? 0x3B0D12 : 0x2a1208, emissiveIntensity: 0.15
       });
-      const m = new THREE.Mesh(geo, mat);
-      m.position.set((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 2.4, (Math.random() - 0.5) * 3);
-      m.rotation.set(Math.random() * 0.6, Math.random() * 0.6, Math.random() * 0.3);
-      scene.add(m);
+      const m = new THREE.Mesh(frameGeo, mat);
+      m.position.set(Math.cos(angle) * 1.9, Math.sin(angle) * 0.35, Math.sin(angle) * 1.9);
+      m.rotation.y = -angle;
+      m.castShadow = true; m.receiveShadow = true;
+      group.add(m);
       frames.push(m);
     }
+
     function resize() {
-      const w = canvas.clientWidth || canvas.width || 400;
-      const h = canvas.clientHeight || canvas.height || 400;
+      const w = canvas.clientWidth || 400;
+      const h = canvas.clientHeight || 400;
       renderer.setSize(w, h, false);
       camera.aspect = w / h; camera.updateProjectionMatrix();
     }
@@ -558,7 +594,7 @@
     window.addEventListener("scroll", () => { scrollY = window.scrollY; }, { passive: true });
     let visible = true;
     if ("IntersectionObserver" in window) {
-      const io = new IntersectionObserver((ents) => { ents.forEach((e) => { visible = e.isIntersecting; }); }, { threshold: 0.1 });
+      const io = new IntersectionObserver((ents) => { ents.forEach((e) => { visible = e.isIntersecting; }); }, { threshold: 0.05 });
       io.observe(canvas);
     }
     let t = 0;
@@ -566,24 +602,25 @@
       requestAnimationFrame(animate);
       if (document.visibilityState === "hidden") return;
       if (!visible) return;
-      t += 0.005;
-      tx += (mx - tx) * 0.05;
-      ty += (my - ty) * 0.05;
-      camera.position.x = tx * 0.8;
-      camera.position.y = ty * 0.5;
+      t += 0.004;
+      tx += (mx - tx) * 0.06;
+      ty += (my - ty) * 0.06;
+      camera.position.x = tx * 0.6;
+      camera.position.y = ty * 0.4;
       camera.lookAt(0, 0, 0);
-      const sr = scrollY * 0.0003;
-      scene.rotation.y = sr + Math.sin(t) * 0.05;
+      const sr = scrollY * 0.00025;
+      group.rotation.y = sr + t * 0.35;
+      group.rotation.x = Math.sin(t * 0.5) * 0.08;
       frames.forEach((m, i) => {
-        m.rotation.x += 0.002 * (i + 1);
-        m.rotation.y += 0.003 * (i + 1);
-        m.position.y += Math.sin(t + i) * 0.0008;
+        m.rotation.x = Math.sin(t + i) * 0.12;
+        m.position.y = Math.sin(t * 0.8 + i) * 0.08;
       });
       renderer.render(scene, camera);
     }
     animate();
   }
 
+  // ---------- boot ----------
   const qTab = new URLSearchParams(location.search).get("tab");
   if (qTab && ["studio", "library", "brand"].includes(qTab)) goTab(qTab);
   loadHealth().then(async () => {
@@ -597,6 +634,7 @@
   });
   initScene3D();
 
+  // ---------- reveal on scroll ----------
   const revealEls = Array.from(document.querySelectorAll(".reveal"));
   if ("IntersectionObserver" in window) {
     const io = new IntersectionObserver((entries) => {
@@ -607,6 +645,7 @@
     revealEls.forEach((el) => el.classList.add("is-visible"));
   }
 
+  // ---------- hero demo ----------
   const demoTyped = document.getElementById("demoTyped");
   const demoBar = document.getElementById("demoBar");
   const demoStep = document.getElementById("demoStep");
@@ -636,6 +675,7 @@
         i++;
         demoTimer = setTimeout(typeNext, typeSpeed);
       } else {
+        // render phase
         if (demoStep) demoStep.textContent = "جارٍ كتابة Storyboard…";
         let p = 0;
         const steps = ["جارٍ كتابة Storyboard…", "توليد الصوت العربي…", "رندر HyperFrames…", "رندر Remotion…", "دمج FFmpeg…", "فحص…"];
@@ -673,6 +713,7 @@
     }
   }
 
+  // ---------- particles canvas ----------
   const canvas = document.getElementById("particles");
   if (canvas && !reduced) {
     const ctx = canvas.getContext("2d");
@@ -695,6 +736,7 @@
     draw();
   }
 
+  // ---------- waitlist ----------
   const waitlistForm = document.getElementById("waitlistForm");
   if (waitlistForm) {
     waitlistForm.addEventListener("submit", (e) => {
