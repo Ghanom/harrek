@@ -61,6 +61,11 @@ on:
         required: false
         default: ""
         type: string
+      attachments:
+        description: "JSON list of uploaded attachments"
+        required: false
+        default: "[]"
+        type: string
 
 # Serialize renders: one at a time on the small runner.
 concurrency:
@@ -140,13 +145,34 @@ jobs:
             "music": ${{ inputs.music == 'true' }},
             "autoEditor": ${{ inputs.autoEditor == 'true' }},
             "cta": ${{ toJSON(inputs.cta) }},
-            "reference": ${{ toJSON(inputs.reference) }}
+            "reference": ${{ toJSON(inputs.reference) }},
+            "attachments": ${{ inputs.attachments }}
           }
           EOF
           echo "Job input:"; cat /tmp/job-input.json
 
+      - name: Download attachments
+        if: ${{ inputs.attachments != '[]' }}
+        env:
+          ATTACHMENTS: ${{ inputs.attachments }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          node -e '
+            const { execFileSync } = require("child_process");
+            const fs = require("fs");
+            const items = JSON.parse(process.env.ATTACHMENTS || "[]");
+            const dir = process.argv[1];
+            fs.mkdirSync(dir, { recursive: true });
+            for (const a of items) {
+              const name = a.fileName || a.name || "attachment";
+              execFileSync("curl", ["-fsSL", "-H", `Authorization: Bearer ${process.env.GITHUB_TOKEN}`, "-o", `${dir}/${name}`, a.url], { stdio: "inherit" });
+              console.log("downloaded", name);
+            }
+          ' "work/${{ inputs.jobId }}/attachments"
+
       - name: Run Harrek pipeline
-        run: node scripts/run-job.mjs /tmp/job-input.json
+        run: ATTACHMENTS_DIR="work/${{ inputs.jobId }}/attachments" node scripts/run-job.mjs /tmp/job-input.json
 
       - name: Upload job artifacts (debug)
         if: always()
