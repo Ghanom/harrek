@@ -1,0 +1,18 @@
+{
+  "items": [
+    {
+      "title": "هوك إعلان — خدمة توصيل",
+      "subtitle": "ريل عمودي 15 ثانية · حركة أرقام · توهج دافي",
+      "src": "/media/showcase/clip-1.mp4",
+      "poster": "/media/showcase/poster-1.jpg",
+      "ratio": "9:16"
+    },
+    {
+      "title": "هوية متحركة — استوديو تصميم",
+      "subtitle": "مكعب العلامة · تايبوغرافي عربي · خاتمة",
+      "src": "/media/showcase/clip-2.mp4",
+      "poster": "/media/showcase/poster-2.jpg",
+      "ratio": "9:16"
+    }
+  ]
+}
