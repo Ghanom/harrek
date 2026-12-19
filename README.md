@@ -32,6 +32,20 @@ npm start                              # http://localhost:3001
 - الخطوط: `assets/fonts/` فيها **Tajawal** و **Cairo** (رخصة OFL من Google Fonts). الخادم يكتب `.fonts.conf` محلياً ويوجّه Chrome/libass إليها، لأن الجهاز بلا خطوط نظامية.
 - الخادم يعمل على المنفذ `3001` (متغير `PORT`) وعلى `0.0.0.0`.
 
+### التشغيل بـ Docker (ARM64 / AMD64)
+
+```bash
+cp .env.example .env                   # ضع OPENROUTER_API_KEY داخل .env
+docker compose up -d --build
+docker compose ps
+curl -s localhost:3001/api/health
+```
+
+- الصورة (`Dockerfile`) مبنية على `node:24-bookworm-slim` وتضم: ffmpeg/ffprobe من Debian (libx264 + libass للسابتايتل العربي)، Chromium (يستعمله HyperFrames وRemotion عبر `HYPERFRAMES_BROWSER_PATH` و`HARREK_BROWSER_PATH`)، Python مع edge-tts (وauto-editor اختيارياً إن توفر)، وخطوط `assets/fonts/`. تعمل على **linux/arm64** (Oracle Cloud Ampere A1) و**linux/amd64**.
+- `.env` و`node_modules` و`data/` مستثناة من الصورة (`.dockerignore`). البيانات الدائمة في volume `./data:/app/data` (`data/jobs/`، `data/references/`، `data/brand.json`).
+- HEALTHCHECK على `/api/health` و`restart: unless-stopped`.
+- دليل النشر الكامل على **Oracle Cloud Always Free (Ampere A1 · 2 OCPU / 12GB · Ubuntu 24.04)** مع HTTPS وBasic Auth والنسخ الاحتياطي: [deploy/oracle-cloud.md](deploy/oracle-cloud.md).
+
 ## 2. مفتاح OpenRouter (العقل)
 
 1. أنشئ مفتاحاً من [OpenRouter](https://openrouter.ai/keys).
@@ -181,6 +195,10 @@ harrek/
 ├─ assets/fonts/      Tajawal-*, Cairo (OFL)
 ├─ public/            index.html, styles.css, app.js
 ├─ scripts/           doctor.mjs, make-brand-assets.mjs, setup-chrome-libs.sh
+├─ deploy/            oracle-cloud.md (دليل النشر), Caddyfile (HTTPS + Basic Auth)
+├─ Dockerfile         صورة ARM64/AMD64: Node 24 + ffmpeg + Chromium + edge-tts + الخطوط
+├─ docker-compose.yml خدمة harrek (منفذ 3001، volume لـ data/، env_file .env)
+├─ .dockerignore      يستثني .env و node_modules و data/
 ├─ screenshots/       contact sheet + إطارات + صور الواجهة
 ├─ data/jobs/<id>/    final.mp4, poster.jpg, contact-sheet.jpg, subtitles.srt/ass, motion.md, storyboard.json, checks.json, build/, tts/
 └─ data/references/   الفيديوهات المرجعية المرفوعة و contact sheets
