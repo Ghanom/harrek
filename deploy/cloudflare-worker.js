@@ -1,1 +1,330 @@
-PLACEHOLDER_WORKER
+// Cloudflare Worker: public API for Harrek (free tier).
+// Routes (attach to your custom domain via Worker Routes: example.com/api/* and example.com/media/*):
+//   GET  /api/health
+//   POST /api/jobs            -> trigger a GitHub Actions render
+//   GET  /api/jobs            -> list recent jobs
+//   GET  /api/jobs/:id        -> job status
+//   POST /api/jobs/:id/status -> runner callback (protected by X-Harrek-Secret)
+//   GET  /media/:id/:file     -> redirect to GitHub Release asset
+//
+// Bindings required:
+//   JOBS  (KV namespace)      - job status + rate-limit counters
+// Secrets/vars (set in Cloudflare dashboard):
+//   GITHUB_TOKEN   (secret)   - PAT with repo + workflow scope
+//   GITHUB_OWNER   (var)      - e.g. Ghanom
+//   GITHUB_REPO    (var)      - e.g. harrek
+//   WORKFLOW_FILE  (var)      - render.yml
+//   CALLBACK_SECRET(secret)   - shared with Actions
+//   OPENROUTER_MODEL (var)    - optional
+//
+// Free-tier limits: 100k requests/day, 10ms CPU per request. Job runs happen in
+// GitHub Actions, not here, so the Worker stays cheap.
+
+const OWNER = () => (globalThis.GITHUB_OWNER || "");
+const REPO = () => (globalThis.GITHUB_REPO || "");
+const WF = () => (globalThis.WORKFLOW_FILE || "render.yml");
+const TOKEN = () => (globalThis.GITHUB_TOKEN || "");
+const SECRET = () => (globalThis.CALLBACK_SECRET || "");
+
+function json(obj, status = 200, extra = {}) {
+  return new Response(JSON.stringify(obj), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...extra },
+  });
+}
+
+function cors(res) {
+  const h = new Headers(res.headers);
+  h.set("Access-Control-Allow-Origin", "*");
+  h.set("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+  h.set("Access-Control-Allow-Headers", "Content-Type,X-Harrek-Secret");
+  return new Response(res.body, { status: res.status, headers: h });
+}
+
+async function gh(pathname, opts = {}) {
+  return fetch(`https://api.github.com${pathname}`, {
+    ...opts,
+    headers: {
+      Authorization: `Bearer ${TOKEN()}`,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      ...(opts.headers || {}),
+    },
+  });
+}
+
+async function rateLimit(ip) {
+  const key = `rl:${ip}`;
+  const now = Date.now();
+  const raw = await JOBS.get(key);
+  const rec = raw ? JSON.parse(raw) : { count: 0, first: now };
+  if (now - rec.first > 5 * 60 * 1000) {
+    rec.count = 0;
+    rec.first = now;
+  }
+  if (rec.count >= 1) {
+    const retry = Math.ceil((rec.first + 5 * 60 * 1000 - now) / 1000);
+    return { ok: false, retryAfter: retry };
+  }
+  rec.count = 1;
+  await JOBS.put(key, JSON.stringify(rec), { expirationTtl: 300 });
+  return { ok: true };
+}
+
+async function handleHealth() {
+  return json({
+    ok: true,
+    app: "Harrek",
+    mode: "serverless",
+    provider: { mode: "openrouter", hasKey: true, model: globalThis.OPENROUTER_MODEL || "meta/muse-ember-1.1:free", fallbackModel: globalThis.OPENROUTER_FALLBACK_MODEL || "z-ai/glm-5.3:free" },
+    tools: { hyperframes: true, remotion: true, ffmpeg: true, edgeTts: true, autoEditor: false, whisperx: false },
+    limits: {
+      renderMinutesPerMonth: 50000,
+      maxJobMinutes: 30,
+      maxJobsPerIpPer5Min: 1,
+    },
+  });
+}
+
+function newJobId() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  const stamp = `${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}-${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())}`;
+  return `${stamp}-${Math.random().toString(16).slice(2, 6)}`;
+}
+
+async function handleCreateJob(request) {
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const rl = await rateLimit(ip);
+  if (!rl.ok) {
+    return json({ error: `تم تجاوز الحد. أعد المحاولة بعد ${rl.retryAfter} ثانية.`, retryAfter: rl.retryAfter }, 429);
+  }
+
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "invalid json" }, 400); }
+  const brief = String(body?.brief || "").replace(/\s+/g, " ").trim();
+  if (brief.length < 4) return json({ error: "اكتب وصفاً قصيراً للفيديو (4 أحرف على الأقل)." }, 400);
+
+  const id = newJobId();
+  const job = {
+    id,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    status: "queued",
+    progress: 0,
+    currentStep: "plan",
+    activity: "في الانتظار…",
+    steps: [],
+    request: { brief, duration: Number(body.duration) || 30, aspect: body.aspect || "portrait", style: body.style || "tech-neon" },
+    provider: null,
+    model: null,
+    notice: "",
+    warnings: [],
+    attempts: [],
+    checks: [],
+    metrics: {},
+    scenes: [],
+    error: null,
+    outputs: null,
+    ip,
+  };
+  await JOBS.put(`job:${id}`, JSON.stringify(job), { expirationTtl: 60 * 60 * 24 * 14 });
+
+  const inputs = {
+    jobId: id,
+    brief,
+    duration: String(body.duration || 30),
+    aspect: body.aspect || "portrait",
+    style: body.style || "tech-neon",
+    colors: JSON.stringify(body.colors || { bg: body.bg || "#060913", primary: body.primary || "#22D3EE", secondary: body.secondary || "#8B5CF6", accent: body.accent || "#FB923C" }),
+    voice: body.voice === false ? "false" : "true",
+    subtitles: body.subtitles === false ? "false" : "true",
+    music: body.music === false ? "false" : "true",
+    autoEditor: body.autoEditor === true ? "true" : "false",
+    cta: String(body.cta || "جرّب حرّك دكا").slice(0, 26),
+    reference: String(body.reference || "").slice(0, 500),
+  };
+
+  const trig = await gh(`/repos/${OWNER()}/${REPO()}/actions/workflows/${WF()}/dispatches`, {
+    method: "POST",
+    body: JSON.stringify({ ref: "main", inputs }),
+  });
+  if (!trig.ok && trig.status !== 204) {
+    const t = await trig.text();
+    job.status = "failed";
+    job.error = `trigger failed: ${trig.status} ${t}`;
+    await JOBS.put(`job:${id}`, JSON.stringify(job));
+    return json({ error: job.error }, 502);
+  }
+
+  job.triggeredAt = new Date().toISOString();
+  await JOBS.put(`job:${id}`, JSON.stringify(job));
+
+  return json({ id, job }, 201);
+}
+
+async function handleGetJob(id) {
+  const raw = await JOBS.get(`job:${id}`);
+  if (!raw) return json({ error: "job not found" }, 404);
+  const job = JSON.parse(raw);
+
+  if (job.status === "queued" || job.status === "running") {
+    try {
+      const runsRes = await gh(`/repos/${OWNER()}/${REPO()}/actions/workflows/${WF()}/runs?event=workflow_dispatch&per_page=5`);
+      if (runsRes.ok) {
+        const data = await runsRes.json();
+        const runs = data.workflow_runs || [];
+        const since = job.triggeredAt ? new Date(job.triggeredAt).getTime() - 30000 : 0;
+        const candidate = runs.find((r) => new Date(r.created_at).getTime() >= since);
+        if (candidate) {
+          job.runId = candidate.id;
+          job.runUrl = candidate.html_url;
+          if (candidate.status === "completed") {
+            job.status = candidate.conclusion === "success" ? "done" : "failed";
+            if (job.status === "failed" && !job.error) job.error = `GitHub Actions: ${candidate.conclusion}`;
+            if (job.status === "done") {
+              job.progress = 100;
+              job.activity = "الفيديو جاهز ✅";
+              if (!job.outputs) {
+                job.outputs = {
+                  video: "final.mp4",
+                  poster: "poster.jpg",
+                  contactSheet: "contact-sheet.jpg",
+                  srt: "subtitles.srt",
+                  motionMd: "motion.md",
+                  storyboard: "storyboard.json",
+                  checks: "checks.json",
+                };
+              }
+            }
+          } else {
+            job.status = "running";
+            job.progress = Math.max(job.progress || 0, 10);
+            job.activity = candidate.status === "queued" ? "في انتظار runner…" : "قيد التنفيذ في GitHub Actions…";
+          }
+          await JOBS.put(`job:${id}`, JSON.stringify(job));
+        }
+      }
+    } catch (e) {
+      // ignore; return cached
+    }
+  }
+  return json({ job });
+}
+
+async function handleListJobs() {
+  const list = await JOBS.list({ prefix: "job:", limit: 50 });
+  const jobs = [];
+  for (const k of list.keys) {
+    const raw = await JOBS.get(k.name);
+    if (!raw) continue;
+    try {
+      const j = JSON.parse(raw);
+      jobs.push({
+        id: j.id, createdAt: j.createdAt, status: j.status, progress: j.progress,
+        brief: j.request?.brief || "", duration: j.request?.duration, aspect: j.request?.aspect,
+        provider: j.provider, model: j.model, notice: j.notice, error: j.error,
+        attempts: (j.attempts || []).length, metrics: j.metrics || {}, outputs: j.outputs,
+        checksPassed: (j.checks || []).filter((c) => c.ok).length,
+        checksTotal: (j.checks || []).length, options: j.request,
+      });
+    } catch {}
+  }
+  jobs.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  return json({ jobs });
+}
+
+async function handleStatusCallback(request, id) {
+  const secret = request.headers.get("X-Harrek-Secret") || "";
+  if (!SECRET() || secret !== SECRET()) return json({ error: "unauthorized" }, 401);
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "invalid json" }, 400); }
+  const raw = await JOBS.get(`job:${id}`);
+  const existing = raw ? JSON.parse(raw) : null;
+  const updated = { ...(existing || {}), ...body.job, id, status: body.status || body.job?.status || existing?.status, updatedAt: new Date().toISOString() };
+  if (body.resultUrl) updated.resultUrl = body.resultUrl;
+  if (body.tag) updated.tag = body.tag;
+  await JOBS.put(`job:${id}`, JSON.stringify(updated));
+  return json({ ok: true });
+}
+
+async function handleMedia(id, file) {
+  const allowed = new Set(["final.mp4", "poster.jpg", "contact-sheet.jpg", "subtitles.srt", "motion.md", "storyboard.json", "checks.json"]);
+  if (!allowed.has(file)) return new Response("not found", { status: 404 });
+  const tag = `job-${id}`;
+  const url = `https://github.com/${OWNER()}/${REPO()}/releases/download/${tag}/${encodeURIComponent(file)}`;
+  return Response.redirect(url, 302);
+}
+
+async function handleBrand(request) {
+  if (request.method === "GET") {
+    const raw = await JOBS.get("brand");
+    const brand = raw ? JSON.parse(raw) : null;
+    const refsRaw = await JOBS.get("references");
+    const references = refsRaw ? JSON.parse(refsRaw) : [];
+    return json({ brand, references });
+  }
+  if (request.method === "PUT") {
+    const body = await request.json().catch(() => ({}));
+    await JOBS.put("brand", JSON.stringify(body));
+    const refsRaw = await JOBS.get("references");
+    const references = refsRaw ? JSON.parse(refsRaw) : [];
+    return json({ brand: body, references });
+  }
+  if (request.method === "POST") {
+    await JOBS.delete("brand");
+    return json({ brand: null, references: [] });
+  }
+  return json({ error: "method not allowed" }, 405);
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    globalThis.JOBS = env.JOBS;
+    globalThis.GITHUB_TOKEN = env.GITHUB_TOKEN;
+    globalThis.GITHUB_OWNER = env.GITHUB_OWNER;
+    globalThis.GITHUB_REPO = env.GITHUB_REPO;
+    globalThis.WORKFLOW_FILE = env.WORKFLOW_FILE;
+    globalThis.CALLBACK_SECRET = env.CALLBACK_SECRET;
+    globalThis.OPENROUTER_MODEL = env.OPENROUTER_MODEL;
+    globalThis.OPENROUTER_FALLBACK_MODEL = env.OPENROUTER_FALLBACK_MODEL;
+
+    const url = new URL(request.url);
+    const path = url.pathname;
+
+    if (request.method === "OPTIONS") return cors(new Response(null, { status: 204 }));
+
+    let res;
+    if (path === "/api/health") res = await handleHealth();
+    else if (path === "/api/jobs" && request.method === "POST") res = await handleCreateJob(request);
+    else if (path === "/api/jobs" && request.method === "GET") res = await handleListJobs();
+    else if (path.startsWith("/api/jobs/") && path.endsWith("/status") && request.method === "POST") {
+      const id = path.split("/")[3];
+      res = await handleStatusCallback(request, id);
+    } else if (path.startsWith("/api/jobs/")) {
+      const id = path.split("/")[3];
+      if (request.method === "GET") res = await handleGetJob(id);
+      else res = json({ error: "not found" }, 404);
+    } else if (path.startsWith("/media/")) {
+      const parts = path.split("/");
+      const id = parts[2];
+      const file = decodeURIComponent(parts.slice(3).join("/"));
+      res = await handleMedia(id, file);
+    } else if (path === "/api/brand" || path.startsWith("/api/brand")) {
+      res = await handleBrand(request);
+    } else if (path === "/api/references" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const desc = String(body?.description || "").replace(/\s+/g, " ").trim().slice(0, 600);
+      if (desc.length < 3) return cors(json({ error: "الوصف قصير جداً" }, 400));
+      const ref = { id: crypto.randomUUID().slice(0, 8), createdAt: new Date().toISOString(), description: desc, kind: "text" };
+      const refsRaw = await JOBS.get("references");
+      const refs = refsRaw ? JSON.parse(refsRaw) : [];
+      refs.unshift(ref);
+      await JOBS.put("references", JSON.stringify(refs.slice(0, 50)));
+      res = json({ reference: ref, references: refs });
+    } else {
+      res = json({ error: "not found" }, 404);
+    }
+    return cors(res);
+  },
+};
