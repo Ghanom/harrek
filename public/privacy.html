@@ -4,10 +4,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>الخصوصية — حرّك</title>
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/styles.css?v=20261219c" />
+  <style>
+    main.legal { max-width: 760px; margin: 0 auto; padding: 48px var(--pad) 80px; }
+    main.legal h1 { font-size: clamp(2rem, 5vw, 2.8rem); margin-bottom: 18px; }
+    main.legal h2 { font-size: 1.25rem; margin: 30px 0 8px; color: var(--brass); }
+    main.legal p, main.legal li { color: var(--sand); font-size: .97rem; line-height: 1.9; margin: 8px 0; }
+    main.legal ul { padding-inline-start: 20px; margin: 8px 0; }
+    main.legal b { color: var(--ivory); }
+    main.legal a { color: var(--brass); }
+    .legal-back { display: inline-flex; margin-top: 28px; color: var(--ivory); border: 1px solid var(--line-strong); border-radius: 999px; padding: 10px 18px; text-decoration: none; }
+  </style>
+
 </head>
 <body>
-  <main style="max-width:760px;margin:40px auto;padding:0 24px;line-height:1.8;">
+  <main class="legal">
     <h1>الخصوصية</h1>
     <p><b>حرّك (Harrek)</b> يحترم خصوصيتك. هذه الصفحة تشرح ما نجمعه وكيف نستخدمه.</p>
 
@@ -30,7 +41,7 @@
 
     <h2>التواصل</h2>
     <p><a href="mailto:hello@harrek.studio">hello@harrek.studio</a></p>
-    <p><a href="/">العودة</a></p>
+    <p><a class="legal-back" href="/">العودة للرئيسية</a></p>
   </main>
 </body>
 </html>

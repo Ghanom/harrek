@@ -374,8 +374,8 @@
             const s = el("a", "ghost", "Sheet");
             s.href = `/media/${j.id}/${j.outputs.contactSheet}`;
             s.target = "_blank";
-            s.style.background = "rgba(255,255,255,.05)";
-            s.style.color = "#E2E8F0";
+            s.style.background = "rgba(244,237,225,.06)";
+            s.style.color = "#F4EDE1";
             actions.appendChild(s);
           }
         }
