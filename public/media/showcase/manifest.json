@@ -13,6 +13,13 @@
       "src": "/media/showcase/clip-2.mp4",
       "poster": "/media/showcase/poster-2.jpg",
       "ratio": "9:16"
+    },
+    {
+      "title": "إعلان منتج — علامة قهوة",
+      "subtitle": "عنوان عربي كبير · بخار متحرك · خاتمة بالشعار",
+      "src": "/media/showcase/clip-3.mp4",
+      "poster": "/media/showcase/poster-3.jpg",
+      "ratio": "9:16"
     }
   ]
 }
