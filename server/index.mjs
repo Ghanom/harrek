@@ -153,10 +153,13 @@ app.post("/api/jobs", upload.any(), async (req, res) => {
     }
 
     const attachmentList = attachments.map((f) => ({
+      name: String(f.originalname || "file").slice(0, 120),
       originalName: String(f.originalname || "file").slice(0, 120),
       storedName: f.filename,
       mimeType: f.mimetype,
+      type: f.mimetype,
       size: f.size,
+      localPath: f.path,
       createdAt: new Date().toISOString(),
     }));
 
