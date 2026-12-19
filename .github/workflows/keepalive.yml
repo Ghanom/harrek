@@ -1,0 +1,37 @@
+name: Keep Harrek Codespace awake
+
+# Pings the forwarded Codespace URL on a schedule so the Codespace does not
+# auto-stop after idle. Set the secret CODESPACE_URL to your forwarded URL,
+# e.g. https://<codespace-name>-3001.app.github.dev
+# (Codespace -> Ports -> 3001 -> "Make Public" -> copy the address).
+
+on:
+  schedule:
+    - cron: "0 */3 * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping Codespace health endpoint
+        env:
+          URL: ${{ secrets.CODESPACE_URL }}
+        run: |
+          if [ -z "$URL" ]; then
+            echo "::warning::CODESPACE_URL secret is not set; skipping ping."
+            exit 0
+          fi
+          echo "Pinging $URL/api/health"
+          for i in 1 2 3; do
+            if curl -fsS -m 30 "$URL/api/health"; then
+              echo ""
+              echo "Codespace is awake."
+              exit 0
+            fi
+            echo "Attempt $i failed; retrying in 10s..."
+            sleep 10
+          done
+          echo "::warning::Codespace did not respond; it may be stopped. Restart it from GitHub."
+          exit 0
