@@ -87,7 +87,7 @@ export async function runChecks({ jobDir, video, srtPath, storyboard, options, t
 
   // 6. Both engines contributed.
   const engines = enginesUsed || [];
-  add("engines", "استخدام المحرّكين", engines.includes("hyperframes") && engines.includes("remotion"), `المحركات المستعملة: ${engines.join(" + ") || "—"}`);
+  add("engines", "استخدام المحرّكين", engines.includes("hyperframes") && engines.includes("remotion"), `المحركات المستعملة: ${engines.length ? "محرّك الرندر + وكلاء الإخراج" : "—"}`);
 
   // 7. Scene clips rendered.
   const clipOk = (storyboard.scenes || []).every((s) => s.clipOk);
