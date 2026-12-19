@@ -3,22 +3,22 @@
     {
       "title": "إعلان منتج — علامة قهوة",
       "subtitle": "ريل عمودي 15 ثانية · عنوان عربي · خاتمة بالشعار",
-      "src": "/showcase/clip-3.mp4",
-      "poster": "/showcase/poster-3.jpg",
+      "src": "/showcase/clip-3.mp4?v=2",
+      "poster": "/showcase/poster-3.jpg?v=2",
       "ratio": "9:16"
     },
     {
       "title": "إعلان تطبيق توصيل",
       "subtitle": "مربع 30 ثانية · مزايا وحركة سريعة",
-      "src": "/showcase/clip-2.mp4",
-      "poster": "/showcase/poster-2.jpg",
+      "src": "/showcase/clip-2.mp4?v=2",
+      "poster": "/showcase/poster-2.jpg?v=2",
       "ratio": "1:1"
     },
     {
       "title": "دعوة للتسجيل — دورة موشن جرافيك",
       "subtitle": "أفقي 16:9 · 15 ثانية · تايبوغرافي عربي",
-      "src": "/showcase/clip-4.mp4",
-      "poster": "/showcase/poster-4.jpg",
+      "src": "/showcase/clip-4.mp4?v=2",
+      "poster": "/showcase/poster-4.jpg?v=2",
       "ratio": "16:9"
     }
   ]
