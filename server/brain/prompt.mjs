@@ -51,7 +51,7 @@ Hard rules (a validator rejects your answer and asks again if you break them):
 5. Narration (when voice is on): <= floor(sceneDuration * 11.5) Arabic characters per scene. It must be natural spoken Arabic, no stage directions, no emojis, no "المشهد الأول".
 6. Language & tone: white Algerian Darja (دارجة جزائرية بيضاء، بأحرف عربية واضحة) in hook, result and CTA scenes; simplified Modern Standard Arabic in explainer scenes. Keep it respectful and easy to understand.
 7. On-screen text must be readable in one glance on a phone (max 2 lines). No URLs, no emojis, no Latin sentences longer than 3 words.
-8. Never output text outside the JSON. Never include API keys or personal data.`;
+8. Never output text outside the JSON. Never include API keys or personal data.\n9. Every headline, subtext, badge, item and narration MUST talk about the subject described in the CLIENT BRIEF (its product, audience and message). The BRAND KIT only supplies visual identity, colours and tone of voice: never advertise the studio itself, and never mention rendering tools, engines or code libraries (no HyperFrames, Remotion, FFmpeg, GSAP, OpenRouter...) in any field.`;
 }
 
 export function userPrompt({ options, brand, reference }) {
@@ -69,8 +69,8 @@ export function userPrompt({ options, brand, reference }) {
   lines.push(`- CTA button text (use it in the result_cta scene): ${options.cta}`);
   lines.push(`- brand colors: bg ${options.colors.bg}, primary ${options.colors.primary}, secondary ${options.colors.secondary}, accent ${options.colors.accent}`);
   lines.push("");
-  lines.push("BRAND KIT:");
-  lines.push(`- name: ${brand?.name || "حرّك"} (${brand?.nameEn || "Harrek"}) ${brand?.handle || "@harrek.motion"}`);
+  lines.push("BRAND IDENTITY (colours, logo and tone only — do not turn the brand into the subject unless the brief is about it):");
+  lines.push(`- studio name (logo only): ${brand?.name || "حرّك"}`);
   lines.push(`- tagline: ${brand?.tagline || "Motion Graphics بالكود"}`);
   lines.push(`- voice: ${brand?.voice?.tone || "دارجة جزائرية بيضاء في الهوك والنتيجة، وفصحى مبسطة في الشرح"}`);
   for (const rule of brand?.rules || []) lines.push(`- rule: ${rule}`);

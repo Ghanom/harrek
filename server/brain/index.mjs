@@ -6,7 +6,29 @@ import { mockPlan, mockRevise } from "./mock.mjs";
 import { normalizeStoryboard, validateStoryboard, repairStoryboard } from "./schema.mjs";
 import { systemPrompt, userPrompt, retryPrompt, revisePrompt, reattachStoryboard } from "./prompt.mjs";
 
-const MAX_SCHEMA_RETRIES = 2; // initial call + 2 retries on invalid JSON / schema errors
+const MAX_SCHEMA_RETRIES = 1; // initial call + 2 retries on invalid JSON / schema errors
+
+
+const BANNED_WORDS = [/hyperframes/gi, /remotion/gi, /ffmpeg/gi, /edge-tts/gi, /openrouter/gi, /\bgsap\b/gi, /\breact\b/gi, /\bhtml\b/gi, /@harrek\.motion/gi];
+function scrubText(t) {
+  if (typeof t !== "string") return t;
+  let s = t;
+  for (const re of BANNED_WORDS) s = s.replace(re, " ");
+  s = s.replace(/\s*\+\s*/g, " ").replace(/\(\s*\)/g, "").replace(/[\s\-_/]+([.!،,؟?])/g, "$1").replace(/\s{2,}/g, " ").trim();
+  s = s.replace(/^[\s+\-_/]+/, "").replace(/[\s+\-_/]+$/, "");
+  return s;
+}
+function scrubStoryboard(sb) {
+  if (!sb || typeof sb !== "object") return sb;
+  if (typeof sb.title === "string") sb.title = scrubText(sb.title);
+  for (const sc of sb.scenes || []) {
+    for (const k of ["headline", "subtext", "badge", "cta", "narration", "motion"]) {
+      if (typeof sc[k] === "string") sc[k] = scrubText(sc[k]);
+    }
+    if (Array.isArray(sc.items)) sc.items = sc.items.map(scrubText);
+  }
+  return sb;
+}
 
 function noticeForMock() {
   return "لم يتم العثور على مفتاح OpenRouter (OPENROUTER_API_KEY). يعمل الاستوديو الآن بالمزوّد الوهمي (mock) بـ storyboard تجريبي. أضف المفتاح في ملف .env لتشغيل العقل الحقيقي.";
@@ -35,7 +57,7 @@ export async function createPlan({ options, brand, reference, log = () => {} }) 
       let storyboard;
       let errors;
       try {
-        storyboard = normalizeStoryboard(res.data, options);
+        storyboard = scrubStoryboard(normalizeStoryboard(res.data, options));
         errors = validateStoryboard(storyboard, options);
       } catch (err) {
         errors = [`invalid storyboard structure: ${err.message}`];
@@ -80,7 +102,7 @@ export async function revisePlan({ storyboard, failures, options, brand, referen
       try {
         const res = await callOpenRouter(messages, { temperature: 0.4 });
         messages.push({ role: "assistant", content: JSON.stringify(res.data) });
-        const next = normalizeStoryboard(res.data, options);
+        const next = scrubStoryboard(normalizeStoryboard(res.data, options));
         const errors = validateStoryboard(next, options);
         if (!errors.length) return { storyboard: next, model: res.model, note: "أعاد الموديل توليد الـ storyboard بعد فشل الفحص." };
         messages.push({ role: "user", content: retryPrompt(errors) });

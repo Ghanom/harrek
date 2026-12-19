@@ -50,7 +50,7 @@ async function callModel(model, messages, { temperature = 0.55, maxTokens = 4000
         "X-Title": "Harrek Motion Studio",
       },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(120000),
+      signal: AbortSignal.timeout(75000),
     });
   } catch (err) {
     throw new OpenRouterError(`network error calling OpenRouter: ${err.message}`);
