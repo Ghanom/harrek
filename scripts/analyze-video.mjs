@@ -60,6 +60,72 @@ function colorCutTimes(video, duration) {
   return times;
 }
 
+function grayFrame(video, time) {
+  try {
+    const buf = execFileSync(FFMPEG, ["-hide_banner", "-loglevel", "error", "-ss", String(Math.max(0, time)), "-i", video, "-frames:v", "1", "-vf", "scale=32:32,format=gray", "-f", "rawvideo", "-"], { maxBuffer: 1024 * 1024 });
+    return buf && buf.length >= 1024 ? buf : null;
+  } catch {
+    return null;
+  }
+}
+
+function meanAbsDiff(a, b) {
+  let s = 0;
+  const n = Math.min(a.length, b.length);
+  for (let i = 0; i < n; i++) s += Math.abs(a[i] - b[i]);
+  return s / Math.max(1, n);
+}
+
+function motionOfShot(video, shot) {
+  const span = Math.max(0.2, shot.end - shot.start);
+  const a = grayFrame(video, shot.start + span * 0.2);
+  const b = grayFrame(video, shot.start + span * 0.5);
+  const c = grayFrame(video, shot.start + span * 0.8);
+  if (!a || !b || !c) return { score: 0, level: "unknown" };
+  const score = Number(Math.max(meanAbsDiff(a, b), meanAbsDiff(b, c)).toFixed(2));
+  const level = score < 2 ? "static" : score < 6 ? "low" : score < 14 ? "medium" : "high";
+  return { score, level };
+}
+
+function colorDist(a, b) {
+  return Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2);
+}
+
+// Heuristic: a gradual blend (fade/dissolve) changes the boundary frame relative to both
+// neighbours, a hard cut jumps straight from one look to another.
+function transitionType(video, cut, duration) {
+  const a = frameSignature(video, Math.max(0, cut - 0.3));
+  const b = frameSignature(video, cut);
+  const c = frameSignature(video, Math.min(duration, cut + 0.3));
+  if (!a || !b || !c) return "cut";
+  const d1 = colorDist(a, b), d2 = colorDist(b, c), d3 = colorDist(a, c);
+  if (d1 > 10 && d2 > 10 && d3 > Math.max(d1, d2) * 1.35) return "fade";
+  return "cut";
+}
+
+function textLayout(video, time, imagePath, frameW, frameH) {
+  const file = sampleFrame(video, time, imagePath) ? imagePath : null;
+  if (!file) return null;
+  const r = run("tesseract", [file, "stdout", "-l", "ara+eng", "--psm", "6", "tsv"]);
+  if (r.code !== 0 || !r.stdout) return null;
+  let x0 = Infinity, y0 = Infinity, x1 = 0, y1 = 0, n = 0;
+  for (const line of r.stdout.split(/\r?\n/)) {
+    const p = line.split("\t");
+    if (p.length < 12 || p[0] !== "5") continue;
+    const conf = Number(p[10]);
+    const text = String(p[11] || "").trim();
+    if (!text || !(conf >= 40)) continue;
+    const l = Number(p[6]), t = Number(p[7]), w = Number(p[8]), h = Number(p[9]);
+    if (![l, t, w, h].every(Number.isFinite)) continue;
+    x0 = Math.min(x0, l); y0 = Math.min(y0, t); x1 = Math.max(x1, l + w); y1 = Math.max(y1, t + h); n++;
+  }
+  if (!n || !frameW || !frameH) return null;
+  const cx = (x0 + x1) / 2 / frameW, cy = (y0 + y1) / 2 / frameH;
+  const v = cy < 0.36 ? "top" : cy > 0.64 ? "bottom" : "middle";
+  const h = cx > 0.6 ? "right" : cx < 0.4 ? "left" : "center";
+  return { position: `${v}-${h}`, box: [Number((x0 / frameW).toFixed(2)), Number((y0 / frameH).toFixed(2)), Number((x1 / frameW).toFixed(2)), Number((y1 / frameH).toFixed(2))] };
+}
+
 function detectSceneTimes(video, duration) {
   const r = run(FFMPEG, ["-hide_banner", "-i", video, "-vf", "select='gt(scene,0.25)',showinfo", "-an", "-f", "null", "-"]);
   const text = `${r.stdout}\n${r.stderr}`;
@@ -223,23 +289,57 @@ function main() {
     const colors = dominantColors(video, moments[1]);
     const midFrame = frames[1] ? path.join(outDir, frames[1]) : null;
     const text = midFrame ? ocrFrame(midFrame) : "";
+    const motion = motionOfShot(video, shot);
+    const layout = textLayout(video, moments[1], path.join(outDir, `layout-${shot.index + 1}.jpg`), info.width, info.height);
     return {
       ...shot,
       frames,
       colors: pickPalette(colors, null),
       palette: colors ? colors.slice(0, 5).map((c) => c.hex) : [],
       text,
+      motionScore: motion.score,
+      motionLevel: motion.level,
+      textPosition: layout?.position || null,
+      textBox: layout?.box || null,
     };
   });
+
+  // Style cues used by the AI scene generator to reproduce the reference feel.
+  const shotDurations = enriched.map((s) => Number((s.duration || 0).toFixed(2)));
+  const avgShot = shotDurations.length ? shotDurations.reduce((a, b) => a + b, 0) / shotDurations.length : 0;
+  const pace = avgShot < 2.2 ? "fast" : avgShot < 4 ? "medium" : "slow";
+  const motionScores = enriched.map((s) => s.motionScore || 0);
+  const avgMotion = motionScores.length ? motionScores.reduce((a, b) => a + b, 0) / motionScores.length : 0;
+  const motionLevel = avgMotion < 2 ? "static" : avgMotion < 6 ? "low" : avgMotion < 14 ? "medium" : "high";
+  const transitions = enriched.map((s, i) => (i === 0 ? "cut" : transitionType(video, s.start, info.duration || 0)));
+  const dominantTransition = (() => {
+    const f = transitions.filter((t) => t === "fade").length;
+    if (f === 0) return "cut";
+    if (f >= transitions.length - 1) return "fade";
+    return "mixed";
+  })();
+  const positions = enriched.map((s) => s.textPosition).filter(Boolean);
+  const posCount = {};
+  for (const p of positions) posCount[p] = (posCount[p] || 0) + 1;
+  const dominantTextPosition = Object.entries(posCount).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+  const aspect = info.height > info.width ? "portrait" : info.width > info.height ? "landscape" : "square";
+  const style = {
+    aspect,
+    rhythm: { avgShotSeconds: Number(avgShot.toFixed(2)), pace, shotDurations },
+    motion: { average: Number(avgMotion.toFixed(2)), level: motionLevel },
+    transitions: { types: transitions, dominant: dominantTransition },
+    composition: { dominantTextPosition, textPositions: positions },
+  };
 
   const analysis = {
     source: {
       file: path.basename(video),
       ...info,
-      aspect: info.height > info.width ? "portrait" : info.width > info.height ? "landscape" : "square",
+      aspect,
     },
     shotCount: enriched.length,
     shots: enriched,
+    style,
     text: enriched.map((s) => s.text).filter(Boolean).join("\n"),
     createdAt: new Date().toISOString(),
   };

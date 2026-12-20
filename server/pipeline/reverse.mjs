@@ -1,10 +1,11 @@
 // Reverse mode: analyze an uploaded video, then rebuild it as a Harrek motion video
-// with the same shot timings, extracted colors, and (when available) OCR text.
+// with the same shot timings and style cues (rhythm, motion, composition, transitions).
+// Scenes are AI-generated HTML+CSS+GSAP from scratch (no fixed templates), with the client's copy and colors.
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { ROOT, toolEnv } from "../env.mjs";
-import { engineOf } from "./templates.mjs";
+import { engineOf, AI_TEMPLATE } from "./templates.mjs";
 import { createPlan } from "../brain/index.mjs";
 import { normalizeStoryboard, narrationLimit } from "../brain/schema.mjs";
 
@@ -20,8 +21,6 @@ function trimText(text, max) {
   }
   return out || t.slice(0, max);
 }
-
-const TEMPLATE_POOL = ["kinetic_text", "quote_card", "cards_3d", "feature_grid", "stat_counter", "kinetic_text"];
 
 // OCR from a busy frame is often junk (timecodes, stray latin). Keep only
 // lines that look like real Arabic copy, and drop near-empty results.
@@ -70,19 +69,30 @@ function paceShots(shots, totalDuration, limit = 0) {
   return out.map((s, i) => ({ ...s, index: i }));
 }
 
-function chooseTemplate(i, total) {
-  if (i === 0) return "hook_cube";
-  if (i === total - 1) return "result_cta";
-  return TEMPLATE_POOL[i % TEMPLATE_POOL.length];
+function roleFor(i, total) {
+  if (i === 0) return "hook";
+  if (i === total - 1) return "cta";
+  return i % 2 === 1 ? "feature" : "statement";
 }
 
-function roleForTemplate(t) {
-  if (t === "hook_cube") return "hook";
-  if (t === "result_cta") return "cta";
-  if (t === "stat_counter") return "proof";
-  if (t === "quote_card") return "result";
-  if (t === "cards_3d" || t === "feature_grid") return "feature";
-  return "statement";
+/** Compact style summary of the source video passed to the scene generator. */
+function buildReference(analysis, reference) {
+  const style = analysis?.style || null;
+  let styleText = "";
+  if (style) {
+    const parts = [];
+    if (style.rhythm) parts.push(`rhythm: ${style.rhythm.pace} pace, average shot ${style.rhythm.avgShotSeconds}s, shots ${JSON.stringify(style.rhythm.shotDurations || [])}`);
+    if (style.motion) parts.push(`motion: ${style.motion.level} (score ${style.motion.average}), copy the same motion energy and type`);
+    if (style.transitions) parts.push(`transitions: mostly ${style.transitions.dominant} (${JSON.stringify(style.transitions.types || [])})`);
+    if (style.composition) parts.push(`composition: text sits mostly ${style.composition.dominantTextPosition || "center"}; reuse that element placement`);
+    if (style.aspect) parts.push(`source aspect: ${style.aspect}`);
+    styleText = parts.join("; ");
+  }
+  return {
+    description: reference?.description || "فيديو مرجعي مرفوع",
+    style: styleText,
+    analysis: style ? { shots: analysis.shotCount, style } : null,
+  };
 }
 
 export async function buildReversePlan({ jobDir, attachment, options, brand, reference, log = () => {} }) {
@@ -98,20 +108,17 @@ export async function buildReversePlan({ jobDir, attachment, options, brand, ref
   });
   const analysis = JSON.parse(fs.readFileSync(path.join(analysisDir, "analysis.json"), "utf8"));
   fs.writeFileSync(path.join(jobDir, "analysis.json"), JSON.stringify(analysis, null, 2));
-
-  // Colors from the source video (first shot).
-  if (analysis?.shots?.[0]?.colors) {
-    options.colors = { ...options.colors, ...analysis.shots[0].colors };
-  }
+  // Client colors stay as requested (options.colors); the source palette is only style context.
+  const ref = buildReference(analysis, reference);
 
   // Optional brain text plan, used only for copy when OCR is empty.
   let textPlan = null;
   if (String(options.brief || "").trim().length >= 4) {
     try {
       log("reverse: generating Arabic copy from description…");
-      textPlan = await createPlan({ options, brand, reference, log });
+      textPlan = await createPlan({ options, brand, reference: { ...reference, description: ref.description }, log });
     } catch (err) {
-      log(`reverse: brain failed (${err.message}); using fallback copy`);
+      log(`reverse: brain failed (${err.message}); using OCR/fallback copy`);
     }
   }
 
@@ -120,9 +127,9 @@ export async function buildReversePlan({ jobDir, attachment, options, brand, ref
   if (!shots.length) throw new Error("no shots detected in source video");
 
   const scenesRaw = shots.map((shot, i) => {
-    const template = chooseTemplate(i, shots.length);
     const ocr = cleanOcr(shot.text);
     const srcScene = textPlan?.storyboard?.scenes?.[i % (textPlan.storyboard.scenes.length || 1)] || null;
+    const last = i === shots.length - 1;
 
     let headline = "";
     let subtext = "";
@@ -132,35 +139,33 @@ export async function buildReversePlan({ jobDir, attachment, options, brand, ref
 
     // Copy comes from the description plan first: OCR text is only a fallback.
     if (srcScene && String(srcScene.headline || "").trim()) {
-      headline = trimText(srcScene.headline || `مشهد ${i + 1}`, 44);
-      subtext = trimText(srcScene.subtext || "", 64);
+      headline = trimText(srcScene.headline || `مشهد ${i + 1}`, 56);
+      subtext = trimText(srcScene.subtext || "", 76);
       narration = trimText(srcScene.narration || headline, narrationLimit(shot.duration || 3));
-      badge = trimText(srcScene.badge || (i === 0 ? "فيديو أصلي" : ""), 24);
-      motion = srcScene.motion || "حركة حرّك على توقيت المشهد الأصلي.";
+      badge = trimText(srcScene.badge || (i === 0 ? "فيديو أصلي" : ""), 22);
+      motion = srcScene.motion || "";
     } else if (ocr) {
       const lines = ocr.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
-      headline = lines[0] ? trimText(lines[0], 44) : `مشهد ${i + 1}`;
-      subtext = lines.slice(1).join(" ");
-      subtext = trimText(subtext, 64);
+      headline = lines[0] ? trimText(lines[0], 56) : `مشهد ${i + 1}`;
+      subtext = trimText(lines.slice(1).join(" "), 76);
       narration = trimText(ocr.replace(/\s+/g, " "), narrationLimit(shot.duration || 3));
       badge = i === 0 ? "فيديو أصلي" : "";
-      motion = "حركة حرّك على توقيت المشهد الأصلي.";
     } else {
-      headline = i === 0 ? "استعادة الفيديو" : i === shots.length - 1 ? "النتيجة" : `مشهد ${i + 1}`;
-      headline = trimText(headline, 44);
-      subtext = trimText(`${shot.duration.toFixed(1)} ث`, 64);
+      headline = i === 0 ? "استعادة الفيديو" : last ? "النتيجة" : `مشهد ${i + 1}`;
+      headline = trimText(headline, 56);
+      subtext = trimText(`${shot.duration.toFixed(1)} ث`, 76);
       narration = trimText(headline, narrationLimit(shot.duration || 3));
       badge = i === 0 ? "فيديو أصلي" : "";
-      motion = "حركة حرّك على توقيت المشهد الأصلي.";
     }
-
     if (!headline) headline = `مشهد ${i + 1}`;
+    if (!motion) motion = `قلّد إيقاع المرجع وحركته في هذا المشهد (${shot.duration.toFixed(1)} ثانية)`;
+    if (last && !narration) narration = options.cta || "جرّب حرّك دكا";
 
-    const scene = {
+    return {
       id: `s${i + 1}`,
-      role: roleForTemplate(template),
-      template,
-      tool: engineOf(template),
+      role: roleFor(i, shots.length),
+      template: AI_TEMPLATE,
+      tool: engineOf(AI_TEMPLATE),
       headline,
       subtext,
       badge,
@@ -168,32 +173,19 @@ export async function buildReversePlan({ jobDir, attachment, options, brand, ref
       number: null,
       prefix: "",
       suffix: "",
-      cta: "",
+      cta: last ? options.cta || "جرّب حرّك دكا" : "",
       narration,
       motion,
-      transition: { type: ["fade", "slide", "zoom", "wipe"][i % 4], duration: 0.45 },
+      transition: { type: analysis?.style?.transitions?.dominant === "fade" ? "fade" : ["fade", "slide", "zoom", "wipe"][i % 4], duration: 0.45 },
       duration: shot.duration,
       colors: { ...options.colors },
     };
-
-    if (template === "cards_3d") {
-      scene.items = ["مشهد أصلي", "حركة حرّك", "صوت عربي", "فحص ذاتي"].slice(0, 4);
-    } else if (template === "feature_grid") {
-      scene.items = ["تحليل المشهد", "كتابة النص", "رندر ودمج", "فحص ذاتي"];
-    } else if (template === "stat_counter") {
-      scene.number = Math.max(1, Math.round(shot.duration));
-      scene.suffix = "s";
-      if (!headline) scene.headline = "مدة المشهد";
-    } else if (template === "result_cta") {
-      scene.cta = options.cta || "جرّب حرّك دكا";
-      if (!scene.narration) scene.narration = options.cta || "جرّب حرّك دكا";
-    }
-    return scene;
   });
 
   const raw = {
     title: textPlan?.storyboard?.title || "اعكس فيديو",
     music: textPlan?.storyboard?.music || { enabled: options.music, mood: "energetic", bpm: 104 },
+    reference: ref,
     scenes: scenesRaw,
   };
 
@@ -201,14 +193,14 @@ export async function buildReversePlan({ jobDir, attachment, options, brand, ref
   // Ensure narration fits after frame scaling.
   for (const s of sb.scenes) {
     s.narration = trimText(s.narration || s.headline || "", Math.max(8, narrationLimit(s.duration)));
-    if (s.template === "result_cta" && !s.cta) s.cta = options.cta || "جرّب حرّك دكا";
+    if (s.template === AI_TEMPLATE && !s.cta && s === sb.scenes[sb.scenes.length - 1]) s.cta = options.cta || "جرّب حرّك دكا";
   }
 
   return {
     storyboard: sb,
-    provider: textPlan?.provider || "mock",
+    provider: textPlan?.provider || "openrouter",
     model: textPlan?.model || "reverse-analysis",
     notice: textPlan?.notice || "",
-    notes: ["reverse mode: timings and colors taken from the source video"],
+    notes: ["reverse mode: timings, rhythm and style cues taken from the source video; scenes are AI-generated"],
   };
 }
