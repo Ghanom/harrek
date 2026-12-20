@@ -51,9 +51,8 @@ function colorCutTimes(video, duration) {
   for (let t = step; t < duration - 0.25; t += step) {
     const sig = frameSignature(video, t);
     if (!sig || !prev) { prev = sig || prev; continue; }
-    const dist = Math.sqrt((sig[0]-prev[0])**2 + (sig[1]-prev[1])**2 + (sig[2]-prev[2])**2);
+    const dist = Math.sqrt((sig[0] - prev[0]) ** 2 + (sig[1] - prev[1]) ** 2 + (sig[2] - prev[2]) ** 2);
     if (dist > 28) {
-      // refine to nearest 0.25s boundary already on step grid
       if (times.length === 0 || t - times[times.length - 1] >= 0.75) times.push(Number(t.toFixed(3)));
     }
     prev = sig;
@@ -71,10 +70,8 @@ function detectSceneTimes(video, duration) {
     const t = Number(m[1]);
     if (Number.isFinite(t) && t > 0.25 && t < duration - 0.25) times.push(t);
   }
-  // Add color-based cuts as a fallback / complement.
   for (const t of colorCutTimes(video, duration)) times.push(t);
 
-  // de-dupe close times
   const out = [0];
   for (const t of times.sort((a, b) => a - b)) {
     if (t <= 0 || t >= duration) continue;
@@ -86,35 +83,53 @@ function detectSceneTimes(video, duration) {
 }
 
 function mergeShots(times, maxShots = 12) {
-  // times: [0, t1, ..., duration]
-  let shots = [];
+  const shots = [];
   for (let i = 0; i < times.length - 1; i++) {
     shots.push({ start: times[i], end: times[i + 1] });
   }
   while (shots.length > maxShots && shots.length > 1) {
-    // merge shortest adjacent pair
     let idx = 0;
     let best = Infinity;
     for (let i = 0; i < shots.length - 1; i++) {
       const combined = shots[i].end - shots[i].start + (shots[i + 1].end - shots[i + 1].start);
-      if (combined < best) {
-        best = combined;
-        idx = i;
-      }
+      if (combined < best) { best = combined; idx = i; }
     }
     shots[idx] = { start: shots[idx].start, end: shots[idx + 1].end };
     shots.splice(idx + 1, 1);
   }
-  return shots.map((s, i) => ({ index: i, start: Number(s.start.toFixed(3)), end: Number((s.end).toFixed(3)), duration: Number((s.end - s.start).toFixed(3)) }));
+  return shots.map((s, i) => ({
+    index: i,
+    start: Number(s.start.toFixed(3)),
+    end: Number(s.end.toFixed(3)),
+    duration: Number((s.end - s.start).toFixed(3)),
+  }));
 }
 
 function sampleFrame(video, time, outPath) {
-  run(FFMPEG, ["-hide_banner", "-loglevel", "error", "-y", "-ss", String(Math.max(0, time)), "-i",  video, "-frames:v", "1", "-q:v", "3", outPath]);
-  return fs.existsSync(outPath);
+  run(FFMPEG, ["-hide_banner", "-loglevel", "error", "-y", "-ss", String(Math.max(0, time)), "-i", video, "-frames:v", "1", "-q:v", "3", outPath]);
+  return fs.existsSync(outPath) && fs.statSync(outPath).size > 0;
+}
+
+function hex(n) {
+  const v = Math.max(0, Math.min(255, Math.round(n)));
+  return v.toString(16).padStart(2, "0");
+}
+
+function rgbToHex(rgb) {
+  return `#${hex(rgb[0])}${hex(rgb[1])}${hex(rgb[2])}`.toUpperCase();
+}
+
+function saturation(rgb) {
+  const mx = Math.max(rgb[0], rgb[1], rgb[2]);
+  const mn = Math.min(rgb[0], rgb[1], rgb[2]);
+  return mx === 0 ? 0 : (mx - mn) / mx;
+}
+
+function luminance(rgb) {
+  return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
 }
 
 function dominantColors(video, time) {
-  // Extract one 64x64 raw frame and bucket colors.
   const args = ["-hide_banner", "-loglevel", "error", "-ss", String(Math.max(0, time)), "-i", video, "-frames:v", "1", "-vf", "scale=64:64", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"];
   let buf;
   try {
@@ -125,4 +140,116 @@ function dominantColors(video, time) {
   if (!buf || buf.length < 100) return null;
   const buckets = new Map();
   for (let i = 0; i + 2 < buf.length; i += 3) {
-    const r = buf[i], gYbë6ÛÍœ…ªìrëS…ëh¢V¥­æÊ¶§NŠÞiÛazjÞiÛh¢Z.¶›­‰Ù-£^!NÜ~'¥vË]¢ëh}û·®vöwF‚â"ò†'•6E³%ÒÇÂ&W7E³%Ò’æ†W‚¢6†FR‡&–Ö'’Âc“°¢&WGW&â²&rÂ&–Ö'’Â6V6öæF'’Â66VçBÓ°§Ð ¦gVæ7F–öâ'VåFW76W&7B†g&ÖUF‚’°¢òò&WGW&ç2FW‡B÷"" ¢6öç7B&–âÒ'FW76W&7B#°¢G'’°¢W†V4f–ÆU7–æ2†&–âÂ²"Ò×fW'6–öâ%ÒÂ²7FF–ó¢&–væ÷&R"Ò“°¢Ò6F6‚°¢&WGW&â"#°¢Ð¢G'’°¢6öç7B÷WBÒW†V4f–ÆU7–æ2†&–âÂ¶g&ÖUF‚Â'7FF÷WB"Â"ÖÂ"Â&&¶Vær"Â"Ò×6Ò"Â#b%ÒÂ²Væ6öF–æs¢'WFc‚"ÂÖ„'VffW#¢#B¢#BÂF–ÖV÷WC¢3Ò“°¢&WGW&â7G&–ær†÷WBÇÂ""’çG&–Ò‚“°¢Ò6F6‚°¢&WGW&â"#°¢Ð§Ð ¦gVæ7F–öâÖ–â‚’°¢6öç7Bf–FVòÒ&ö6W72æ&we³%Ó°¢6öç7B÷WDF—"Ò&ö6W72æ&we³5ÒÇÂF‚æ¦ö–â‡&ö6W72æ7vB‚’Â&æÇ—6—2Ö÷WB"“°¢–b‚f–FVò’°¢6öç6öÆRæW'&÷"‚'W6vS¢æöFRæÇ—¦R×f–FVòæÖ§2Çf–FVóâÆ÷WDF—#â"“°¢&ö6W72æW†—Bƒ"“°¢Ð¢g2æÖ¶F—%7–æ2†÷WDF—"Â²&V7W'6—fS¢G'VRÒ“°¢6öç7B–æfòÒ&ö&R‡f–FVò“°¢6öç7BF–ÖW2ÒFWFV7E66VæUF–ÖW2‡f–FVòÂ–æfòæGW&F–öâ“°¢6öç7B6†÷G5&rÒÖW&vU6†÷G2‡F–ÖW2Â"“° ¢6öç7B6†÷G2Ò6†÷G5&ræÖ‚‡6‚’Óâ°¢6öç7BÖ–BÒ6‚ç7F'B²‡6‚æVæBÒ6‚ç7F'B’ò#°¢6öç7Bg&ÖW4F—"ÒF‚æ¦ö–â†÷WDF—"Â6†÷BÒG·6‚æ–æFW‚²Ö“°¢g2æÖ¶F—%7–æ2†g&ÖW4F—"Â²&V7W'6—fS¢G'VRÒ“°¢6öç7Bg&ÖUF–ÖW2Ò·6‚ç7F'B²ãRÂÖ–BÂÖF‚æÖ‚‡6‚ç7F'BÂ6‚æVæBÒã•Ó°¢6öç7Bg&ÖUF‡2ÒµÓ°¢6öç7Bö7%'G2ÒµÓ°¢f÷"†ÆWB’Ò²’Âg&ÖUF–ÖW2æÆVæwFƒ²’²²’°¢6öç7BgÒF‚æ¦ö–â†g&ÖW4F—"ÂbG¶’²Òæ§v“°¢–b‡6×ÆTg&ÖR‡f–FVòÂg&ÖUF–ÖW5¶•ÒÂg’’°¢g&ÖUF‡2çW6‚‡F‚ç&VÆF—fR†÷WDF—"Âg’“°¢6öç7BG‡BÒ'VåFW76W&7B†g“°¢–b‡G‡B’ö7%'G2çW6‚‡G‡B“°¢Ð¢Ð¢òòFRÖGWRô5"Æ–æW0¢6öç7B6VVâÒæWr6WB‚“°¢6öç7BÆ–æW2Òö7%'G2æ¦ö–â‚%Æâ"’ç7Æ—B‚õÇ#õÆâò’æÖ‚‡‚’Óâ‚çG&–Ò‚’’æf–ÇFW"„&ööÆVâ’æf–ÇFW"‚‡‚’Óâ°¢6öç7B²Ò‚çFôÆ÷vW$66R‚“°¢–b‡6VVâæ†2†²’’&WGW&âfÇ6S°¢6VVâæFB†²“°¢&WGW&âG'VS°¢Ò“°¢6öç7BFW‡BÒÆ–æW2æ¦ö–â‚%Æâ"“°¢6öç7B6öÆ÷'2ÒFöÖ–æçD6öÆ÷'2‡f–FVòÂÖ–B’ÇÂçVÆÃ°¢&WGW&â°¢–æFWƒ¢6‚æ–æFW‚À¢7F'C¢6‚ç7F'BÀ¢VæC¢6‚æVæBÀ¢GW&F–öã¢6‚æGW&F–öâÀ¢g&ÖW3¢g&ÖUF‡2À¢FW‡BÀ¢6öÆ÷'2À¢Ó°¢Ò“° ¢6öç7BæÇ—6—2Ò°¢f–FVó¢–æfòÀ¢6†÷G2À¢7&VFVDC¢æWrFFR‚’çFô•4õ7G&–ær‚’À¢Ó°¢6öç7B÷WDf–ÆRÒF‚æ¦ö–â†÷WDF—"Â&æÇ—6—2æ§6öâ"“°¢g2çw&—FTf–ÆU7–æ2†÷WDf–ÆRÂ¥4ôâç7G&–æv–g’†æÇ—6—2ÂçVÆÂÂ"’“°¢&ö6W72ç7FF÷WBçw&—FR„¥4ôâç7G&–æv–g’‡²ö³¢G'VRÂ÷WDF—"Â÷WDf–ÆRÂ6†÷G3¢6†÷G2æÆVæwF‚ÂGW&F–öã¢–æfòæGW&F–öâÒ’“°§Ð ¦Ö–â‚“°
+    const r = buf[i], g = buf[i + 1], b = buf[i + 2];
+    const key = `${r >> 5}-${g >> 5}-${b >> 5}`;
+    const prev = buckets.get(key);
+    if (prev) {
+      prev[0] += r; prev[1] += g; prev[2] += b; prev[3] += 1;
+    } else {
+      buckets.set(key, [r, g, b, 1]);
+    }
+  }
+  const total = buf.length / 3;
+  const list = [...buckets.values()]
+    .filter((v) => v[3] > 6)
+    .map((v) => ({ rgb: [v[0] / v[3], v[1] / v[3], v[2] / v[3]], count: v[3] }))
+    .sort((a, b) => b.count - a.count);
+  if (!list.length) return null;
+  return list.map((c) => ({ hex: rgbToHex(c.rgb), rgb: c.rgb, share: Number((c.count / total).toFixed(3)) }));
+}
+
+function pickPalette(colors, fallback) {
+  const base = { bg: "#0B0908", primary: "#FF6B2C", secondary: "#E8B45A", accent: "#C24A2A", ...(fallback || {}) };
+  if (!Array.isArray(colors) || !colors.length) return base;
+  const dark = [...colors].sort((a, b) => luminance(a.rgb) - luminance(b.rgb))[0];
+  const vivid = [...colors]
+    .filter((c) => luminance(c.rgb) > 40 && luminance(c.rgb) < 230)
+    .sort((a, b) => saturation(b.rgb) * b.share - saturation(a.rgb) * a.share);
+  const pick = vivid.length ? vivid : colors;
+  const used = new Set();
+  const take = () => {
+    for (const c of pick) {
+      if (used.has(c.hex)) continue;
+      used.add(c.hex);
+      return c.hex;
+    }
+    return null;
+  };
+  const bg = luminance(dark.rgb) < 90 ? dark.hex : base.bg;
+  used.add(bg);
+  return {
+    bg,
+    primary: take() || base.primary,
+    secondary: take() || base.secondary,
+    accent: take() || base.accent,
+  };
+}
+
+function ocrFrame(imagePath) {
+  const langs = ["ara+eng", "eng"];
+  for (const lang of langs) {
+    const r = run("tesseract", [imagePath, "stdout", "-l", lang, "--psm", "6"]);
+    if (r.code === 0 && r.stdout.trim()) {
+      return r.stdout.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).join("\n");
+    }
+  }
+  return "";
+}
+
+function main() {
+  const [video, outDir] = process.argv.slice(2);
+  if (!video || !outDir) {
+    console.error("usage: analyze-video.mjs <video> <outDir>");
+    process.exit(2);
+  }
+  if (!fs.existsSync(video)) throw new Error(`video not found: ${video}`);
+  fs.mkdirSync(outDir, { recursive: true });
+
+  const info = probe(video);
+  const times = detectSceneTimes(video, info.duration || 0);
+  const shots = mergeShots(times, 12);
+
+  const enriched = shots.map((shot) => {
+    const span = Math.max(0.1, shot.end - shot.start);
+    const at = (frac) => Number((shot.start + span * frac).toFixed(3));
+    const moments = [at(0.15), at(0.5), Math.max(shot.start, at(0.85))];
+    const frames = [];
+    moments.forEach((t, k) => {
+      const file = path.join(outDir, `shot-${shot.index + 1}-${k + 1}.jpg`);
+      if (sampleFrame(video, t, file)) frames.push(path.basename(file));
+    });
+    const colors = dominantColors(video, moments[1]);
+    const midFrame = frames[1] ? path.join(outDir, frames[1]) : null;
+    const text = midFrame ? ocrFrame(midFrame) : "";
+    return {
+      ...shot,
+      frames,
+      colors: pickPalette(colors, null),
+      palette: colors ? colors.slice(0, 5).map((c) => c.hex) : [],
+      text,
+    };
+  });
+
+  const analysis = {
+    source: {
+      file: path.basename(video),
+      ...info,
+      aspect: info.height > info.width ? "portrait" : info.width > info.height ? "landscape" : "square",
+    },
+    shotCount: enriched.length,
+    shots: enriched,
+    text: enriched.map((s) => s.text).filter(Boolean).join("\n"),
+    createdAt: new Date().toISOString(),
+  };
+
+  const outFile = path.join(outDir, "analysis.json");
+  fs.writeFileSync(outFile, JSON.stringify(analysis, null, 2));
+  console.log(outFile);
+}
+
+try {
+  main();
+} catch (err) {
+  console.error(`analyze-video failed: ${err.message}`);
+  process.exit(1);
+}
