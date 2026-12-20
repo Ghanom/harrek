@@ -69,6 +69,13 @@
     $("#brief").value = EXAMPLE_BRIEF;
     $("#brief").focus();
   });
+  $$("input[name=\"mode\"]").forEach((r) => r.addEventListener("change", () => {
+    const rev = document.querySelector('input[name="mode"]:checked')?.value === "reverse";
+    const rf = $("#reverseVideoField");
+    if (rf) rf.style.display = rev ? "" : "none";
+    const bl = $("#briefLabel");
+    if (bl) bl.textContent = rev ? "وصف اختياري (لتوليد النص)" : "اكتب ما تريد صناعته";
+  }));
 
   // ---------- health ----------
   async function loadHealth() {
@@ -103,14 +110,14 @@
   $("#jobForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const brief = $("#brief").value.trim();
-    if (brief.length < 4) {
+    const reverseMode = document.querySelector('input[name="mode"]:checked')?.value === "reverse";
+    if (!reverseMode && brief.length < 4) {
       $("#brief").focus();
       $("#brief").style.borderColor = "#F87171";
       return;
     }
     $("#brief").style.borderColor = "";
     const fd = new FormData();
-    fd.append("brief", brief);
     fd.append("duration", $('input[name="duration"]:checked').value);
     fd.append("aspect", $("#aspect").value);
     fd.append("style", $("#style").value);
@@ -126,7 +133,23 @@
     fd.append("reference", $("#reference").value.trim());
     const file = $("#referenceVideo").files[0];
     if (file) fd.append("referenceVideo", file);
-    (state.attachments || []).forEach((f) => fd.append("attachments", f));
+    if (reverseMode) {
+      let videoFile = $("#reverseVideo").files[0];
+      if (!videoFile && (state.attachments || []).length) {
+        videoFile = (state.attachments || []).find((f) => String(f?.type || "").startsWith("video/") || /\.(mp4|mov|webm)$/i.test(String(f?.name || ""))) || state.attachments[0];
+      }
+      if (!videoFile) {
+        alert("في وضع «اعكس فيديو»، ارفع فيديو واحد (mp4/mov/webm).");
+        return;
+      }
+      fd.append("attachments", videoFile);
+      fd.append("brief", brief || "اعكس فيديو");
+      fd.append("reverse", "true");
+      fd.append("mode", "reverse");
+    } else {
+      fd.append("brief", brief);
+      (state.attachments || []).forEach((f) => fd.append("attachments", f));
+    }
 
     const btn = $("#submitBtn");
     btn.disabled = true;
@@ -452,7 +475,7 @@
       return;
     }
     state.references.forEach((r) => {
-      const box = el("div", "ref-item");
+      const item = el("div", "ref-item");
       if (r.video?.sheet) {
         const img = el("img");
         img.src = `/references/${r.video.sheet}`;
@@ -508,118 +531,222 @@
     if (nameEl && brand?.name) nameEl.firstChild.textContent = `${brand.name} `;
   }
 
-  // ---------- 3D scene (three.js, CDN with fallback) ----------
-  async function initScene3D() {
-    const canvas = document.getElementById("scene3d");
-    if (!canvas) return;
+  // ---------- hero prompt scene (one-shot) ----------
+  function initPromptScene() {
+    const scene = document.getElementById("heroScene");
+    if (!scene) return;
+    const promptText = document.getElementById("promptText");
+    const caret = document.getElementById("promptCaret");
+    const genTrack = document.getElementById("genTrack");
+    const genBar = document.getElementById("genBar");
+    const genLabel = document.getElementById("genLabel");
+    const preview = document.getElementById("videoPreview");
+    const playBtn = document.getElementById("playBtn");
+    const replayBtn = document.getElementById("promptReplay");
     const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const fallback = document.getElementById("sceneFallback");
-    let THREE = null;
-    const cdns = [
-      "https://esm.sh/three@0.160.0",
-      "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
-    ];
-    for (const url of cdns) {
-      try { THREE = await import(url); break; } catch (e) { THREE = null; }
+    const prompt = "إعلان ريل 30 ثانية لـ «حرّك» بالدارجة البيضاء، يبيّن كيف يتحوّل الوصف إلى فيديو Motion Graphics جاهز للنشر.";
+    let runToken = 0;
+    let typingTimer = null;
+
+    function reset() {
+      runToken++;
+      if (typingTimer) clearInterval(typingTimer);
+      if (promptText) promptText.textContent = "";
+      if (caret) { caret.classList.add("is-on"); }
+      if (genTrack) genTrack.classList.remove("is-on");
+      if (genBar) { genBar.style.transition = "none"; genBar.style.width = "0%"; requestAnimationFrame(() => { genBar.style.transition = ""; }); }
+      if (genLabel) genLabel.textContent = "جاري التوليد…";
+      if (preview) preview.classList.remove("is-ready", "is-playing");
+      if (playBtn) playBtn.textContent = "▶";
     }
-    if (reduced || !THREE || !THREE.WebGLRenderer) {
-      canvas.style.display = "none";
-      if (fallback) fallback.style.display = "grid";
+
+    function run() {
+      const myToken = ++runToken;
+      reset();
+      runToken = myToken;
+      if (reduced) {
+        if (promptText) promptText.textContent = prompt;
+        if (caret) caret.classList.remove("is-on");
+        if (genTrack) genTrack.classList.add("is-on");
+        if (genBar) genBar.style.width = "100%";
+        if (genLabel) genLabel.textContent = "تم التوليد";
+        if (preview) preview.classList.add("is-ready");
+        return;
+      }
+      let i = 0;
+      typingTimer = setInterval(() => {
+        if (myToken !== runToken) { clearInterval(typingTimer); return; }
+        i++;
+        if (promptText) promptText.textContent = prompt.slice(0, i);
+        if (i >= prompt.length) {
+          clearInterval(typingTimer);
+          typingTimer = null;
+          if (caret) caret.classList.remove("is-on");
+          if (genTrack) genTrack.classList.add("is-on");
+          requestAnimationFrame(() => { if (genBar) genBar.style.width = "100%"; });
+          window.setTimeout(() => {
+            if (myToken !== runToken) return;
+            if (genLabel) genLabel.textContent = "تم التوليد";
+            if (preview) preview.classList.add("is-ready");
+          }, 950);
+        }
+      }, 34);
+    }
+
+    if (reduced) {
+      run();
+    } else if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((ents) => {
+        ents.forEach((e) => { if (e.isIntersecting) { run(); io.unobserve(e.target); } });
+      }, { threshold: 0.35 });
+      io.observe(scene);
+    } else {
+      run();
+    }
+
+    playBtn?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!preview) return;
+      const playing = preview.classList.toggle("is-playing");
+      playBtn.textContent = playing ? "⏸" : "▶";
+    });
+    replayBtn?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      run();
+    });
+  }
+
+  // ---------- showcase gallery ----------
+  function typeLabel(ratio) {
+    if (ratio === "9:16") return "ريل عمودي";
+    if (ratio === "16:9") return "إعلان";
+    if (ratio === "1:1") return "منشور مربع";
+    return "نموذج";
+  }
+
+  function openLightbox(item) {
+    const lb = document.getElementById("videoLightbox");
+    const v = document.getElementById("lightboxVideo");
+    const t = document.getElementById("lightboxTitle");
+    const s = document.getElementById("lightboxSubtitle");
+    if (!lb || !v) return;
+    v.src = item?.src || "";
+    v.poster = item?.poster || "";
+    if (t) t.textContent = item?.title || "";
+    if (s) s.textContent = item?.subtitle || "";
+    lb.classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+    v.play().catch(() => {});
+  }
+
+  function closeLightbox() {
+    const lb = document.getElementById("videoLightbox");
+    const v = document.getElementById("lightboxVideo");
+    if (v) { v.pause(); v.removeAttribute("src"); v.load(); }
+    lb?.classList.add("hidden");
+    document.body.style.overflow = "";
+  }
+
+  function createShowcaseCard(item, idx) {
+    const card = document.createElement("article");
+    card.className = "showcase-card";
+    const ratio = item?.ratio || "9:16";
+    const ratioClass = "ratio-" + String(ratio).replace(":", "-");
+
+    const media = document.createElement("div");
+    media.className = `showcase-media ${ratioClass}`;
+
+    const video = document.createElement("video");
+    video.muted = true;
+    video.loop = true;
+    video.playsInline = true;
+    video.preload = "metadata";
+    if (item?.poster) video.poster = item.poster;
+    if (item?.src) video.src = item.src;
+    video.addEventListener("error", () => media.classList.add("is-fallback"));
+
+    media.addEventListener("mouseenter", () => { video.play().catch(() => {}); });
+    media.addEventListener("mouseleave", () => { video.pause(); try { video.currentTime = 0; } catch (e) {} });
+    media.addEventListener("click", (e) => {
+      if (e.target.closest(".icon-btn")) return;
+      openLightbox(item || {});
+    });
+
+    const overlay = document.createElement("div");
+    overlay.className = "showcase-overlay";
+    const top = document.createElement("div");
+    top.className = "showcase-top";
+    const type = document.createElement("span");
+    type.className = "showcase-type";
+    type.textContent = item?.type || typeLabel(ratio);
+    top.appendChild(type);
+
+    const bottom = document.createElement("div");
+    bottom.className = "showcase-bottom";
+    const title = document.createElement("h3");
+    title.className = "showcase-title";
+    title.textContent = item?.title || `نموذج ${idx + 1}`;
+    const sub = document.createElement("p");
+    sub.className = "showcase-sub";
+    sub.textContent = item?.subtitle || "";
+    const controls = document.createElement("div");
+    controls.className = "showcase-controls";
+
+    const play = document.createElement("button");
+    play.type = "button";
+    play.className = "icon-btn";
+    play.textContent = "▶";
+    play.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (video.paused) { video.play().catch(() => {}); play.textContent = "⏸"; }
+      else { video.pause(); play.textContent = "▶"; }
+    });
+    const mute = document.createElement("button");
+    mute.type = "button";
+    mute.className = "icon-btn";
+    mute.textContent = "🔇";
+    mute.addEventListener("click", (e) => {
+      e.stopPropagation();
+      video.muted = !video.muted;
+      mute.textContent = video.muted ? "🔇" : "🔊";
+    });
+    controls.append(play, mute);
+    bottom.append(title, sub, controls);
+    overlay.append(top, bottom);
+
+    media.append(video, overlay);
+    card.appendChild(media);
+    return card;
+  }
+
+  async function loadShowcase() {
+    const grid = document.getElementById("showcaseGrid");
+    const empty = document.getElementById("showcaseEmpty");
+    if (!grid) return;
+    let items = [];
+    try {
+      const res = await fetch("/media/showcase/manifest.json", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data?.items)) items = data.items.slice(0, 6);
+      }
+    } catch (e) { items = []; }
+    grid.innerHTML = "";
+    if (!items.length) {
+      empty?.classList.remove("hidden");
       return;
     }
-    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0xFAF7F2, 5, 12);
-    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
-    camera.position.set(0, 0, 5.2);
-    const ambient = new THREE.AmbientLight(0xF4EDE1, 0.35);
-    scene.add(ambient);
-    const key = new THREE.DirectionalLight(0xFF6B2C, 1.3); key.position.set(3, 4, 5); key.castShadow = true; key.shadow.mapSize.set(512, 512); scene.add(key);
-    const rim = new THREE.PointLight(0xE8B45A, 1.0, 20); rim.position.set(-4, -2, -3); scene.add(rim);
-    const fill = new THREE.PointLight(0x3B0D12, 0.8, 20); fill.position.set(0, -3, 4); scene.add(fill);
-
-    const group = new THREE.Group();
-    scene.add(group);
-
-    // inner torus (ribbon)
-    const torusGeo = new THREE.TorusGeometry(1.35, 0.07, 16, 72);
-    const torusMat = new THREE.MeshStandardMaterial({ color: 0xE8B45A, metalness: 0.55, roughness: 0.28 });
-    const torus = new THREE.Mesh(torusGeo, torusMat);
-    torus.castShadow = true; torus.receiveShadow = true;
-    group.add(torus);
-
-    // outer thin torus
-    const torus2Geo = new THREE.TorusGeometry(1.9, 0.03, 12, 72);
-    const torus2Mat = new THREE.MeshStandardMaterial({ color: 0xFF6B2C, metalness: 0.45, roughness: 0.35 });
-    const torus2 = new THREE.Mesh(torus2Geo, torus2Mat);
-    torus2.rotation.x = Math.PI / 2;
-    group.add(torus2);
-
-    // floating video frames in a ring
-    const frameGeo = new THREE.BoxGeometry(0.85, 0.5, 0.05);
-    const frames = [];
-    const count = 5;
-    for (let i = 0; i < count; i++) {
-      const angle = (i / count) * Math.PI * 2;
-      const mat = new THREE.MeshStandardMaterial({
-        color: 0xFFFFFF,
-        metalness: 0.15, roughness: 0.25,
-        emissive: i % 2 ? 0xFF6B2C : 0xE8B45A, emissiveIntensity: 0.12
-      });
-      const m = new THREE.Mesh(frameGeo, mat);
-      m.position.set(Math.cos(angle) * 1.9, Math.sin(angle) * 0.35, Math.sin(angle) * 1.9);
-      m.rotation.y = -angle;
-      m.castShadow = true; m.receiveShadow = true;
-      group.add(m);
-      frames.push(m);
-    }
-
-    function resize() {
-      const w = canvas.clientWidth || 400;
-      const h = canvas.clientHeight || 400;
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h; camera.updateProjectionMatrix();
-    }
-    resize();
-    window.addEventListener("resize", resize);
-    let mx = 0, my = 0, tx = 0, ty = 0;
-    canvas.addEventListener("mousemove", (e) => {
-      const r = canvas.getBoundingClientRect();
-      mx = (e.clientX - r.left) / r.width * 2 - 1;
-      my = -((e.clientY - r.top) / r.height) * 2 + 1;
-    });
-    let scrollY = 0;
-    window.addEventListener("scroll", () => { scrollY = window.scrollY; }, { passive: true });
-    let visible = true;
-    if ("IntersectionObserver" in window) {
-      const io = new IntersectionObserver((ents) => { ents.forEach((e) => { visible = e.isIntersecting; }); }, { threshold: 0.05 });
-      io.observe(canvas);
-    }
-    let t = 0;
-    function animate() {
-      requestAnimationFrame(animate);
-      if (document.visibilityState === "hidden") return;
-      if (!visible) return;
-      t += 0.004;
-      tx += (mx - tx) * 0.06;
-      ty += (my - ty) * 0.06;
-      camera.position.x = tx * 0.6;
-      camera.position.y = ty * 0.4;
-      camera.lookAt(0, 0, 0);
-      const sr = scrollY * 0.00025;
-      group.rotation.y = sr + t * 0.35;
-      group.rotation.x = Math.sin(t * 0.5) * 0.08;
-      frames.forEach((m, i) => {
-        m.rotation.x = Math.sin(t + i) * 0.12;
-        m.position.y = Math.sin(t * 0.8 + i) * 0.08;
-      });
-      renderer.render(scene, camera);
-    }
-    animate();
+    empty?.classList.add("hidden");
+    items.forEach((item, idx) => grid.appendChild(createShowcaseCard(item, idx)));
   }
+
+  // close lightbox handlers
+  document.querySelectorAll("[data-close]").forEach((el) => {
+    el.addEventListener("click", closeLightbox);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeLightbox();
+  });
 
   // ---------- boot ----------
   const qTab = new URLSearchParams(location.search).get("tab");
@@ -633,7 +760,8 @@
       /* ignore */
     }
   });
-  initScene3D();
+  initPromptScene();
+  loadShowcase();
 
   // ---------- reveal on scroll ----------
   const revealEls = Array.from(document.querySelectorAll(".reveal"));
@@ -806,229 +934,4 @@
     ["dragleave", "drop"].forEach((ev) => zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.remove("drag"); }));
     zone.addEventListener("drop", (e) => { addFiles(e.dataTransfer.files); });
   }
-})();
-
-/* ---------- hero: one-shot prompt -> generation scene ---------- */
-(() => {
-  const card = document.getElementById("genCard");
-  if (!card) return;
-  const typed = document.getElementById("genTyped");
-  const fill = document.getElementById("genFill");
-  const status = document.getElementById("genStatus");
-  const pct = document.getElementById("genPct");
-  const stage = document.getElementById("genStage");
-  const skeleton = document.getElementById("genSkeleton");
-  const video = document.getElementById("genVideo");
-  const play = document.getElementById("genPlay");
-  const replay = document.getElementById("genReplay");
-  const live = document.getElementById("genLive");
-  const PROMPT = "ريل عمودي 15 ثانية لعلامة قهوة: عنوان عربي كبير، بخار متحرك فوق الكوب، والشعار في الخاتمة.";
-  const PHASES = [
-    { at: 0, label: "نكتب الستوري بورد…" },
-    { at: 32, label: "نولّد الصوت العربي…" },
-    { at: 62, label: "نرندر المشاهد…" },
-    { at: 88, label: "نفحص ونلسّم MP4…" }
-  ];
-  let timers = [];
-  let src = null;
-  let poster = null;
-  const clearAll = () => { timers.forEach(clearTimeout); timers = []; };
-  const wait = (ms) => new Promise((r) => { const t = setTimeout(r, ms); timers.push(t); });
-
-  async function loadClip() {
-    try {
-      const res = await fetch("/showcase/manifest.json", { cache: "no-store" });
-      if (!res.ok) return;
-      const data = await res.json();
-      const first = (data.items || [])[0];
-      if (first && first.src) { src = first.src; poster = first.poster || null; }
-    } catch { /* leave src null */ }
-  }
-
-  function setProgress(p) {
-    if (fill) fill.style.width = p + "%";
-    if (pct) pct.textContent = Math.round(p) + "%";
-    if (status) {
-      const phase = PHASES.filter((x) => p >= x.at).pop();
-      if (phase) status.textContent = phase.label;
-    }
-  }
-
-  async function run() {
-    clearAll();
-    if (typed) typed.textContent = "";
-    if (video) { video.classList.add("hidden"); try { video.pause(); } catch {} }
-    if (play) play.classList.add("hidden");
-    if (skeleton) skeleton.classList.remove("hidden");
-    if (live) live.textContent = "مباشر";
-    setProgress(0);
-    if (!src) await loadClip();
-    if (!timers.length && !typed) return;
-    for (let i = 0; i < PROMPT.length; i++) {
-      if (typed) typed.textContent = PROMPT.slice(0, i + 1);
-      await wait(38);
-    }
-    if (status) status.textContent = "نقرأ الوصف…";
-    for (const step of [12, 26, 44, 58, 71, 83, 94, 100]) {
-      await wait(260);
-      setProgress(step);
-    }
-    if (status) status.textContent = "جاهز";
-    if (skeleton) skeleton.classList.add("hidden");
-    if (src && video) {
-      video.src = src;
-      if (poster) video.poster = poster;
-      video.classList.remove("hidden");
-      if (play) play.classList.remove("hidden");
-      video.muted = true;
-      video.play().catch(() => {});
-    } else if (stage) {
-      const fb = document.createElement("div");
-      fb.className = "showcase-fallback";
-      fb.textContent = "فيديوك جاهز هنا";
-      stage.appendChild(fb);
-    }
-  }
-
-  if (play && video) {
-    play.addEventListener("click", () => {
-      video.muted = false;
-      video.loop = false;
-      video.play().catch(() => { video.muted = true; video.play().catch(() => {}); });
-      play.classList.add("hidden");
-    });
-  }
-  if (replay) replay.addEventListener("click", () => {
-    const fb = stage && stage.querySelector(".showcase-fallback");
-    if (fb) fb.remove();
-    run();
-  });
-
-  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduced) {
-    if (typed) typed.textContent = PROMPT;
-    setProgress(100);
-    if (skeleton) skeleton.classList.add("hidden");
-    if (status) status.textContent = "جاهز";
-    loadClip().then(() => {
-      if (src && video) { video.src = src; if (poster) video.poster = poster; video.classList.remove("hidden"); if (play) play.classList.remove("hidden"); }
-    });
-  } else {
-    setTimeout(run, 500);
-  }
-})();
-
-/* ---------- showcase gallery ---------- */
-(() => {
-  const grid = document.getElementById("showcaseGrid");
-  if (!grid) return;
-  const ICON = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
-
-  function fallbackCards() {
-    const items = [
-      { title: "إعلان ريل عمودي", subtitle: "هوك، مزايا، نتيجة، دعوة للتجربة" },
-      { title: "تسويق منتج", subtitle: "كروت 3D وعداد أرقام عربي" },
-      { title: "هوية متحركة", subtitle: "شعار، ألوان، خطوط، خاتمة" }
-    ];
-    items.forEach((it) => {
-      const card = document.createElement("article");
-      card.className = "showcase-card";
-      const media = document.createElement("div");
-      media.className = "showcase-media";
-      const fb = document.createElement("div");
-      fb.className = "showcase-fallback";
-      fb.textContent = it.title;
-      media.appendChild(fb);
-      const body = document.createElement("div");
-      body.className = "showcase-body";
-      const h = document.createElement("h3"); h.textContent = it.title;
-      const p = document.createElement("p"); p.textContent = it.subtitle;
-      body.append(h, p);
-      card.append(media, body);
-      grid.appendChild(card);
-    });
-  }
-
-  function openLightbox(item) {
-    const box = document.createElement("div");
-    box.className = "lightbox";
-    const inner = document.createElement("div");
-    inner.className = "lightbox-inner";
-    const v = document.createElement("video");
-    v.src = item.src;
-    v.controls = true;
-    v.autoplay = true;
-    v.playsInline = true;
-    if (item.poster) v.poster = item.poster;
-    const close = document.createElement("button");
-    close.className = "lightbox-close";
-    close.type = "button";
-    close.setAttribute("aria-label", "إغلاق");
-    close.textContent = "×";
-    const shut = () => { try { v.pause(); } catch {} box.remove(); document.body.style.overflow = ""; };
-    close.addEventListener("click", shut);
-    box.addEventListener("click", (e) => { if (e.target === box) shut(); });
-    inner.append(v, close);
-    box.appendChild(inner);
-    document.body.appendChild(box);
-    document.body.style.overflow = "hidden";
-  }
-
-  function card(item) {
-    const wrap = document.createElement("article");
-    wrap.className = "showcase-card";
-    if (item.ratio) wrap.dataset.ratio = item.ratio;
-    const media = document.createElement("div");
-    media.className = "showcase-media";
-    const v = document.createElement("video");
-    v.src = item.src;
-    v.muted = true;
-    v.loop = true;
-    v.playsInline = true;
-    v.preload = "none";
-    if (item.poster) v.poster = item.poster;
-    v.addEventListener("error", () => {
-      const fb = document.createElement("div");
-      fb.className = "showcase-fallback";
-      fb.textContent = item.title || "نموذج";
-      media.appendChild(fb);
-      v.remove();
-    });
-    media.appendChild(v);
-    if (item.ratio) {
-      const badge = document.createElement("span");
-      badge.className = "showcase-badge";
-      badge.textContent = item.ratio;
-      media.appendChild(badge);
-    }
-    const playBtn = document.createElement("button");
-    playBtn.className = "showcase-play";
-    playBtn.type = "button";
-    playBtn.setAttribute("aria-label", "تشغيل");
-    playBtn.innerHTML = ICON;
-    playBtn.addEventListener("click", (e) => { e.stopPropagation(); openLightbox(item); });
-    media.appendChild(playBtn);
-
-    const body = document.createElement("div");
-    body.className = "showcase-body";
-    const h = document.createElement("h3"); h.textContent = item.title || "نموذج";
-    const p = document.createElement("p"); p.textContent = item.subtitle || "";
-    body.append(h, p);
-    wrap.append(media, body);
-
-    wrap.addEventListener("mouseenter", () => { v.play().catch(() => {}); });
-    wrap.addEventListener("mouseleave", () => { try { v.pause(); v.currentTime = 0; } catch {} });
-    wrap.addEventListener("click", () => openLightbox(item));
-    return wrap;
-  }
-
-  (async () => {
-    try {
-      const res = await fetch("/showcase/manifest.json", { cache: "no-store" });
-      const data = res.ok ? await res.json() : { items: [] };
-      const items = Array.isArray(data.items) ? data.items.filter((i) => i && i.src) : [];
-      if (!items.length) { fallbackCards(); return; }
-      items.slice(0, 6).forEach((it) => grid.appendChild(card(it)));
-    } catch { fallbackCards(); }
-  })();
 })();
