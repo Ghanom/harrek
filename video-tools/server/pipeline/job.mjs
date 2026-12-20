@@ -1,15 +1,1 @@
-// Job orchestrator for Harrek: plan → voice → build → render → edit → check → revise up to 2y→ deliver.
-import fs from "node:fs";
-import path from "node:path";
-import { getConfig, ROOT } from "../env.mjs";
-import { normalizeOptions, normalizeStoryboard } from "../brain/schema.mjs";
-import { createPlan, revisePlan } from "../brain/index.mjs";
-import { buildReversePlan } from "./reverse.mjs";
-import { loadBrand, buildMotionMd } from "./brandkit.mjs";
-import { synthesizeNarration } from "./tts.mjs";
-import { renderScenes, RenderError } from "./engine.mjs";
-import { writeHFcomposition } from "./engine-hf.mjs";
-import { engineOf, TEMPLATES } from "./templates.mjs";
-import * as ff from "./ffmpeg.mjs";
-import { runChecks } from "./checks.mjs";
-import { ensureJobDir, saveJob, appendK��
+Ly8gSm9iIG9yY2hlc3RyYXRvciBmb3IgSGFycmVrOiBwbGFuIOKGkiB2b2ljZSDihpIgYnVpbGQg4oaSIHJlbmRlciDihpIgZWRpdCDihpIgY2hlY2sg4oaSIHJldmlzZSB1cCB0byAyeeKGkiBkZWxpdmVyLgppbXBvcnQgZnMgZnJvbSAibm9kZTpmcyI7CmltcG9ydCBwYXRoIGZyb20gIm5vZGU6cGF0aCI7CmltcG9ydCB7IGdldENvbmZpZywgUk9PVCB9IGZyb20gIi4uL2Vudi5tanMiOwppbXBvcnQgeyBub3JtYWxpemVPcHRpb25zLCBub3JtYWxpemVTdG9yeWJvYXJkIH0gZnJvbSAiLi4vYnJhaW4vc2NoZW1hLm1qcyI7CmltcG9ydCB7IGNyZWF0ZVBsYW4sIHJldmlzZVBsYW4gfSBmcm9tICIuLi9icmFpbi9pbmRleC5tanMiOwppbXBvcnQgeyBidWlsZFJldmVyc2VQbGFuIH0gZnJvbSAiLi9yZXZlcnNlLm1qcyI7CmltcG9ydCB7IGxvYWRCcmFuZCwgYnVpbGRNb3Rpb25NZCB9IGZyb20gIi4vYnJhbmRraXQubWpzIjsKaW1wb3J0IHsgc3ludGhlc2l6ZU5hcnJhdGlvbiB9IGZyb20gIi4vdHRzLm1qcyI7CmltcG9ydCB7IHJlbmRlclNjZW5lcywgUmVuZGVyRXJyb3IgfSBmcm9tICIuL2VuZ2luZS5tanMiOwppbXBvcnQgeyB3cml0ZUhGY29tcG9zaXRpb24gfSBmcm9tICIuL2VuZ2luZS1oZi5tanMiOwppbXBvcnQgeyBlbmdpbmVPZiwgVEVNUExBVEVTIH0gZnJvbSAiLi90ZW1wbGF0ZXMubWpzIjsKaW1wb3J0ICogYXMgZmYgZnJvbSAiLi9mZm1wZWcubWpzIjsKaW1wb3J0IHsgcnVuQ2hlY2tzIH0gZnJvbSAiLi9jaGVja3MubWpzIjsKaW1wb3J0IHsgZW5zdXJlSm9iRGlyLCBzYXZlSm9iLCBhcHBlbmRLog } from 
