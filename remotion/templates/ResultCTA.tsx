@@ -33,9 +33,9 @@ export const ResultCTA: React.FC<TplProps> = ({scene, colors, brand, u, width, h
         <div key={i} style={{position: 'absolute', left: p.x, top: p.y, width: p.size, height: p.round ? p.size : p.size * 0.45, borderRadius: p.round ? '50%' : 3 * u, background: p.c, opacity: 0.75, transform: `rotate(${p.rot}deg)`, boxShadow: p.round ? `0 0 ${10 * u}px ${p.c}` : 'none'}} />
       ))}
 
-      <div style={{position: 'absolute', top: (short ? 84 : 210) * u, left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: `0 ${74 * u}px`}}>
+      <div style={{position: 'absolute', top: (short ? 120 : 420) * u, left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: `0 ${60 * u}px`}}>
         <div style={{opacity: Math.min(1, cubeIn * 1.3), transform: `translateY(${(1 - cubeIn) * -60 * u}px)`}}>
-          <Cube3D colors={colors} size={250 * u} rotateY={-160 + frame * 2.6} rotateX={-16 + Math.sin(frame / 24) * 6} float={Math.sin(frame / 22) * 10 * u} />
+          <Cube3D colors={colors} size={300 * u} rotateY={-160 + frame * 2.6} rotateX={-16 + Math.sin(frame / 24) * 6} float={Math.sin(frame / 22) * 10 * u} />
         </div>
         <div style={{marginTop: (short ? 14 : 28) * u}}>
           <Chip text={scene.badge} colors={colors} u={u} delay={6} />
