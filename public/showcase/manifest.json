@@ -1,25 +1,46 @@
 {
   "items": [
     {
-      "title": "إعلان منتج — علامة قهوة",
-      "subtitle": "ريل عمودي 15 ثانية · عنوان عربي · خاتمة بالشعار",
-      "src": "/showcase/clip-3.mp4?v=2",
-      "poster": "/showcase/poster-3.jpg?v=2",
+      "title": "مقهى مختص — إعلان قهوة",
+      "subtitle": "ريل عمودي 9:16 · 15 ثانية · كراميل وكريم",
+      "src": "/showcase/clip-moka.mp4?v=4",
+      "poster": "/showcase/poster-moka.jpg?v=4",
       "ratio": "9:16"
     },
     {
-      "title": "إعلان تطبيق توصيل",
-      "subtitle": "مربع 30 ثانية · مزايا وحركة سريعة",
-      "src": "/showcase/clip-2.mp4?v=2",
-      "poster": "/showcase/poster-2.jpg?v=2",
+      "title": "تطبيق توصيل أكل",
+      "subtitle": "مربع 1:1 · 15 ثانية · أحمر دافي وعداد أرقام",
+      "src": "/showcase/clip-sari3.mp4?v=4",
+      "poster": "/showcase/poster-sari3.jpg?v=4",
       "ratio": "1:1"
     },
     {
-      "title": "دعوة للتسجيل — دورة موشن جرافيك",
-      "subtitle": "أفقي 16:9 · 15 ثانية · تايبوغرافي عربي",
-      "src": "/showcase/clip-4.mp4?v=2",
-      "poster": "/showcase/poster-4.jpg?v=2",
+      "title": "ورشة تكوين موشن",
+      "subtitle": "أفقي 16:9 · 15 ثانية · زيتوني وذهبي · شبكة خطوات",
+      "src": "/showcase/clip-warcha.mp4?v=4",
+      "poster": "/showcase/poster-warcha.jpg?v=4",
       "ratio": "16:9"
+    },
+    {
+      "title": "عطر ليلى — عنبر وورد",
+      "subtitle": "عمودي 9:16 · 30 ثانية · طيني ووردي · كروت 3D",
+      "src": "/showcase/clip-layla.mp4?v=4",
+      "poster": "/showcase/poster-layla.jpg?v=4",
+      "ratio": "9:16"
+    },
+    {
+      "title": "معرض سيارات مضمونة",
+      "subtitle": "أفقي 16:9 · 30 ثانية · برونز · فحص وضمان",
+      "src": "/showcase/clip-ma3rad.mp4?v=4",
+      "poster": "/showcase/poster-ma3rad.jpg?v=4",
+      "ratio": "16:9"
+    },
+    {
+      "title": "دار البقلاوة — حلوة العيد",
+      "subtitle": "مربع 1:1 · 30 ثانية · عنبر وغذائي · علب وهدايا",
+      "src": "/showcase/clip-baklawa.mp4?v=4",
+      "poster": "/showcase/poster-baklawa.jpg?v=4",
+      "ratio": "1:1"
     }
   ]
 }
