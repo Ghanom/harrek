@@ -1,6 +1,6 @@
 import React from 'react';
 import {AbsoluteFill, spring, useCurrentFrame, useVideoConfig} from 'remotion';
-import {Backdrop, Chip, Cube3D, fitSize, rand} from '../components';
+import {Backdrop, Chip, Cube3D, Emph, fitSize, rand} from '../components';
 import type {TplProps} from '../types';
 
 /** Closing scene: spinning brand cube, result headline, pulsing CTA pill, handle + confetti. */
@@ -51,7 +51,7 @@ export const ResultCTA: React.FC<TplProps> = ({scene, colors, brand, u, width, h
             transform: `translateY(${(1 - headIn) * 90 * u}px) scale(${0.92 + 0.08 * headIn})`,
           }}
         >
-          {scene.headline}
+          <Emph text={scene.headline} colors={colors} />
         </h1>
         {scene.subtext ? (
           <p style={{margin: `${28 * u}px auto 0`, maxWidth: 860 * u, fontSize: 44 * u, fontWeight: 400, lineHeight: 1.5, color: '#CBD5E1', opacity: Math.min(1, subIn), transform: `translateY(${(1 - subIn) * 40 * u}px)`}}>{scene.subtext}</p>

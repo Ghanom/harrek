@@ -1,6 +1,6 @@
 import React from 'react';
 import {AbsoluteFill, spring, useCurrentFrame, useVideoConfig} from 'remotion';
-import {Backdrop, BrandRow, Chip, fitSize, rand} from '../components';
+import {Backdrop, BrandRow, Chip, Emph, fitSize, rand} from '../components';
 import type {TplProps} from '../types';
 
 /** 3D card carousel: cards sit on a ring and orbit under a fixed camera. */
@@ -43,7 +43,7 @@ export const Cards3D: React.FC<TplProps> = ({scene, colors, brand, u, width, hei
             transform: `translateY(${(1 - intro) * 80 * u}px)`,
           }}
         >
-          {scene.headline}
+          <Emph text={scene.headline} colors={colors} />
         </h1>
         {scene.subtext ? (
           <p style={{margin: `${16 * u}px 0 0`, maxWidth: 920 * u, fontSize: 42 * u, fontWeight: 400, color: '#CBD5E1', lineHeight: 1.5, opacity: Math.min(1, Math.max(0, frame / 16))}}>{scene.subtext}</p>
@@ -139,7 +139,7 @@ export const Cards3D: React.FC<TplProps> = ({scene, colors, brand, u, width, hei
                         &lt;/&gt;
                       </span>
                     </div>
-                    <div style={{fontSize: 56 * u, fontWeight: 900, lineHeight: 1.28, textAlign: 'right', textShadow: `0 ${6 * u}px ${24 * u}px rgba(0,0,0,.5)`, opacity: textOpacity}}>{item}</div>
+                    <div style={{fontSize: 56 * u, fontWeight: 900, lineHeight: 1.28, textAlign: 'right', textShadow: `0 ${6 * u}px ${24 * u}px rgba(0,0,0,.5)`, opacity: textOpacity}}><Emph text={item} colors={colors} /></div>
                     <div style={{display: 'flex', gap: 10 * u}}>
                       {items.map((_, k) => (
                         <span key={k} style={{height: 8 * u, width: k === i ? 56 * u : 22 * u, borderRadius: 99, background: k === i ? `linear-gradient(90deg, ${colors.primary}, ${colors.accent})` : 'rgba(255,255,255,.18)'}} />

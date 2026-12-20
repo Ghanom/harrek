@@ -1,6 +1,6 @@
 import React from 'react';
 import {AbsoluteFill, spring, useCurrentFrame, useVideoConfig} from 'remotion';
-import {Backdrop, BrandRow, Chip, fitSize} from '../components';
+import {Backdrop, BrandRow, Chip, Emph, fitSize} from '../components';
 import type {TplProps} from '../types';
 
 /** 2x2 grid of numbered feature / step cards that pop in with springs. */
@@ -27,15 +27,15 @@ export const FeatureGrid: React.FC<TplProps> = ({scene, colors, brand, u, width,
         }
       >
         <Chip text={scene.badge} colors={colors} u={u} delay={4} />
-        <h1 style={{margin: `${28 * u}px 0 0`, fontSize: headSize * u, fontWeight: 900, lineHeight: 1.18, textShadow: `0 ${10 * u}px ${36 * u}px rgba(0,0,0,.6)`, opacity: intro, transform: `translateY(${(1 - intro) * 80 * u}px)`}}>{scene.headline}</h1>
-        {scene.subtext ? <p style={{margin: `${22 * u}px 0 0`, fontSize: 38 * u, color: '#CBD5E1', fontWeight: 400, lineHeight: 1.5, opacity: Math.min(1, frame / 18)}}>{scene.subtext}</p> : null}
+        <h1 style={{margin: `${28 * u}px 0 0`, fontSize: headSize * u, fontWeight: 900, lineHeight: 1.18, textShadow: `0 ${10 * u}px ${36 * u}px rgba(0,0,0,.6)`, opacity: intro, transform: `translateY(${(1 - intro) * 80 * u}px)`}}><Emph text={scene.headline} colors={colors} /></h1>
+        {scene.subtext ? <p style={{margin: `${22 * u}px 0 0`, fontSize: 34 * u, color: '#CBD5E1', fontWeight: 400, lineHeight: 1.4, maxHeight: 74 * u, overflow: 'hidden', opacity: Math.min(1, frame / 18)}}>{scene.subtext}</p> : null}
       </div>
 
       <div
         style={
           wide
             ? {position: 'absolute', top: 0, bottom: 0, left: '2%', width: '52%', display: 'flex', alignItems: 'center', justifyContent: 'center'}
-            : {position: 'absolute', top: (short ? 360 : 480) * u, left: 0, right: 0, display: 'flex', justifyContent: 'center'}
+            : {position: 'absolute', top: (short ? 430 : 545) * u, left: 0, right: 0, display: 'flex', justifyContent: 'center'}
         }
       >
         <div style={{display: 'grid', gridTemplateColumns: `${460 * u}px ${460 * u}px`, gap: `${(short ? 28 : 32) * u}px`}}>
@@ -47,7 +47,7 @@ export const FeatureGrid: React.FC<TplProps> = ({scene, colors, brand, u, width,
               <div
                 key={i}
                 style={{
-                  height: (short ? 320 : 380) * u,
+                  height: (short ? 270 : 340) * u,
                   borderRadius: 36 * u,
                   padding: 3 * u,
                   background: `linear-gradient(140deg, ${c}, ${colors.secondary}66 55%, ${colors.accent}55)`,
@@ -66,7 +66,7 @@ export const FeatureGrid: React.FC<TplProps> = ({scene, colors, brand, u, width,
                       </svg>
                     </span>
                   </div>
-                  <div style={{fontSize: fitSize(item, 48, 34, 2, 380, 0.58) * u, fontWeight: 900, lineHeight: 1.3, textAlign: 'right', overflow: 'hidden'}}>{item}</div>
+                  <div style={{fontSize: fitSize(item, 48, 34, 2, 380, 0.58) * u, fontWeight: 900, lineHeight: 1.3, textAlign: 'right', overflow: 'hidden'}}><Emph text={item} colors={colors} /></div>
                 </div>
               </div>
             );

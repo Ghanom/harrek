@@ -1,6 +1,6 @@
 import React from 'react';
 import {AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
-import {Backdrop, BrandRow, Chip, fitSize} from '../components';
+import {Backdrop, BrandRow, Chip, Emph, fitSize} from '../components';
 import type {TplProps} from '../types';
 
 /** Animated number counter inside a glowing progress ring. */
@@ -23,7 +23,7 @@ export const StatCounter: React.FC<TplProps> = ({scene, colors, brand, u, width,
   const ringIn = spring({frame, fps, config: {damping: 14, mass: 0.8}});
 
   const headline = (
-    <h1 style={{margin: 0, fontSize: headSize * u, fontWeight: 900, lineHeight: 1.2, textShadow: `0 ${8 * u}px ${30 * u}px rgba(0,0,0,.6)`, opacity: Math.min(1, frame / 16)}}>{scene.headline}</h1>
+    <h1 style={{margin: 0, fontSize: headSize * u, fontWeight: 900, lineHeight: 1.2, textShadow: `0 ${8 * u}px ${30 * u}px rgba(0,0,0,.6)`, opacity: Math.min(1, frame / 16)}}><Emph text={scene.headline} colors={colors} /></h1>
   );
   const subtext = scene.subtext ? (
     <p
