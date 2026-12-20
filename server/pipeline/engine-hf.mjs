@@ -1,9 +1,13 @@
-// HyperFrames engine: generates a standalone HTML+GSAP composition per scene from
-// library/hf/<template>.html and renders it with the `hyperframes` CLI.
+// HyperFrames engine: renders a standalone HTML+GSAP composition per scene with the
+// `hyperframes` CLI. AI scenes use the LLM-written HTML from scene.html (no fixed template);
+// legacy storyboards still fill library/hf/<template>.html.
 import fs from "node:fs";
 import path from "node:path";
 import { ROOT, toolEnv, FFMPEG, FFPROBE } from "../env.mjs";
 import { run, probe } from "./ffmpeg.mjs";
+import { isAiScene } from "./templates.mjs";
+import { generateSceneHtml, MAX_SCENE_ATTEMPTS } from "../brain/scenes.mjs";
+import { checkSceneClip } from "./scene-check.mjs";
 
 const HF_BIN = path.join(ROOT, "node_modules", ".bin", "hyperframes");
 const FONT_FILES = ["Tajawal-Black.ttf", "Tajawal-Bold.ttf", "Tajawal-Regular.ttf"];
@@ -27,9 +31,16 @@ export function writeHfComposition({ scene, storyboard, options, brand, jobDir, 
   }
   fs.copyFileSync(path.join(ROOT, "assets", "fonts", "Cairo[slnt,wght].ttf"), path.join(dir, "fonts", "Cairo.ttf"));
 
+  const dur = hfRenderDuration(scene, index === 0);
+  if (isAiScene(scene)) {
+    if (!scene.html) throw new Error(`AI scene ${scene.id} has no generated HTML`);
+    fs.writeFileSync(path.join(dir, "index.html"), scene.html, "utf8");
+    return { dir, dur };
+  }
+
+  // Legacy storyboardPath scenes keep using the fixed template files.
   const tplPath = path.join(ROOT, "library", "hf", `${scene.template}.html`);
   let html = fs.readFileSync(tplPath, "utf8");
-  const dur = hfRenderDuration(scene, index === 0);
   const sceneData = {
     ...scene,
     width: options.width,
@@ -55,7 +66,7 @@ export function writeHfComposition({ scene, storyboard, options, brand, jobDir, 
   return { dir, dur };
 }
 
-export async function renderHfScene({ scene, storyboard, options, brand, jobDir, clipPath, isFirst, index, total, log = () => {} }) {
+async function renderOnce({ scene, storyboard, options, brand, jobDir, clipPath, isFirst, index, total, log }) {
   const { dir, dur } = writeHfComposition({ scene, storyboard, options, brand, jobDir, index, total });
   const outName = "clip.mp4";
   const outAbs = path.join(dir, outName);
@@ -68,8 +79,8 @@ export async function renderHfScene({ scene, storyboard, options, brand, jobDir,
     ["render", "-o", outName, "--fps", "30", "--crf", "20", "--workers", String(process.env.HARREK_HF_WORKERS || 2), "--quiet"],
     { cwd: dir, env, timeoutMs: 420000 }
   );
-  let ok = res.code === 0 && fs.existsSync(outAbs);
-  let info = ok ? await probe(outAbs) : null;
+  const ok = res.code === 0 && fs.existsSync(outAbs);
+  const info = ok ? await probe(outAbs) : null;
   // Guard: tail frames must cover duration_i + transitionDuration for the incoming scene.
   if (ok && info && info.nbFrames < Math.round(dur * 30) - 1) {
     log(`hyperframes: ${scene.id} produced ${info.nbFrames} frames, expected ${Math.round(dur * 30)} — retrying with explicit frames workaround`);
@@ -80,5 +91,51 @@ export async function renderHfScene({ scene, storyboard, options, brand, jobDir,
   } else {
     fs.writeFileSync(path.join(jobDir, "build", "hf", `${scene.id}.error.log`), `${res.stdout}\n${res.stderr}`, "utf8");
   }
-  return { ok, clipPath, error: ok ? "" : `hyperframes render failed (exit ${res.code}): ${(res.stderr || res.stdout).slice(-300)}`, frames: info?.nbFrames || 0 };
+  return { ok, dur, info, error: ok ? "" : `hyperframes render failed (exit ${res.code}): ${(res.stderr || res.stdout).slice(-300)}` };
+}
+
+export async function renderHfScene({ scene, storyboard, options, brand, jobDir, clipPath, isFirst, index, total, log = () => {} }) {
+  const ai = isAiScene(scene);
+  const dur = hfRenderDuration(scene, isFirst);
+  let feedback = "";
+  let lastError = "";
+  for (let attempt = 1; attempt <= MAX_SCENE_ATTEMPTS; attempt++) {
+    if (ai && attempt > 1) {
+      log(`ai-scene ${scene.id}: regenerating after failure (attempt ${attempt}/${MAX_SCENE_ATTEMPTS})`);
+      const gen = await generateSceneHtml({
+        scene,
+        storyboard,
+        options,
+        brand,
+        reference: { description: "", style: storyboard.reference?.style || null, analysis: storyboard.reference?.analysis || null },
+        duration: dur,
+        index,
+        total,
+        feedback,
+        log,
+      });
+      if (!gen.ok) {
+        lastError = `AI scene ${scene.id} regeneration failed: ${gen.errors.slice(0, 3).join("; ")}`;
+        feedback = gen.errors.join("; ");
+        continue;
+      }
+    }
+    const r = await renderOnce({ scene, storyboard, options, brand, jobDir, clipPath, isFirst, index, total, log });
+    if (!r.ok) {
+      lastError = r.error;
+      feedback = `The rendered clip failed: ${r.error}`;
+      if (!ai) return { ok: false, clipPath, error: r.error, frames: 0 };
+      continue;
+    }
+    if (!ai) return { ok: true, clipPath, error: "", frames: r.info?.nbFrames || 0 };
+    // AI scene: visual quality gate on the rendered clip.
+    const check = await checkSceneClip({ clipPath, duration: r.dur, scene, jobDir, log });
+    if (check.ok) {
+      fs.writeFileSync(path.join(jobDir, "build", "hf", `${scene.id}.check.json`), JSON.stringify(check, null, 2));
+      return { ok: true, clipPath, error: "", frames: r.info?.nbFrames || 0, sceneCheck: check.metrics };
+    }
+    lastError = `AI scene ${scene.id} failed visual checks: ${check.errors.slice(0, 4).join("; ")}`;
+    feedback = `The previously generated HTML failed the automatic visual quality checks on the rendered frames:\n${check.errors.map((e) => `- ${e}`).join("\n")}\nFix the HTML so the rendered scene passes: fill the canvas with brand-coloured gradients/shapes (>25% lit, spread over the frame), keep ALL text inside the 9% safe margin, strong contrast, visible eased entrance motion, no clipped text.`;
+  }
+  return { ok: false, clipPath, error: `${lastError} (gave up after ${MAX_SCENE_ATTEMPTS} attempts)`, frames: 0, aiFailure: true };
 }
