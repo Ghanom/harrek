@@ -49,7 +49,6 @@ async function gh(pathname, opts = {}) {
       Authorization: `Bearer ${TOKEN()}`,
       Accept: "application/vnd.github+json",
       "X-GitHub-Api-Version": "2022-11-28",
-      "User-Agent": "harrek-worker",
       ...(opts.headers || {}),
     },
   });
@@ -187,7 +186,8 @@ async function handleCreateJob(request) {
   } catch { return json({ error: "invalid body" }, 400); }
 
   const brief = String(body?.brief || "").replace(/\s+/g, " ").trim();
-  if (brief.length < 4) return json({ error: "اكتب وصفاً قصيراً للفيديو (4 أحرف على الأقل)." }, 400);
+  const reverseMode = body?.reverse === true || body?.reverse === "true" || body?.mode === "reverse" || body?.mode === "reverse-video";
+  if (!reverseMode && brief.length < 4) return json({ error: "اكتب وصفاً قصيراً للفيديو (4 أحرف على الأقل)." }, 400);
 
   if (files.length > 20) return json({ error: "الحد الأقصى 20 ملفاً." }, 400);
   for (const f of files) {
@@ -216,7 +216,6 @@ async function handleCreateJob(request) {
           method: "POST",
           headers: {
             Authorization: `Bearer ${TOKEN()}`,
-            "User-Agent": "harrek-worker",
             "Content-Type": f.type || "application/octet-stream",
             "Content-Length": String(f.size),
           },
@@ -232,7 +231,7 @@ async function handleCreateJob(request) {
         attachments.push({ name: f.name, fileName, type: f.type || "application/octet-stream", size: f.size, url });
       }
     } catch (e) {
-      return json({ error: `فشل رفع الملفات: ${e.message}` }, 502);
+      return json({ error: `فشل رفع الملفات: ${e.message}` }, 400);
     }
   }
 
@@ -246,7 +245,7 @@ async function handleCreateJob(request) {
     currentStep: "plan",
     activity: "في الانتظار…",
     steps: [],
-    request: { brief, duration: Number(body.duration) || 30, aspect: body.aspect || "portrait", style: body.style || "tech-neon", attachments },
+    request: { brief, duration: Number(body.duration) || 30, aspect: body.aspect || "portrait", style: body.style || "tech-neon", attachments, reverse: reverseMode, mode: reverseMode ? "reverse" : "brief" },
     attachments,
     provider: null,
     model: null,
@@ -276,6 +275,7 @@ async function handleCreateJob(request) {
     cta: String(body.cta || "جرّب حرّك دكا").slice(0, 26),
     reference: String(body.reference || "").slice(0, 500),
     attachments: JSON.stringify(attachments),
+    reverse: reverseMode ? "true" : "false",
   };
 
   const trig = await gh(`/repos/${OWNER()}/${REPO()}/actions/workflows/${WF()}/dispatches`, {
@@ -422,7 +422,7 @@ async function handleBrand(request) {
   if (request.method === "POST") {
     // reset -> delete
     await JOBS.delete("brand");
-    return json({ brand: null, references: [] });
+    return json({ brand, references: [] });
   }
   return json({ error: "method not allowed" }, 405);
 }
@@ -472,7 +472,7 @@ export default {
       const refs = refsRaw ? JSON.parse(refsRaw) : [];
       refs.unshift(ref);
       await JOBS.put("references", JSON.stringify(refs.slice(0, 50)));
-      res = json({ reference: ref, references: refs });
+      res = json({ ref, references: refs });
     } else {
       // Not an API route -> let Pages handle (should not reach worker if routed correctly)
       res = json({ error: "not found" }, 404);
