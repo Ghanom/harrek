@@ -32,6 +32,7 @@ function readInput() {
   throw new Error("No job input: set JOB_INPUT_JSON or JOB_INPUT_FILE or pass a file path.");
 }
 const input = readInput();
+if (input.storyboardPath) process.env.STORYBOARD_PATH = input.storyboardPath;
 
 const attachmentsDir = process.env.ATTACHMENTS_DIR || path.join(ROOT, "work", input.id, "attachments");
 const attachments = (Array.isArray(input.attachments) ? input.attachments : []).map((a) => {
@@ -53,6 +54,7 @@ const job = createJobRecord({
   autoEditor: Boolean(input.autoEditor),
   reverse: input.reverse === true || input.reverse === "true" || process.env.REVERSE === "1" || process.env.REVERSE === "true",
   cta: input.cta || "",
+  storyboardPath: input.storyboardPath || "",
   reference: input.reference || "",
   referenceFile: null,
   attachments,
