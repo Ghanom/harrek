@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>حرّك — استوديو Motion Graphics بالكود</title>
   <meta name="description" content="حرّك يحوّل وصفك إلى فيديو Motion Graphics عربي جاهز للنشر — في دقائق. Storyboard، صوت عربي، رندر، دمج وفحص." />
-  <link rel="icon" href="/brand/avatar.svg?v=20261219k" type="image/svg+xml" />
+  <link rel="icon" href="/brand/avatar.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=20261219k" />
+  <link rel="stylesheet" href="/styles.css?v=reverse1" />
 </head>
 <body>
   <canvas id="particles" aria-hidden="true"></canvas>
@@ -18,7 +18,7 @@
 
   <header class="topbar">
     <a class="brand" href="#top" aria-label="حرّك">
-      <img src="/brand/avatar.svg?v=20261219k" alt="" class="logo" width="28" height="28" />
+      <img src="/brand/avatar.svg" alt="" class="logo" width="28" height="28" />
       <div>
         <h1>حرّك <span class="en">Harrek</span></h1>
         <p>استوديو Motion Graphics بالكود</p>
@@ -42,7 +42,7 @@
         <p class="hero-lead">للصناع، الوكالات، وفرق التسويق. حرّك يكتب Storyboard، يولّد الصوت العربي، يرندر المشاهد، ثم يدمجها ويفحصها — ويلسّم MP4 جاهزاً للنشر.</p>
         <div class="hero-cta">
           <a class="btn-primary" href="#tab-studio">أنشئ فيديوك الآن</a>
-          <a class="btn-ghost" href="#works">شوف مثال</a>
+          <a class="btn-ghost" href="#showcase">شوف مثال</a>
         </div>
         <ul class="hero-stats">
           <li><b>15–45</b><span>ثانية</span></li>
@@ -52,50 +52,44 @@
         <p class="hero-trust">خصوصيتك محفوظة · حقوق الفيديو لك · بلا بطاقة للبدء</p>
       </div>
 
-      <div class="hero-scene reveal">
-        <div class="hero-3d" aria-hidden="true">
-          <div class="cube-stage">
-            <div class="cube">
-              <div class="cface c-front"><img src="/brand/avatar.svg?v=20261219k" alt="" /></div>
-              <div class="cface c-back"><span>&lt;/&gt;</span></div>
-              <div class="cface c-right"></div>
-              <div class="cface c-left"></div>
-              <div class="cface c-top"></div>
-              <div class="cface c-bottom"></div>
+      <div class="hero-scene reveal" id="heroScene" aria-label="معاينة توليد فيديو">
+        <div class="prompt-scene">
+          <div class="prompt-scene-head">
+            <span class="prompt-dot" aria-hidden="true"></span>
+            <span>برومبت</span>
+            <button type="button" class="prompt-replay" id="promptReplay" aria-label="إعادة التشغيل">↻</button>
+          </div>
+          <div class="prompt-line">
+            <span id="promptText" class="prompt-text"></span>
+            <span class="prompt-caret" id="promptCaret" aria-hidden="true"></span>
+          </div>
+          <div class="gen-track" id="genTrack" aria-hidden="true">
+            <span id="genBar"></span>
+            <em id="genLabel">جاري التوليد…</em>
+          </div>
+          <div class="video-preview" id="videoPreview">
+            <div class="video-preview-frame">
+              <video id="heroVideo" muted loop playsinline preload="none"></video>
+              <div class="video-preview-fallback" id="videoPreviewFallback" aria-hidden="true"></div>
+              <button type="button" class="play-btn" id="playBtn" aria-label="تشغيل المعاينة">▶</button>
             </div>
-            <div class="cube-shadow"></div>
-          </div>
-          <div class="cube-caption">3D · Motion · عربي</div>
-        </div>
-        <div class="gen-card" id="genCard">
-          <div class="gen-top">
-            <span class="gen-dot" aria-hidden="true"></span>
-            <span class="gen-title">استوديو حرّك</span>
-            <span class="gen-live" id="genLive">مباشر</span>
-          </div>
-          <div class="gen-prompt"><span id="genTyped"></span><span class="gen-caret" aria-hidden="true"></span></div>
-          <div class="gen-track" aria-hidden="true"><div class="gen-fill" id="genFill"></div></div>
-          <div class="gen-row"><span id="genStatus">في الانتظار…</span><span id="genPct">0%</span></div>
-          <div class="gen-stage" id="genStage">
-            <div class="gen-skeleton" id="genSkeleton" aria-hidden="true"><i></i><i></i><i></i></div>
-            <video id="genVideo" class="gen-video hidden" playsinline muted loop preload="metadata"></video>
-            <button class="gen-play hidden" id="genPlay" type="button" aria-label="تشغيل الفيديو">
-              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
-            </button>
-          </div>
-          <div class="gen-foot">
-            <span id="genMeta">ريل عمودي · 9:16 · صوت عربي</span>
-            <button class="gen-replay" id="genReplay" type="button">أعد المشهد</button>
+            <div class="video-preview-meta">
+              <strong>harrek-demo.mp4</strong>
+              <span>9:16 · 30 ث</span>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ============ WORKS ============ -->
-    <section id="works" class="section reveal">
-      <h2 class="section-title">أمثلة</h2>
-      <p class="section-lead">نماذج من محرّك حرّك — فيديوهات حقيقية، صوت وصورة.</p>
-      <div id="showcaseGrid" class="showcase-grid" aria-live="polite"></div>
+    <!-- ============ SHOWCASE ============ -->
+    <section id="showcase" class="section reveal">
+      <div class="section-head">
+        <h2 class="section-title">أمثلة</h2>
+        <p class="section-lead">أمثلة من محرّك حرّك — نماذج توضيحية</p>
+      </div>
+      <div id="showcaseGrid" class="showcase-grid"></div>
+      <div id="showcaseEmpty" class="showcase-empty hidden">أمثلة قريباً — أضف ملفات في /media/showcase/</div>
     </section>
 
     <!-- ============ HOW IT WORKS ============ -->
@@ -126,8 +120,19 @@
       <div class="studio-grid">
         <form id="jobForm" class="card form-card" autocomplete="off">
           <h2>وصف الفيديو</h2>
+          <div class="field">
+            <span>وضع الإنتاج</span>
+            <div class="segmented" id="modeSeg">
+              <label><input type="radio" name="mode" value="brief" checked /><span>وصف → فيديو</span></label>
+              <label><input type="radio" name="mode" value="reverse" /><span>اعكس فيديو</span></label>
+            </div>
+          </div>
+          <label class="field" id="reverseVideoField" style="display:none">
+            <span>فيديو للعكس (mp4/mov/webm، حتى ~50MB)</span>
+            <input type="file" id="reverseVideo" accept="video/mp4,video/quicktime,video/webm" />
+          </label>
           <label class="field">
-            <span>اكتب ما تريد صناعته</span>
+            <span id="briefLabel">اكتب ما تريد صناعته</span>
             <textarea id="brief" name="brief" rows="4" maxlength="1500" placeholder="مثال: إعلان ريل 30 ثانية لـ «حرّك» بالدارجة البيضاء، يبيّن كيف يتحوّل الوصف إلى فيديو Motion Graphics جاهز للنشر."></textarea>
           </label>
           <button type="button" class="link" id="fillExample">املأ مثالاً</button>
@@ -283,8 +288,8 @@
         <div class="card">
           <h2>الهوية والمخرجات</h2>
           <div class="brand-preview">
-            <img src="/brand/logo.svg?v=20261219k" alt="شعار حرّك" />
-            <img src="/brand/avatar.svg?v=20261219k" alt="" class="avatar" />
+            <img src="/brand/logo.svg" alt="شعار حرّك" />
+            <img src="/brand/avatar.svg" alt="" class="avatar" />
           </div>
           <p class="hint">ملف Motion.md يُولَّد مع كل مهمة.</p>
           <h3>مراجع الأسلوب</h3>
@@ -379,6 +384,18 @@
     </nav>
   </footer>
 
-  <script src="/app.js?v=20261219k" defer></script>
+  <div id="videoLightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="عرض فيديو">
+    <div class="lightbox-backdrop" data-close></div>
+    <div class="lightbox-panel">
+      <button type="button" class="lightbox-close" data-close aria-label="إغلاق">×</button>
+      <video id="lightboxVideo" controls playsinline preload="metadata"></video>
+      <div class="lightbox-caption">
+        <h3 id="lightboxTitle"></h3>
+        <p id="lightboxSubtitle"></p>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js?v=reverse1" defer></script>
 </body>
 </html>
