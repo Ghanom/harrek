@@ -165,7 +165,7 @@ export function normalizeStoryboard(raw, opts) {
     const startFrame = cursor;
     cursor += frames[i];
     const duration = frames[i] / fps;
-    const td = Math.min(Math.max(0.25, Math.min(0.6, s.transition.duration)), duration / 3);
+    const td = Math.min(Math.max(0.25, Math.min(0.35, s.transition.duration)), duration / 3);
     return {
       ...s,
       duration: Number(duration.toFixed(4)),
@@ -253,7 +253,7 @@ export function validateStoryboard(sb, opts) {
     if (opts.voice) {
       const limit = narrationLimit(s.duration);
       if (s.narration.length < 8) errors.push(`${tag}: narration is required when voice is on (>= 8 characters)`);
-      else if (s.narration.length > limit) {
+      if (s.narration.length > limit) {
         errors.push(`${tag}: narration is ${s.narration.length} characters but a ${s.duration.toFixed(1)}s scene fits at most ${limit}. Shorten the narration or lengthen the scene.`);
       }
     }
