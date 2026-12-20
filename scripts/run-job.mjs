@@ -51,14 +51,14 @@ const job = createJobRecord({
   subtitles: input.subtitles !== false,
   music: input.music !== false,
   autoEditor: Boolean(input.autoEditor),
-  reverse: input.reverse === true || input.reverse === "true",
+  reverse: input.reverse === true || input.reverse === "true" || process.env.REVERSE === "1" || process.env.REVERSE === "true",
   cta: input.cta || "",
   reference: input.reference || "",
   referenceFile: null,
   attachments,
 });
 
-fn.mkdirSync(JOBS_DIR, { recursive: true });
+fs.mkdirSync(JOBS_DIR, { recursive: true });
 saveJob(job);
 console.log(`[harrek-runner] job ${job.id} created`);
 
