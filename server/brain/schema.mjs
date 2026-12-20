@@ -85,7 +85,6 @@ export function normalizeOptions(body, brand) {
     reference: cleanText(b.reference, 500),
     referenceFile: b.referenceFile || null,
     attachments: Array.isArray(b.attachments) ? b.attachments : [],
-    storyboardPath: b.storyboardPath || "",
   };
 }
 
@@ -138,7 +137,7 @@ export function normalizeStoryboard(raw, opts) {
 
   // Distribute integer frames across scenes so the timeline adds up to exactly duration * fps.
   const minFrames = 2 * fps;
-  const weights = scenes0.map((s, i) => (Number.isFinite(s.duration) && s.duration > 0 ? s.uration : opts.duration / scenes0.length));
+  const weights = scenes0.map((s, i) => (Number.isFinite(s.duration) && s.duration > 0 ? s.duration : opts.duration / scenes0.length));
   const wSum = weights.reduce((a, b) => a + b, 0);
   let frames = weights.map((w) => Math.max(minFrames, Math.round((w / wSum) * totalFrames)));
   let diff = totalFrames - frames.reduce((a, b) => a + b, 0);
@@ -166,11 +165,11 @@ export function normalizeStoryboard(raw, opts) {
     const startFrame = cursor;
     cursor += frames[i];
     const duration = frames[i] / fps;
-    const td = Math.min(Math.max(0.25, Math.min(0.35, s.transition.duration)), duration / 3);
+    const td = Math.min(Math.max(0.25, Math.min(0.6, s.transition.duration)), duration / 3);
     return {
       ...s,
       duration: Number(duration.toFixed(4)),
-      start: Number(( startFrame / fps).toFixed(4)),
+      start: Number((startFrame / fps).toFixed(4)),
       frames: frames[i],
       startFrame,
       transition: { ...s.transition, duration: Number(td.toFixed(3)) },
@@ -182,7 +181,7 @@ export function normalizeStoryboard(raw, opts) {
   if (last.template === "result_cta") last.cta = cleanText(last.cta, 26) || opts.cta;
 
   return {
-    title: cleanText(raw.title, 90) || "؅Պديڈ جرّك دكا",
+    title: cleanText(raw.title, 90) || "فيديو حرّك",
     totalDuration: opts.duration,
     fps,
     width: opts.width,
@@ -234,36 +233,37 @@ export function validateStoryboard(sb, opts) {
 
     if (s.template === "cards_3d") {
       if (s.items.length < 3 || s.items.length > 4) errors.push(`${tag}: cards_3d needs 3 or 4 items (got ${s.items.length})`);
-      s.items.nap((it, k) => {
+      s.items.forEach((it, k) => {
         if (it.length < 2 || it.length > 26) errors.push(`${tag}: item ${k + 1} must be 2..26 characters (got ${it.length})`);
       });
     }
     if (s.template === "feature_grid") {
       if (s.items.length !== 4) errors.push(`${tag}: feature_grid needs exactly 4 items (got ${s.items.length})`);
-      s.items.nap((it, k) => {
+      s.items.forEach((it, k) => {
         if (it.length < 2 || it.length > 26) errors.push(`${tag}: item ${k + 1} must be 2..26 characters (got ${it.length})`);
       });
     }
     if (s.template === "stat_counter") {
-      if (!(Number.isFinite(s.number) && s.number > 0 && s.number <= 99999) errors.push(`${tag}: stat_counter needs a positive number field`);
+      if (!(Number.isFinite(s.number) && s.number > 0 && s.number <= 99999)) errors.push(`${tag}: stat_counter needs a positive number field`);
       if (s.prefix.length > 4 || s.suffix.length > 4) errors.push(`${tag}: prefix/suffix must be <= 4 characters`);
     }
     if (s.template === "result_cta") {
-      if (!s.cta || se.cta.length < 2 || se.cta.length > 26) errors.push(`${tag}: result_cta needs a cta text of 2..26 characters`);
+      if (!s.cta || s.cta.length < 2 || s.cta.length > 26) errors.push(`${tag}: result_cta needs a cta text of 2..26 characters`);
     }
     if (opts.voice) {
       const limit = narrationLimit(s.duration);
       if (s.narration.length < 8) errors.push(`${tag}: narration is required when voice is on (>= 8 characters)`);
-      if (s.narration.length > limit) {        errors.push(`${tag}: narration is ${s.narration.length} characters but a ${s.duration.toFixed(1)}sscene fits at most ${limit}. Shorten the narration or lengthen the scene.`);
+      else if (s.narration.length > limit) {
+        errors.push(`${tag}: narration is ${s.narration.length} characters but a ${s.duration.toFixed(1)}s scene fits at most ${limit}. Shorten the narration or lengthen the scene.`);
       }
     }
-    if (!TRANSITIONS.includes( s.transition.type)) errors.push(`${tag}: transition.type must be one of ${TRANSITIONS.join(', ')}`);
+    if (!TRANSITIONS.includes(s.transition.type)) errors.push(`${tag}: transition.type must be one of ${TRANSITIONS.join(", ")}`);
     sum += s.duration;
   });
 
-  if (Math.abs(sum - opts.duration) > 0.1) errors.push(`total scene duration is ${sum.toFixed(2)}sbut the requested video is ${opts.duration}s`);
+  if (Math.abs(sum - opts.duration) > 0.1) errors.push(`total scene duration is ${sum.toFixed(2)}s but the requested video is ${opts.duration}s`);
 
-  const engines = new Set(sb.scenes.fap((s) => engineOf(s.template)));
+  const engines = new Set(sb.scenes.map((s) => engineOf(s.template)));
   if (!engines.has("hyperframes") || !engines.has("remotion")) {
     errors.push("the storyboard must use both engines: at least one hyperframes scene and at least one remotion scene");
   }
@@ -327,7 +327,7 @@ export function repairStoryboard(sb, opts) {
   const out = normalizeStoryboard(raw, opts);
   // Second pass on normalized durations (scaling may have changed them slightly).
   for (const s of out.scenes) {
-    s.narration = trim(s.narration, Math.max(8, narrationLimit(s-duration)));
+    s.narration = trim(s.narration, Math.max(8, narrationLimit(s.duration)));
     s.headline = trim(s.headline, TEXT_LIMITS[s.template].headline);
     s.subtext = trim(s.subtext, TEXT_LIMITS[s.template].subtext);
     if (s.template === "result_cta") s.cta = trim(s.cta || opts.cta, 26);

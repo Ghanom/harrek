@@ -168,48 +168,35 @@ export const BrandRow: React.FC<{brand: {name: string; handle: string}; colors: 
   );
 };
 
+
+/** Renders *word* markers as a gradient highlight instead of printing the stars. */
+export const Emph: React.FC<{text?: string; colors: Colors; style?: React.CSSProperties}> = ({text, colors, style}) => {
+  const tokens = String(text || '').split(/\s+/).filter(Boolean);
+  return (
+    <span style={style}>
+      {tokens.map((tok, i) => {
+        const strong = /^\*.*\*$/.test(tok);
+        const clean = tok.replace(/^\*|\*$/g, '').replace(/\*/g, '');
+        return (
+          <React.Fragment key={i}>
+            {strong ? (
+              <span style={{background: `linear-gradient(100deg, ${colors.primary}, ${colors.secondary} 55%, ${colors.accent})`, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent'}}>
+                {clean}
+              </span>
+            ) : clean}
+            {i < tokens.length - 1 ? ' ' : ''}
+          </React.Fragment>
+        );
+      })}
+    </span>
+  );
+};
+
 /** Font-size heuristic shared by Remotion templates (keeps Arabic headlines inside the safe area). */
 export const fitSize = (text: string, base: number, min: number, maxLines: number, columnPx: number, charFactor = 0.56) => {
   const len = String(text || '').replace(/\*/g, '').trim().length || 1;
   const perLine = Math.ceil(len / maxLines);
   return Math.max(min, Math.min(base, Math.floor(columnPx / (perLine * charFactor))));
-};
-
-/** Renders headline text, turning *word* tokens into a gradient highlight. */
-export const Emph: React.FC<{text?: string; colors: Colors}> = ({text, colors}) => {
-  const tokens = String(text || '').split(/\s+/).filter(Boolean);
-  return (
-    <>
-      {tokens.map((tok, i) => {
-        const strong = /^\*.*\*$/.test(tok);
-        const clean = tok.replace(/^\*|\*$/g, '').replace(/\*/g, '');
-        if (strong) {
-          return (
-            <React.Fragment key={i}>
-              <span
-                style={{
-                  background: `linear-gradient(100deg, ${colors.primary}, ${colors.secondary} 55%, ${colors.accent})`,
-                  WebkitBackgroundClip: 'text',
-                  backgroundClip: 'text',
-                  color: 'transparent',
-                  padding: '0 4px',
-                }}
-              >
-                {clean}
-              </span>
-              {i < tokens.length - 1 ? ' ' : null}
-            </React.Fragment>
-          );
-        }
-        return (
-          <React.Fragment key={i}>
-            {clean}
-            {i < tokens.length - 1 ? ' ' : null}
-          </React.Fragment>
-        );
-      })}
-    </>
-  );
 };
 
 /** Deterministic pseudo-random helper (same frame → same pixels). */

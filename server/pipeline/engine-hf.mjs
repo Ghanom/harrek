@@ -65,7 +65,7 @@ export async function renderHfScene({ scene, storyboard, options, brand, jobDir,
   const env = { ...toolEnv(), HYPERFRAMES_NO_ORPHAN_CLEANUP: "1", HYPERFRAMES_FFMPEG_PATH: FFMPEG, HYPERFRAMES_FFPROBE_PATH: FFPROBE };
   const res = await run(
     HF_BIN,
-    ["render", "-o", outName, "--fps", "30", "--crf", "20", "--workers", "2", "--quiet"],
+    ["render", "-o", outName, "--fps", "30", "--crf", "17", "--workers", "1", "--low-memory-mode", "--quiet"],
     { cwd: dir, env, timeoutMs: 420000 }
   );
   let ok = res.code === 0 && fs.existsSync(outAbs);

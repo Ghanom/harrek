@@ -88,7 +88,7 @@ export const Cube3D: React.FC<{colors: Colors; size?: number; rotateY?: number; 
           width: size,
           height: size,
           transformStyle: 'preserve-3d',
-          transform: `translateY(${float}px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) rotateZ(-4deg)`,
+          transform: `translateY(${float=px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) rotateZ(-4deg)`,
         }}
       >
         <div style={faceStyle(`translateZ(${half}px)`, `linear-gradient(145deg, ${colors.primary}, ${colors.secondary})`)}>
@@ -173,43 +173,6 @@ export const fitSize = (text: string, base: number, min: number, maxLines: numbe
   const len = String(text || '').replace(/\*/g, '').trim().length || 1;
   const perLine = Math.ceil(len / maxLines);
   return Math.max(min, Math.min(base, Math.floor(columnPx / (perLine * charFactor))));
-};
-
-/** Renders headline text, turning *word* tokens into a gradient highlight. */
-export const Emph: React.FC<{text?: string; colors: Colors}> = ({text, colors}) => {
-  const tokens = String(text || '').split(/\s+/).filter(Boolean);
-  return (
-    <>
-      {tokens.map((tok, i) => {
-        const strong = /^\*.*\*$/.test(tok);
-        const clean = tok.replace(/^\*|\*$/g, '').replace(/\*/g, '');
-        if (strong) {
-          return (
-            <React.Fragment key={i}>
-              <span
-                style={{
-                  background: `linear-gradient(100deg, ${colors.primary}, ${colors.secondary} 55%, ${colors.accent})`,
-                  WebkitBackgroundClip: 'text',
-                  backgroundClip: 'text',
-                  color: 'transparent',
-                  padding: '0 4px',
-                }}
-              >
-                {clean}
-              </span>
-              {i < tokens.length - 1 ? ' ' : null}
-            </React.Fragment>
-          );
-        }
-        return (
-          <React.Fragment key={i}>
-            {clean}
-            {i < tokens.length - 1 ? ' ' : null}
-          </React.Fragment>
-        );
-      })}
-    </>
-  );
 };
 
 /** Deterministic pseudo-random helper (same frame → same pixels). */

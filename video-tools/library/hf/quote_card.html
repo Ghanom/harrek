@@ -28,7 +28,7 @@
   .g2 { width: calc(460px*var(--u)); height: calc(460px*var(--u)); background: var(--accent); right: calc(-160px*var(--u)); bottom: calc(140px*var(--u)); opacity: .28; }
 
   .wrap { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-52%); display: flex; justify-content: center; padding: 0 calc(56px*var(--u)); perspective: calc(1600px*var(--u)); }
-  .card { position: relative; width: 100%; max-width: calc(1040px*var(--u)); border-radius: calc(46px*var(--u)); padding: calc(80px*var(--u)) calc(72px*var(--u)) calc(72px*var(--u));
+  .card { position: relative; width: 100%; max-width: calc(1000px*var(--u)); border-radius: calc(46px*var(--u)); padding: calc(72px*var(--u)) calc(64px*var(--u)) calc(60px*var(--u));
     background: linear-gradient(160deg, rgba(17,25,48,.86), rgba(9,13,28,.9)) padding-box, linear-gradient(135deg, var(--primary), var(--secondary) 50%, var(--accent)) border-box;
     border: calc(3px*var(--u)) solid transparent; box-shadow: 0 calc(40px*var(--u)) calc(90px*var(--u)) rgba(0,0,0,.55), 0 0 calc(70px*var(--u)) color-mix(in srgb, var(--secondary) 30%, transparent);
     transform-style: preserve-3d; }
@@ -37,9 +37,9 @@
   .chip { display: inline-flex; align-items: center; gap: calc(14px*var(--u)); padding: calc(12px*var(--u)) calc(28px*var(--u)); border-radius: 999px;
     font-weight: 700; font-size: calc(28px*var(--u)); color: #E2E8F0; background: rgba(255,255,255,.07); border: calc(2px*var(--u)) solid rgba(255,255,255,.15); }
   .chip i { width: calc(13px*var(--u)); height: calc(13px*var(--u)); border-radius: 50%; background: var(--accent); box-shadow: 0 0 calc(14px*var(--u)) var(--accent); }
-  #headline { margin: calc(30px*var(--u)) 0 0; font-weight: 900; line-height: 1.22; color: #fff; text-align: center; text-shadow: 0 calc(8px*var(--u)) calc(30px*var(--u)) rgba(0,0,0,.5); }
+  #headline { margin: calc(30px*var(--u)) 0 0; font-weight: 900; line-height: 1.22; color: #fff; text-shadow: 0 calc(8px*var(--u)) calc(30px*var(--u)) rgba(0,0,0,.5); }
   .sweep { height: calc(10px*var(--u)); border-radius: 99px; margin-top: calc(36px*var(--u)); background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent)); transform-origin: 100% 50%; }
-  #subtext { margin: calc(28px*var(--u)) 0 0; font-weight: 400; font-size: calc(42px*var(--u)); line-height: 1.55; color: #CBD5E1; text-align: center; }
+  #subtext { margin: calc(28px*var(--u)) 0 0; font-weight: 400; font-size: calc(42px*var(--u)); line-height: 1.55; color: #CBD5E1; }
   .brandrow { margin-top: calc(46px*var(--u)); padding-top: calc(34px*var(--u)); border-top: calc(2px*var(--u)) solid rgba(255,255,255,.09); display: flex; align-items: center; justify-content: space-between; }
   .who { display: flex; align-items: center; gap: calc(18px*var(--u)); }
   .mini { width: calc(62px*var(--u)); height: calc(62px*var(--u)); border-radius: calc(16px*var(--u)); background: linear-gradient(135deg, var(--primary), var(--secondary) 50%, var(--accent)); display: grid; place-items: center;
@@ -52,8 +52,10 @@
   .c1 { top: calc(150px*var(--u)); right: calc(72px*var(--u)); border-top-width: calc(4px*var(--u)); border-right-width: calc(4px*var(--u)); border-top-left-radius: 0; border-top-right-radius: calc(22px*var(--u)); }
   .c2 { bottom: calc(250px*var(--u)); left: calc(72px*var(--u)); border-bottom-width: calc(4px*var(--u)); border-left-width: calc(4px*var(--u)); border-bottom-left-radius: calc(22px*var(--u)); }
 
+  /* Landscape canvas: wider card, slightly raised so captions never touch it. */
   body.wide .card { max-width: calc(1220px*var(--u)); }
   body.wide .wrap { transform: translateY(-56%); }
+  /* Square canvas: raise the card a little. */
   body.short .wrap { transform: translateY(-58%); }
 </style>
 </head>
@@ -113,17 +115,8 @@
     var sub = document.getElementById('subtext');
     var sweep = document.getElementById('sweep');
     if (S.badge) badge.textContent = S.badge; else chip.style.display = 'none';
-    hl.textContent = '';
-    // *word* becomes a gradient highlight instead of printing the stars.
-    String(S.headline || '').split(/\s+/).filter(Boolean).forEach(function (tok, i, arr) {
-      var strong = /^\*.*\*$/.test(tok);
-      var span = document.createElement('span');
-      if (strong) { span.style.background = 'linear-gradient(100deg, var(--primary), var(--secondary) 55%, var(--accent))'; span.style.webkitBackgroundClip = 'text'; span.style.backgroundClip = 'text'; span.style.color = 'transparent'; }
-      span.textContent = tok.replace(/^\*|\*$/g, '').replace(/\*/g, '');
-      hl.appendChild(span);
-      if (i < arr.length - 1) hl.appendChild(document.createTextNode(' '));
-    });
-    var headPx = fit(S.headline, 120, 72, 2);
+    hl.textContent = S.headline || '';
+    var headPx = fit(S.headline, 100, 62, 2);
     if (wide) headPx = Math.max(58, Math.min(104, Math.floor(1040 / (Math.ceil((String(S.headline || '').length || 1) / 2) * 0.56))));
     hl.style.fontSize = 'calc(' + headPx + 'px * var(--u))';
     if (S.subtext) sub.textContent = S.subtext; else sub.style.display = 'none';
@@ -136,12 +129,14 @@
     var tl = gsap.timeline({ paused: true });
     gsap.set('.wrap', { transformPerspective: 1600 * u });
 
+    // ambient blobs
     tl.to('#g1', { x: 70 * u, y: 90 * u, duration: D, ease: 'sine.inOut' }, 0);
     tl.to('#g2', { x: -70 * u, y: -80 * u, duration: D, ease: 'sine.inOut' }, 0);
     tl.fromTo('.corner', { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.7, stagger: 0.15, ease: 'back.out(1.6)' }, 0.1);
     tl.to('#c1', { rotation: 6, y: 18 * u, duration: D, ease: 'sine.inOut' }, 0.2);
     tl.to('#c2', { rotation: -6, y: -18 * u, duration: D, ease: 'sine.inOut' }, 0.2);
 
+    // card tilt-in
     tl.fromTo('#card', { y: 150 * u, opacity: 0, rotationX: 24, rotationY: -10, scale: 0.9 }, { y: 0, opacity: 1, rotationX: 0, rotationY: 0, scale: 1, duration: 1.0, ease: 'expo.out' }, 0.15);
     tl.fromTo('#quote', { scale: 0.2, opacity: 0, rotation: -30 }, { scale: 1, opacity: 0.9, rotation: 0, duration: 0.8, ease: 'back.out(1.8)' }, 0.45);
     if (S.badge) tl.fromTo(chip, { y: 30 * u, opacity: 0 }, { y: 0, opacity: 1, duration: 0.55, ease: 'power3.out' }, 0.5);
@@ -151,6 +146,7 @@
     tl.fromTo('#brandrow', { y: 36 * u, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: 'power3.out' }, 1.35);
     tl.fromTo('.branddots i', { scale: 0 }, { scale: 1, duration: 0.45, stagger: 0.1, ease: 'back.out(2)' }, 1.7);
     tl.to('.branddots i', { y: -10 * u, duration: 0.5, stagger: 0.12, yoyo: true, repeat: -1, ease: 'sine.inOut' }, 2.2);
+    // gentle hold with a slow breathing scale so the frame never freezes
     tl.to('#card', { scale: 1.015, duration: Math.max(0.8, (D - 1.2) / 2), ease: 'sine.inOut' }, 1.2);
     tl.to('#card', { scale: 1, duration: Math.max(0.8, (D - 1.2) / 2), ease: 'sine.inOut' }, 1.2 + Math.max(0.8, (D - 1.2) / 2));
 

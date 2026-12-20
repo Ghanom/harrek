@@ -81,7 +81,6 @@ export function createJobRecord(input) {
       reverse: Boolean(input.reverse),
       cta: input.cta,
       reference: input.reference,
-      storyboardPath: input.storyboardPath || "",
       referenceFile: input.referenceFile || null,
       attachments: input.attachments || [],
     },
@@ -117,12 +116,6 @@ async function deliverArtifacts({ job, jd, options, storyboard, tts, log }) {
     checks: "checks.json",
     videoInfo: { duration: info.duration, width: info.width, height: info.height, fps: info.fps, size: info.size },
   };
-}
-
-
-function timing(label, startMs) {
-  const sec = ((Date.now() - startMs) / 1000).toFixed(1);
-  console.log(`[timing] ${label}: ${sec}s`);
 }
 
 export async function processJob(job) {
@@ -181,22 +174,25 @@ export async function processJob(job) {
 
     // ---------- Plan ----------
     const reverseMode = Boolean(options.reverse) || process.env.REVERSE === "1";
-    const planT0 = Date.now();
     setStep(job, jd, "plan", "active", reverseMode ? "تحليل الفيديو الأصلي وبناء Storyboard…" : "استدعاء العقل وتحويل الوصف إلى Storyboard…");
     let plan0;
-    if (reverseMode) {
+    const fixedStoryboard = process.env.STORYBOARD_PATH || "";
+    if (fixedStoryboard && fs.existsSync(fixedStoryboard)) {
+      setStep(job, jd, "plan", "active", "تحميل Storyboard جاهز…");
+      const raw = JSON.parse(fs.readFileSync(fixedStoryboard, "utf8"));
+      plan0 = {
+        storyboard: normalizeStoryboard(raw, options),
+        provider: "local",
+        model: "storyboard-file",
+        notes: [],
+      };
+    } else if (reverseMode) {
       const firstVideo = (options.attachments || []).find((a) => {
         const name = String(a?.fileName || a?.name || "");
         const type = String(a?.type || "");
         return type.startsWith("video/") || /\.(mp4|mov|webm|mkv|avi)$/i.test(name);
       }) || (options.attachments || [])[0];
       plan0 = await buildReversePlan({ jobDir: jd, attachment: firstVideo, options, brand, reference, log });
-    } else if (options.storyboardPath) {
-      const sbPath = path.isAbsolute(options.storyboardPath) ? options.storyboardPath : path.join(ROOT, options.storyboardPath);
-      const raw = JSON.parse(fs.readFileSync(sbPath, "utf8"));
-      const sb = normalizeStoryboard(raw, options);
-      plan0 = { storyboard: sb, provider: "storyboard", model: "file", notice: "", notes: [] };
-      log(`loaded storyboard from ${options.storyboardPath}`);
     } else {
       plan0 = await createPlan({ options, brand, reference, log });
     }
@@ -238,7 +234,6 @@ export async function processJob(job) {
       };
       job.attempts.push(attemptRec);
       setStep(job, jd, "plan", "done", attempt === 1 ? `العقل: ${job.provider === "openrouter" ? `OpenRouter (${job.model})` : "mock"} · ${storyboard.scenes.length} مشاهد` : `محاولة إعادة التوليد ${attempt}: ${plan.note || "Storyboard محدّث"}`);
-    if (attempt === 1) timing("plan", planT0);
       log(`attempt ${attempt}: storyboard ready (${storyboard.scenes.length} scenes, provider ${job.provider})`);
 
       fs.writeFileSync(path.join(jd, "storyboard.json"), JSON.stringify(storyboard, null, 2));
@@ -254,19 +249,16 @@ export async function processJob(job) {
 
       try {
         // ---------- Voice + subtitles ----------
-        const voiceT0 = Date.now();
         setStep(job, jd, "voice", "active", options.voice ? `edge-tts (${options.voiceName}) + توقيت الكلمات` : "الصوت معطّل");
         tts = await synthesizeNarration({ jobDir: jd, storyboard, options, brand, log });
         for (const w of tts.warnings || []) if (!job.warnings.includes(w)) job.warnings.push(w);
         setStep(job, jd, "voice", "done", options.voice ? `${tts.cues.length} مقطع سابتايتل · ${tts.voice}${tts.autoEditorUsed ? " · auto-editor" : ""}${tts.warnings.length ? ` · ${tts.warnings.length} تنبيه` : ""}` : "معطّل");
-        timing("voice", voiceT0);
         if (options.voice && tts.segments.length && tts.segments.every((s) => !s.ok)) {
           failures.push("voice_over: edge-tts did not produce any narration audio for the scenes");
         }
 
         if (!failures.length) {
           // ---------- Build (write scene code from templates) ----------
-          const buildT0 = Date.now();
           setStep(job, jd, "build", "active", "توليد ملفات المشاهد من مكتبة القوالب…");
           const manifest = { engines: {}, scenes: [] };
           const buildDir = path.join(jd, "build");
@@ -284,10 +276,8 @@ export async function processJob(job) {
           manifest.templateMap = Object.fromEntries(Object.entries(TEMPLATES).map(([k, v]) => [k, v.engine]));
           fs.writeFileSync(path.join(buildDir, "manifest.json"), JSON.stringify(manifest, null, 2));
           setStep(job, jd, "build", "done", `محرّك الرندر: ${manifest.engines.hyperframes || 0} · وكلاء الإخراج: ${manifest.engines.remotion || 0}`);
-          timing("build", buildT0);
 
           // ---------- Render ----------
-          const renderT0 = Date.now();
           setStep(job, jd, "render", "active", "رندر المشاهد…");
           const totalScenes = storyboard.scenes.length;
           let doneScenes = 0;
@@ -304,10 +294,8 @@ export async function processJob(job) {
           };
           renderRes = await renderScenes({ storyboard, options, brand, jobDir: jd, log, onScene });
           setStep(job, jd, "render", "done", `تم رندر ${renderRes.clips.length} مشاهد`);
-          timing("render", renderT0);
 
           // ---------- Edit (FFmpeg) ----------
-          const editT0 = Date.now();
           setStep(job, jd, "edit", "active", "دمج المشاهد وانتقالات xfade…");
           const workDir = path.join(buildDir, "work");
           fs.mkdirSync(workDir, { recursive: true });
@@ -348,10 +336,8 @@ export async function processJob(job) {
           if (!mux.ok) throw new Error(`mux failed: ${mux.error}`);
           await deliverArtifacts({ job, jd, options, storyboard, tts, log });
           setStep(job, jd, "edit", "done", `video_master + ${wantSubs ? "سابتايتل محروق + " : ""}صوت مضبوط على ${options.loudnessTarget} LUFS`);
-          timing("edit", editT0);
 
           // ---------- Self-check ----------
-          const checkT0 = Date.now();
           setStep(job, jd, "check", "active", "فحص المدة، المقاس، الصوت، السابتايتل، الإطارات…");
           storyboard.scenes.forEach((s) => (s.clipOk = true));
           checks = await runChecks({ jobDir: jd, video: finalPath, srtPath: tts.srtPath, storyboard, options, tts, enginesUsed: renderRes.enginesUsed, targetLufs: options.loudnessTarget });
@@ -360,7 +346,6 @@ export async function processJob(job) {
           fs.writeFileSync(path.join(jd, "checks.json"), JSON.stringify({ attempt, ok: checks.ok, checks: checks.checks, metrics: checks.metrics }, null, 2));
           if (checks.ok) {
             setStep(job, jd, "check", "done", `${checks.checks.filter((c) => c.ok).length}/${checks.checks.length} فحص ناجح`);
-            timing("check", checkT0);
             setStep(job, jd, "deliver", "active", "حفظ المخرجات…");
             setStep(job, jd, "deliver", "done", `MP4 ${job.outputs?.videoInfo?.duration?.toFixed(2)}s · ${job.outputs?.videoInfo?.width}×${job.outputs?.videoInfo?.height} · ${job.outputs?.videoInfo?.fps?.toFixed(0)}fps`);
             job.status = "done";

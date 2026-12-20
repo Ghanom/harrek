@@ -1,19 +1,18 @@
 // Standalone Remotion renderer: bundles remotion/index.tsx once, then renders every Remotion
-
-// scene with its own props. Spawned by server/pipeline/engine.mjs (with Chrome libs on LD LIBRARY_PATH).
+// scene with its own props. Spawned by server/pipeline/engine.mjs (with Chrome libs on LD_LIBRARY_PATH).
 // Usage: node remotion-render.mjs <props.json>
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLOPath } from "node:url";
+import { fileURLToPath } from "node:url";
 import { bundle } from "@remotion/bundler";
 import { selectComposition, renderMedia } from "@remotion/renderer";
 
-const ROOT = path.resolve(path.dirname(fileURLPath(import.meta.url)), "..", "..");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 // In Docker (and anywhere a system Chromium is installed) use that browser instead of a
 // downloaded chrome-headless-shell. HARREK_BROWSER_PATH points at a full Chromium binary,
 // so Remotion must run in "chrome-for-testing" mode (--headless=new) with it.
 const BROWSER_EXECUTABLE = process.env.HARREK_BROWSER_PATH || process.env.REMOTION_BROWSER_EXECUTABLE || null;
-const BROWSER_OPTIONS = BROWSER_EXECUTABLE } { browserExecutable: BROWSER_EXECUTABLE, chromeMode: "chrome-for-testing" } : {};
+const BROWSER_OPTIONS = BROWSER_EXECUTABLE ? { browserExecutable: BROWSER_EXECUTABLE, chromeMode: "chrome-for-testing" } : {};
 
 async function main() {
   const jobsFile = process.argv[2];
@@ -21,45 +20,45 @@ async function main() {
   const entry = path.join(ROOT, "remotion", "index.tsx");
   const publicDir = path.join(ROOT, "remotion", "public");
 
-  process.stdout.write(`HARREK_EVENT ${JSON.stringify(y type: "bundle_start" }}\n`);
+  process.stdout.write(`HARREK_EVENT ${JSON.stringify({ type: "bundle_start" })}\n`);
   const serveUrl = await bundle({
     entryPoint: entry,
     publicDir,
     onProgress: (p) => {
-      if (p % 25 === 0) process.stdout.write(`HARREK_EVENT ${JSON.stringify(y type: "bundle", progress: p })}\n`);
+      if (p % 25 === 0) process.stdout.write(`HARREK_EVENT ${JSON.stringify({ type: "bundle", progress: p })}\n`);
     },
   });
-  process.stdout.write(`HARREK_EVENT ${JSON.stringify({ type: "bundle_done" })}\n`;
+  process.stdout.write(`HARREK_EVENT ${JSON.stringify({ type: "bundle_done" })}\n`);
 
   for (const job of jobs) {
     const inputProps = { ...job.scene, duration: job.renderDuration, width: job.width, height: job.height, fps: job.fps };
-    process.stdout.write(`HARRIKE_EVENT ${JSON.stringify(y type: "scene_start", id: job.id, template: job.scene.template })\n`);
+    process.stdout.write(`HARREK_EVENT ${JSON.stringify({ type: "scene_start", id: job.id, template: job.scene.template })}\n`);
     const composition = await selectComposition({ serveUrl, id: "Scene", inputProps, timeoutInMilliseconds: 120000, ...BROWSER_OPTIONS });
     let lastPct = -1;
     await renderMedia({
       composition,
       serveUrl,
       codec: "h264",
-      crf: 20,
+      crf: 17,
       pixelFormat: "yuv420p",
       outputLocation: job.clipPath,
       inputProps,
-      concurrency: 4,
+      concurrency: 2,
       imageFormat: "jpeg",
-      jpegQuality: 80,
+      jpegQuality: 92,
       timeoutInMilliseconds: 180000,
       ...BROWSER_OPTIONS,
       onProgress: ({ progress }) => {
         const pct = Math.floor(progress * 100);
         if (pct >= lastPct + 10) {
           lastPct = pct;
-          process.stdout.write(`HARRIKE_EVENT ${JSON.stringify(y type: "scene_progress", id: job.id, progress: pct })\n`);
+          process.stdout.write(`HARREK_EVENT ${JSON.stringify({ type: "scene_progress", id: job.id, progress: pct })}\n`);
         }
       },
     });
-    process.stdout.write(`HARRIKE_EVENT ${JSON.stringify(y type: "scene_done", id: job.id })}\n`);
+    process.stdout.write(`HARREK_EVENT ${JSON.stringify({ type: "scene_done", id: job.id })}\n`);
   }
-  process.stdout.write(`HARREK_EVENT ${JSON.stringify({ type: "all_done" })}\n`;
+  process.stdout.write(`HARREK_EVENT ${JSON.stringify({ type: "all_done" })}\n`);
 }
 
 main().catch((err) => {
