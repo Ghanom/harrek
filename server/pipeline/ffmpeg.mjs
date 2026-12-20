@@ -150,7 +150,7 @@ export async function xfadeMaster({ clips, scenes, out, width, height, fps, bg =
   const fc = [];
   for (let i = 0; i < n; i++) {
     fc.push(
-      `[${i}:v]fps=${fps},scale=${width}:${height}:force_original_aspect_ratio=decrease,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2:color=0x${bg.replace("#", "")},setsar=1,format=yuv420p,settb=1/${fps}[v${i}]`
+      `[${i}:v]fps=${fps},scale=${width}:${height}:force_original_aspect_ratio=decrease:flags=lanczos,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2:color=0x${bg.replace("#", "")},setsar=1,format=yuv420p,settb=1/${fps}[v${i}]`
     );
   }
   if (n === 1) {

@@ -112,6 +112,7 @@ jobs:
       HARREK_REMOTION_BUNDLE_DIR: ${{ github.workspace }}/.cache/remotion-bundle
       HARREK_REMOTION_BUNDLE_CACHE: "1"
       HYPERFRAMES_CONFIG_DIR: ${{ github.workspace }}/.cache/hf-config
+      HARREK_RENDER_SCALE: "0.75"
 
     steps:
       - name: Checkout

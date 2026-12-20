@@ -88,6 +88,13 @@ function runRemotionNode(jobsFile, log, onEvent) {
 export async function renderScenes({ storyboard, options, brand, jobDir, log = () => {}, onScene = () => {} }) {
   const clipsDir = path.join(jobDir, "build", "clips");
   fs.mkdirSync(clipsDir, { recursive: true });
+  // Render scenes smaller and scale up in the ffmpeg edit: Chrome frame capture is the slow part,
+  // and the master still comes out at the full resolution.
+  const renderScale = Math.min(1, Math.max(0.5, Number(process.env.HARREK_RENDER_SCALE) || 1));
+  const renderOptions = renderScale === 1
+    ? options
+    : { ...options, width: Math.round((options.width * renderScale) / 2) * 2, height: Math.round((options.height * renderScale) / 2) * 2 };
+  if (renderScale !== 1) log(`render scale ${renderScale}: scenes at ${renderOptions.width}x${renderOptions.height}, master at ${options.width}x${options.height}`);
   const scenes = storyboard.scenes;
   const total = scenes.length;
   const results = new Array(total).fill(null);
@@ -109,8 +116,8 @@ export async function renderScenes({ storyboard, options, brand, jobDir, log = (
         template: s.template,
         clipPath,
         renderDuration,
-        width: options.width,
-        height: options.height,
+        width: renderOptions.width,
+        height: renderOptions.height,
         fps: options.fps,
         scene: {
           id: s.id,
@@ -166,7 +173,7 @@ export async function renderScenes({ storyboard, options, brand, jobDir, log = (
       const { s, i } = hfJobs[slot];
       onScene(i, "rendering");
       const clipPath = path.join(clipsDir, `${s.id}_${s.template}_h264.mp4`);
-      const r = await renderHfScene({ scene: s, storyboard, options, brand, jobDir, clipPath, isFirst: i === 0, index: i, total, log });
+      const r = await renderHfScene({ scene: s, storyboard, options: renderOptions, brand, jobDir, clipPath, isFirst: i === 0, index: i, total, log });
       results[i] = { ...r, engine: "hyperframes" };
       if (!r.ok) errors.push(`${s.id} (${s.template}, hyperframes): ${r.error}`);
       onScene(i, r.ok ? "done" : "failed", r.error || "");
