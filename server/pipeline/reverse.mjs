@@ -37,8 +37,11 @@ function cleanOcr(text) {
 }
 
 // Keep the original rhythm, but split very long shots so the copy keeps moving.
-function paceShots(shots, totalDuration) {
-  const target = Math.max(3, Math.min(9, Math.round((totalDuration || shots.reduce((a, s) => a + (s.duration || 0), 0)) / 3.4)));
+// Never make more scenes than the copy plan has: repeated headlines look cheap.
+function paceShots(shots, totalDuration, limit = 0) {
+  const total = totalDuration || shots.reduce((a, s) => a + (s.duration || 0), 0);
+  let target = Math.max(3, Math.min(9, Math.round(total / 3.4)));
+  if (limit > 0) target = Math.min(target, limit);
   let out = shots.map((s) => ({ ...s }));
   while (out.length < target) {
     let idx = 0;
@@ -53,6 +56,16 @@ function paceShots(shots, totalDuration) {
     const a = { ...s, end: mid, duration: Number((mid - (s.start ?? 0)).toFixed(3)) };
     const b = { ...s, start: mid, duration: Number(((s.end ?? 0) - mid).toFixed(3)) };
     out.splice(idx, 1, a, b);
+  }
+  while (limit > 0 && out.length > limit && out.length > 1) {
+    let idx = 0;
+    let shortest = Infinity;
+    for (let i = 0; i < out.length - 1; i++) {
+      const d = (out[i].end ?? 0) - (out[i].start ?? 0) + ((out[i + 1].end ?? 0) - (out[i + 1].start ?? 0));
+      if (d < shortest) { shortest = d; idx = i; }
+    }
+    out[idx] = { ...out[idx], end: out[idx + 1].end, duration: Number(((out[idx + 1].end ?? 0) - (out[idx].start ?? 0)).toFixed(3)) };
+    out.splice(idx + 1, 1);
   }
   return out.map((s, i) => ({ ...s, index: i }));
 }
@@ -102,7 +115,8 @@ export async function buildReversePlan({ jobDir, attachment, options, brand, ref
     }
   }
 
-  const shots = paceShots(analysis.shots || [], Number(options.duration) || 0);
+  const planScenes = Array.isArray(textPlan?.storyboard?.scenes) ? textPlan.storyboard.scenes.length : 0;
+  const shots = paceShots(analysis.shots || [], Number(options.duration) || 0, planScenes);
   if (!shots.length) throw new Error("no shots detected in source video");
 
   const scenesRaw = shots.map((shot, i) => {
