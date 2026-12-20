@@ -30,7 +30,7 @@ function parseJsonLoose(text) {
   }
 }
 
-async function callModel(model, messages, { temperature = 0.55, maxTokens = 4000 } = {}) {
+async function callModel(model, messages, { temperature = 0.55, maxTokens = 8000, timeoutMs = 120000, reasoningEffort } = {}) {
   const cfg = getConfig();
   const body = {
     model,
@@ -39,6 +39,8 @@ async function callModel(model, messages, { temperature = 0.55, maxTokens = 4000
     max_tokens: maxTokens,
     response_format: { type: "json_object" },
   };
+  // Free reasoning models otherwise burn a lot of tokens (and time) thinking before writing HTML.
+  if (reasoningEffort) body.reasoning = { effort: reasoningEffort };
   let res;
   try {
     res = await fetch(`${cfg.baseUrl}/chat/completions`, {
@@ -50,7 +52,7 @@ async function callModel(model, messages, { temperature = 0.55, maxTokens = 4000
         "X-Title": "Harrek Motion Studio",
       },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(75000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (err) {
     throw new OpenRouterError(`network error calling OpenRouter: ${err.message}`);

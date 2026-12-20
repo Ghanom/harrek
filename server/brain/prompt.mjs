@@ -1,5 +1,5 @@
-// Prompt builders for the OpenRouter brain.
-import { templateCatalogForPrompt, TEMPLATE_IDS } from "../pipeline/templates.mjs";
+// Prompt builders for the OpenRouter brain (storyboard plan for AI-generated scenes).
+import { TEMPLATE_IDS } from "../pipeline/templates.mjs";
 import { narrationLimit } from "./schema.mjs";
 
 const STYLE_LABELS = {
@@ -11,8 +11,7 @@ const STYLE_LABELS = {
 
 export function systemPrompt() {
   return `You are "عقل حرّك" (Harrek Brain), a senior Arabic motion-graphics director and creative technologist.
-You turn a client brief into a production-ready storyboard for a vertical short video rendered by two engines:
-HyperFrames (HTML + GSAP) and Remotion (React). You never write prose outside JSON.
+You turn a client brief into a production-ready storyboard for a vertical short video. Every scene is built later as a NEW custom HTML+CSS+GSAP composition written from scratch for this brief: there are NO fixed templates. You never write prose outside JSON.
 
 Return ONE JSON object only (no markdown fences, no commentary) with this exact shape:
 {
@@ -22,42 +21,36 @@ Return ONE JSON object only (no markdown fences, no commentary) with this exact 
     {
       "id": "s1",
       "role": "hook|problem|feature|solution|proof|result|statement|cta",
-      "template": "one of the template ids below",
-      "tool": "hyperframes for hook_cube/kinetic_text/quote_card, remotion for cards_3d/feature_grid/stat_counter/result_cta",
+      "tool": "hyperframes",
       "duration": seconds (number, 2..12),
-      "headline": "main on-screen Arabic text",
-      "subtext": "secondary Arabic text (may be empty)",
-      "badge": "small chip label (may be empty)",
-      "items": ["only for cards_3d (3-4 items) and feature_grid (exactly 4 items)"],
-      "number": 10,
-      "prefix": "",
-      "suffix": "x",
-      "cta": "only for result_cta: button text",
+      "headline": "main on-screen Arabic text (<= 56 chars, may use *word* for a highlight)",
+      "subtext": "secondary Arabic text (<= 76 chars, may be empty)",
+      "badge": "small chip label (<= 22 chars, may be empty)",
+      "items": [],
+      "cta": "only on the last scene: button text",
       "narration": "Arabic voice-over for this scene",
-      "motion": "one sentence describing the motion (Arabic)",
+      "motion": "a precise art direction for this scene: layout/composition, shapes, colors, and one clear animation idea (Arabic, one sentence)",
       "transition": { "type": "fade|slide|zoom|wipe", "duration": 0.45 }
     }
   ]
 }
 
-Template catalog:
-${templateCatalogForPrompt()}
-
 Hard rules (a validator rejects your answer and asks again if you break them):
 1. Use 4 to 8 scenes. Durations add up EXACTLY to the requested total duration.
-2. First scene template is hook_cube or kinetic_text. Last scene template is result_cta.
-3. The storyboard MUST use both engines: at least one hyperframes scene and at least one remotion scene.
-4. Respect every character limit in the catalog. Count Arabic characters WITHOUT the * markers. Choose short, punchy copy that fits.
-5. Narration (when voice is on): <= floor(sceneDuration * 11.5) Arabic characters per scene. It must be natural spoken Arabic, no stage directions, no emojis, no "المشهد الأول".
+2. First scene role is hook; last scene role is cta. Give the last scene the cta text from the request.
+3. Do NOT name or describe any pre-made template or code library: every scene gets its own layout and motion idea. Make the "motion" of each scene clearly different from the other scenes (vary composition: split, diagonal, side band, circle, stack, grid...) and tied to the brief.
+4. Respect every character limit. Count Arabic characters WITHOUT the * markers. Choose short, punchy copy that fits.
+5. Narration (when voice is on): <= floor(sceneDuration * 11.5) Arabic characters per scene. Natural spoken Arabic, no stage directions, no emojis, no "المشهد الأول".
 6. Language & tone: white Algerian Darja (دارجة جزائرية بيضاء، بأحرف عربية واضحة) in hook, result and CTA scenes; simplified Modern Standard Arabic in explainer scenes. Keep it respectful and easy to understand.
-7. On-screen text must be readable in one glance on a phone (max 2 lines). No URLs, no emojis, no Latin sentences longer than 3 words.
-8. Never output text outside the JSON. Never include API keys or personal data.\n9. Every headline, subtext, badge, item and narration MUST talk about the subject described in the CLIENT BRIEF (its product, audience and message). The BRAND KIT only supplies visual identity, colours and tone of voice: never advertise the studio itself, and never mention rendering tools, engines or code libraries (no HyperFrames, Remotion, FFmpeg, GSAP, OpenRouter...) in any field.`;
+7. On-screen text must be readable in one glance on a phone: one big headline (max 2 lines) + one small subtext. No URLs, no emojis, no Latin sentences longer than 3 words.
+8. Never output text outside the JSON. Never include API keys or personal data.
+9. Every headline, subtext, badge, item and narration MUST talk about the subject described in the CLIENT BRIEF (its product, audience and message). The BRAND KIT only supplies visual identity, colours and tone of voice: never advertise the studio itself, and never mention rendering tools, engines or code libraries (no HyperFrames, Remotion, FFmpeg, GSAP, OpenRouter, HTML...) in any field.`;
 }
 
 export function userPrompt({ options, brand, reference }) {
   const lines = [];
   lines.push("CLIENT BRIEF:");
-  lines.push(options.brief || "(no brief given; create a 30s promo for حرّك)");
+  lines.push(options.brief || "(no brief given; create a 15s promo for حرّك)");
   lines.push("");
   lines.push("DELIVERY:");
   lines.push(`- total duration: ${options.duration} seconds`);
@@ -66,7 +59,7 @@ export function userPrompt({ options, brand, reference }) {
   lines.push(`- burned subtitles: ${options.subtitles ? "ON" : "OFF"}`);
   lines.push(`- background music: ${options.music ? "ON" : "OFF"}`);
   lines.push(`- style: ${STYLE_LABELS[options.style] || options.style}`);
-  lines.push(`- CTA button text (use it in the result_cta scene): ${options.cta}`);
+  lines.push(`- CTA button text (use it in the last scene): ${options.cta}`);
   lines.push(`- brand colors: bg ${options.colors.bg}, primary ${options.colors.primary}, secondary ${options.colors.secondary}, accent ${options.colors.accent}`);
   lines.push("");
   lines.push("BRAND IDENTITY (colours, logo and tone only — do not turn the brand into the subject unless the brief is about it):");
@@ -80,7 +73,7 @@ export function userPrompt({ options, brand, reference }) {
     lines.push(reference.description.slice(0, 600));
   }
   lines.push("");
-  lines.push(`Remember: durations must add up to exactly ${options.duration.toFixed(1)}s. Narration limit per scene = floor(duration * 11.5) characters.`);
+  lines.push(`Remember: durations must add up to exactly ${options.duration.toFixed(1)}s. Narration limit per scene = floor(duration * 11.5) characters. Every scene is rendered from your "motion" art direction as new HTML+CSS+GSAP code, so make each motion specific and unique.`);
   return lines.join("\n");
 }
 
@@ -97,8 +90,9 @@ export function revisePrompt({ errors, options }) {
     ...errors.map((e, i) => `${i + 1}. ${e}`),
     "",
     "Revise the storyboard so the video passes. Keep the same creative idea and the user's brief, but change what is needed:",
-    `- Total duration must stay exactly ${options.duration}s; keep 4-8 scenes; first scene hook_cube or kinetic_text; last scene result_cta; both engines must be used.`,
+    `- Total duration must stay exactly ${options.duration}s; keep 4-8 scenes; first scene role hook; last scene role cta.`,
     "- Keep every character limit and the narration limit (floor(duration * 11.5) chars).",
+    "- Every scene is built as new HTML+CSS+GSAP from your motion art direction; make the motion directions stronger and clearer.",
     "- Return the complete corrected JSON object only.",
   ].join("\n");
 }

@@ -54,9 +54,24 @@ export const TEMPLATES = {
     description: "Closing scene: spinning brand cube, result headline, subtext, pulsing CTA pill button and the brand handle.",
     fields: ["headline (<= 34 chars)", "subtext (optional, <= 54 chars)", "cta (<= 26 chars, taken from the user's CTA field when present)"],
   },
+  // AI scenes: HTML+CSS+GSAP written from scratch by the LLM scene generator (no fixed template).
+  ai_scene: {
+    engine: "hyperframes",
+    roles: ["hook", "problem", "feature", "solution", "proof", "result", "statement", "cta"],
+    ai: true,
+    label: "مشهد مولّد بالذكاء الاصطناعي",
+    description: "Self-contained HyperFrames composition generated from the brief (HTML + CSS + GSAP).",
+    fields: [],
+  },
 };
 
+// Legacy fixed templates stay only for old storyboardPath files; new jobs never pick them.
+export const AI_TEMPLATE = "ai_scene";
+export function isAiScene(scene) {
+  return scene?.template === AI_TEMPLATE;
+}
 export const TEMPLATE_IDS = Object.keys(TEMPLATES);
+export const LEGACY_TEMPLATE_IDS = TEMPLATE_IDS.filter((id) => !TEMPLATES[id].ai);
 export const ENGINE_MAP = Object.fromEntries(Object.entries(TEMPLATES).map(([id, t]) => [id, t.engine]));
 
 export function engineOf(template) {
@@ -64,7 +79,7 @@ export function engineOf(template) {
 }
 
 export function templateCatalogForPrompt() {
-  return TEMPLATE_IDS.map((id) => {
+  return LEGACY_TEMPLATE_IDS.map((id) => {
     const t = TEMPLATES[id];
     return `- "${id}" [engine=${t.engine}] roles=${t.roles.join("/")} — ${t.description} Fields: ${t.fields.join("; ")}`;
   }).join("\n");
