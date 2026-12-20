@@ -45,7 +45,6 @@ def samples_to_pcm(samples, nchannels):
         out += struct.pack("<" + "h" * nchannels, *s)
     return bytes(out)
 
-
 def mix(segments, music_file, duration, out_path, sample_rate=48000, channels=2):
     total_samples = int(duration * sample_rate)
     mix_buf = [[0, 0] for _ in range(total_samples)]
@@ -108,7 +107,7 @@ def mix(segments, music_file, duration, out_path, sample_rate=48000, channels=2)
             new_len = int(len(samples) / ratio)
             new_samples = []
             for i in range(new_len):
-                src = int(i * ratioi)
+                src = int(i * ratio)
                 if src < len(samples):
                     new_samples.append(samples[src])
             samples = new_samples
@@ -124,13 +123,12 @@ def mix(segments, music_file, duration, out_path, sample_rate=48000, channels=2)
         for i in range(len(samples)):
             if i < fade_in:
                 factor = i / fade_in
-
                 samples[i] = [int(samples[i][0] * factor), int(samples[i][1] * factor)]
             if i >= fade_out_start:
                 factor = max(0.0, 1.0 - (i - fade_out_start) / (1.6 * sample_rate))
                 samples[i] = [int(samples[i][0] * factor), int(samples[i][1] * factor)]
         for i, s in enumerate(samples):
-            if 0 <= i < total_samples: 
+            if 0 <= i < total_samples:
                 mix_buf[i][0] += s[0]
                 mix_buf[i][1] += s[1]
 
