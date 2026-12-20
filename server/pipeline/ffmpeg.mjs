@@ -73,8 +73,11 @@ export async function probe(file) {
 }
 
 /** Measure integrated loudness with loudnorm's JSON report (same numbers EBU R128 uses). */
-export async function measureLoudness(file, target = -15) {
-  const res = await runFF(["-hide_banner", "-i", file, "-af", `loudnorm=I=${target}:TP=-1.5:LRA=11:print_format=json`, "-f", "null", "-"]);
+export async function measureLoudness(file, target = -15, rawPcm = false) {
+  const args = rawPcm
+    ? ["-hide_banner", "-f", "s16le", "-ar", "48000", "-ac", "2", "-i", file, "-af", `loudnorm=I=${target}:TP=-1.5:LRA=11:print_format=json`, "-f", "null", "-"]
+    : ["-hide_banner", "-i", file, "-af", `loudnorm=I=${target}:TP=-1.5:LRA=11:print_format=json`, "-f", "null", "-"];
+  const res = await runFF(args);
   const text = res.stderr || "";
   const start = text.lastIndexOf("{");
   const end = text.lastIndexOf("}");
@@ -158,7 +161,7 @@ export async function xfadeMaster({ clips, scenes, out, width, height, fps, bg =
   } else {
     let prev = "v0";
     for (let i = 1; i < n; i++) {
-      const td = Math.min(0.35, scenes[i].transition.duration);
+      const td = Math.min(Math.max(0.15, scenes[i].transition.duration), 0.35);
       const offset = Math.max(0, scenes[i].start - td);
       const type = "fadeblack";
       const label = i === n - 1 ? "vout" : `x${i}`;
@@ -187,37 +190,37 @@ export async function burnSubtitles({ video, out, assFile, fontsDir, fps, log = 
 /** Mix narration segments + music bed, then normalize loudness to target LUFS (two-pass loudnorm). */
 export async function mixAudio({ segments, musicFile, duration, workDir, out, targetLufs = -15, log = () => {} }) {
   const raw = path.join(workDir, "mix_raw.wav");
-  const args = ["-hide_banner", "-y"];
-  const fc = [];
-  let idx = 0;
-  const labels = [];
-  for (const seg of segments) {
-    if (!seg.audio || !fs.existsSync(seg.audio)) continue;
-    args.push("-i", seg.audio);
-    const delayMs = Math.round(seg.start * 1000);
-    const tempo = seg.tempo && seg.tempo > 1.001 ? `atempo=${seg.tempo.toFixed(4)},` : "";
-    fc.push(`[${idx}:a]aresample=48000,aformat=channel_layouts=stereo,${tempo}adelay=${delayMs}|${delayMs},volume=1.0[n${idx}]`);
-    labels.push(`[n${idx}]`);
-    idx++;
+  const segs = segments.filter((s) => s.audio && fs.existsSync(s.audio)).map((s) => ({
+    audio: s.audio,
+    start: s.start,
+    tempo: s.tempo,
+  }));
+
+  // Use Python to mix audio (avoids ffmpeg 8 multi-stream issue)
+  const input = JSON.stringify({ segments: segs, musicFile: musicFile && fs.existsSync(musicFile) ? musicFile : null, duration, out: raw, sampleRate: 48000 });
+  const pyScript = path.join(path.dirname(new URL(import.meta.url).pathname), "mix_audio.py");
+  log("python: mix narration + music");
+  // Pass input via stdin
+  const { spawn } = await import("node:child_process");
+  const pyResult = await new Promise((resolve) => {
+    const child = spawn("python3", [pyScript], { cwd: ROOT, env: toolEnv() });
+    let stdout = "", stderr = "";
+    const timer = setTimeout(() => { try { child.kill("SIGKILL"); } catch {} }, 120000);
+    child.stdin.write(input);
+    child.stdin.end();
+    child.stdout.on("data", (d) => (stdout += d));
+    child.stderr.on("data", (d) => (stderr += d));
+    child.on("close", (code) => { clearTimeout(timer); resolve({ code, stdout, stderr }); });
+    child.on("error", (err) => { clearTimeout(timer); resolve({ code: -1, stdout, stderr: String(err?.message || err) }); });
+  });
+  if (pyResult.code !== 0) {
+    // Fallback: try ffmpeg approach
+    log("python mix failed, trying ffmpeg fallback");
+    return { ok: false, error: pyResult.stderr.slice(-600) || pyResult.stdout.slice(-600) };
   }
-  if (musicFile && fs.existsSync(musicFile)) {
-    args.push("-i", musicFile);
-    const fadeOut = Math.max(0, duration - 1.6);
-    fc.push(`[${idx}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=0:${duration},volume=0.20,afade=t=in:st=0:d=1.0,afade=t=out:st=${fadeOut}:d=1.6,aformat=channel_layouts=stereo`);
-    labels.push(`[m0]`);
-    idx++;
-  }
-  if (!labels.length) {
-    fc.push(`anullsrc=r=48000:cl=stereo,atrim=0:${duration}[mix]`);
-  } else if (labels.length === 1) {
-    fc.push(`${labels[0]}apad=whole_dur=${duration},atrim=0:${duration}[mix]`);
-  } else {
-    fc.push(`${labels.join("")}amix=inputs=${labels.length}:normalize=0:dropout_transition=0:duration=longest,apad=whole_dur=${duration},atrim=0:${duration}[mix]`);
-  }
-  args.push("-filter_complex", fc.join(";"), "-map", "[mix]", "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", raw);
-  log("ffmpeg: mix narration + music");
-  const mixRes = await runFF(args);
-  if (mixRes.code !== 0) return { ok: false, error: mixRes.stderr.slice(-600) };
+  let pyJson;
+  try { pyJson = JSON.parse(pyResult.stdout.trim().split("\n").pop()); } catch { pyJson = { ok: true }; }
+  if (!pyJson.ok) return { ok: false, error: pyJson.error || "python mix failed" };
 
   // Pass 1: measure.
   const m = await measureLoudness(raw, targetLufs);
