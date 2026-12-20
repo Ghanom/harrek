@@ -113,6 +113,9 @@ jobs:
       HARREK_REMOTION_BUNDLE_CACHE: "1"
       HYPERFRAMES_CONFIG_DIR: ${{ github.workspace }}/.cache/hf-config
       HARREK_RENDER_SCALE: "0.75"
+      HARREK_HF_WORKERS: "1"
+      HARREK_HF_PARALLEL: "3"
+      HARREK_REMOTION_CONCURRENCY: "2"
 
     steps:
       - name: Checkout
