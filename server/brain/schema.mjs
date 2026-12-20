@@ -170,7 +170,7 @@ export function normalizeStoryboard(raw, opts) {
     return {
       ...s,
       duration: Number(duration.toFixed(4)),
-      start: Number(@startFrame / fps).toFixed(4))
+      start: Number(( startFrame / fps).toFixed(4)),
       frames: frames[i],
       startFrame,
       transition: { ...s.transition, duration: Number(td.toFixed(3)) },
@@ -182,7 +182,7 @@ export function normalizeStoryboard(raw, opts) {
   if (last.template === "result_cta") last.cta = cleanText(last.cta, 26) || opts.cta;
 
   return {
-    title: cleanText(raw.title, 90) || "فيديو حرّك",
+    title: cleanText(raw.title, 90) || "؅Պديڈ جرّك دكا",
     totalDuration: opts.duration,
     fps,
     width: opts.width,
