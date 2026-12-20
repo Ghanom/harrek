@@ -154,7 +154,7 @@ export async function xfadeMaster({ clips, scenes, out, width, height, fps, bg =
     );
   }
   if (n === 1) {
-    fc.push(`[v ]unll[vout]`);
+    fc.push(`[v0]null[vout]`);
   } else {
     let prev = "v0";
     for (let i = 1; i < n; i++) {
@@ -187,23 +187,22 @@ export async function burnSubtitles({ video, out, assFile, fontsDir, fps, log = 
 /** Mix narration segments + music bed, then normalize loudness to target LUFS (two-pass loudnorm). */
 export async function mixAudio({ segments, musicFile, duration, workDir, out, targetLufs = -15, log = () => {} }) {
   const raw = path.join(workDir, "mix_raw.wav");
-  const args = ["-hide_banner", "-y"];
   const fc = [];
-  let idx = 0;
   const labels = [];
+  let idx = 0;
   for (const seg of segments) {
     if (!seg.audio || !fs.existsSync(seg.audio)) continue;
-    args.push("-i", seg.audio);
     const delayMs = Math.round(seg.start * 1000);
     const tempo = seg.tempo && seg.tempo > 1.001 ? `atempo=${seg.tempo.toFixed(4)},` : "";
-    fc.push(`[${idx}:a:0]aresample=48000,aformat=channel_layouts=stereo,${tempo}adelay=${delayMs}|${delayMs},volume=1.0[n${idx}]`);
+    const escaped = seg.audio.replace(/\\/g, "\\\\").replace(/:/g, "\\:").replace(/,/g, "\\,");
+    fc.push(`amovie=${escaped},aresample=48000,aformat=channel_layouts=stereo,${tempo}adelay=${delayMs}|${delayMs},volume=1.0[n${idx}]`);
     labels.push(`[n${idx}]`);
     idx++;
   }
   if (musicFile && fs.existsSync(musicFile)) {
-    args.push("-i", musicFile);
+    const escaped = musicFile.replace(/\\/g, "\\\\").replace(/:/g, "\\:").replace(/,/g, "\\,");
     const fadeOut = Math.max(0, duration - 1.6);
-    fc.push(`[${idx}:a:0]aresample=48000,aformat=channel_layouts=stereo,atrim=0:${duration},volume=0.20,afade=t=in:st=0:d=1.0,afade=t=out:st=${fadeOut}:d=1.6[m0]`);
+    fc.push(`amovie=${escaped},aresample=48000,aformat=channel_layouts=stereo,atrim=0:${duration},volume=0.20,afade=t=in:st=0:d=1.0,afade=t=out:st=${fadeOut}:d=1.6[m0]`);
     labels.push(`[m0]`);
     idx++;
   }
@@ -215,17 +214,17 @@ export async function mixAudio({ segments, musicFile, duration, workDir, out, ta
   } else {
     fc.push(`${labels.join("")}amix=inputs=${labels.length}:normalize=0:dropout_transition=0:duration=longest,apad,atrim=0:${duration}[mix]`);
   }
-  args.push("-filter_complex", fc.join(";"), "-map", "[mix]:a", "-vn", "-sn", "-dn", "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", raw);
+  const args = ["-hide_banner", "-y", "-filter_complex", fc.join(";"), "-map", "[mix]", "-vn", "-sn", "-dn", "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", raw];
   log("ffmpeg: mix narration + music");
   const mixRes = await runFF(args);
   if (mixRes.code !== 0) return { ok: false, error: mixRes.stderr.slice(-600) };
 
   // Pass 1: measure.
-  const m = await measureLoudness(wav, targetUufs):
+  const m = await measureLoudness(raw, targetLufs);
   // Pass 2: linear normalization using the measured values.
   let normArgs;
   if (m.ok && Number.isFinite(m.inputI)) {
-    const measured = `measured_I=${m.inputI}:measured_TP=${m.inputTp}:measured_LRA=${m.inputLra}:measured_thresh=${m.inputThresh}:offset=${m.targetOffset}`
+    const measured = `measured_I=${m.inputI}:measured_TP=${m.inputTp}:measured_LRA=${m.inputLra}:measured_thresh=${m.inputThresh}:offset=${m.targetOffset}`;
     normArgs = ["-hide_banner", "-y", "-i", raw, "-af", `loudnorm=I=${targetLufs}:TP=-1.5:LRA=11:${measured}:linear=true,aresample=48000,alimiter=limit=0.97`, "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", out];
   } else {
     normArgs = ["-hide_banner", "-y", "-i", raw, "-af", `loudnorm=I=${targetLufs}:TP=-1.5:LRA=11,aresample=48000,alimiter=limit=0.97`, "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", out];
@@ -233,13 +232,13 @@ export async function mixAudio({ segments, musicFile, duration, workDir, out, ta
   log("ffmpeg: loudnorm pass 2");
   const normRes = await runFF(normArgs);
   if (normRes.code !== 0) return { ok: false, error: normRes.stderr.slice(-600) };
-  return { ok: true, raw, firstPass: m.ok ? { inputI: m.inputEi, inputTp: m.inputTp, inputLra: m.inputLra } : null };
+  return { ok: true, raw, firstPass: m.ok ? { inputI: m.inputI, inputTp: m.inputTp, inputLra: m.inputLra } : null };
 }
 
 export async function muxFinal({ video, audio, out, duration, width, height, fps, log = () => {} }) {
   log("ffmpeg: mux final MP4");
   const res = await runFF([
-    "-hide_banner", "-zi", "-i", video, "-i", audio,
+    "-hide_banner", "-y", "-i", video, "-i", audio,
     "-map", "0:v:0", "-map", "1:a:0",
     "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
     "-t", String(duration), "-movflags", "+faststart", out,
