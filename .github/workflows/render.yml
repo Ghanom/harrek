@@ -125,10 +125,29 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install system deps (ffmpeg, chromium)
+      - name: Resolve system tools (install only what the runner lacks)
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg chromium python3-venv tesseract-ocr tesseract-ocr-ara
+          set -euo pipefail
+          need=()
+          command -v ffmpeg >/dev/null || need+=(ffmpeg)
+          command -v ffprobe >/dev/null || need+=(ffmpeg)
+          browser=""
+          for b in /usr/bin/chromium /usr/bin/chromium-browser /usr/bin/google-chrome /usr/bin/google-chrome-stable; do
+            if [ -x "$b" ]; then browser="$b"; break; fi
+          done
+          [ -n "$browser" ] || need+=(chromium)
+          if [ ${#need[@]} -gt 0 ]; then
+            echo "installing: ${need[*]}"
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends "${need[@]}"
+          else
+            echo "all system tools already present on the runner"
+          fi
+          [ -n "$browser" ] || browser=/usr/bin/chromium
+          echo "HYPERFRAMES_BROWSER_PATH=$browser" >> "$GITHUB_ENV"
+          echo "HARREK_BROWSER_PATH=$browser" >> "$GITHUB_ENV"
+          echo "browser=$browser"
+          ffmpeg -version | head -1
 
       - name: Install Python packages (edge-tts, auto-editor best-effort)
         run: |

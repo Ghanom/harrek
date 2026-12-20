@@ -93,20 +93,12 @@ export async function renderScenes({ storyboard, options, brand, jobDir, log = (
   const results = new Array(total).fill(null);
   const errors = [];
 
-  // 1) HyperFrames scenes (HTML + GSAP), rendered one at a time to stay inside 4 GB RAM.
-  for (let i = 0; i < total; i++) {
-    const s = scenes[i];
-    if (engineOf(s.template) !== "hyperframes") continue;
-    onScene(i, "rendering");
-    const clipPath = path.join(clipsDir, `${s.id}_${s.template}_h264.mp4`);
-    const r = await renderHfScene({ scene: s, storyboard, options, brand, jobDir, clipPath, isFirst: i === 0, index: i, total, log });
-    results[i] = { ...r, engine: "hyperframes" };
-    if (!r.ok) errors.push(`${s.id} (${s.template}, hyperframes): ${r.error}`);
-    onScene(i, r.ok ? "done" : "failed", r.error || "");
-  }
+  const renderStart = Date.now();
 
-  // 2) Remotion scenes (React), one bundle + N renders in a child process.
+  // Remotion scenes (React) run in a child process at the same time as the HyperFrames ones,
+  // so the 4-core runner is used fully. Each scene still produces its own clip.
   const remotionScenes = scenes.map((s, i) => ({ s, i })).filter(({ s }) => engineOf(s.template) === "remotion");
+  let remotionPromise = Promise.resolve();
   if (remotionScenes.length) {
     ensureRemotionAssets();
     const jobs = remotionScenes.map(({ s, i }) => {
@@ -144,21 +136,39 @@ export async function renderScenes({ storyboard, options, brand, jobDir, log = (
     fs.writeFileSync(jobsFile, JSON.stringify(jobs, null, 2));
     for (const { i } of remotionScenes) onScene(i, "rendering");
     log(`remotion: bundle + render ${jobs.length} scenes`);
-    const res = await runRemotionNode(jobsFile, log, (ev) => {
+    remotionPromise = runRemotionNode(jobsFile, log, (ev) => {
       if (ev.type === "scene_done" || ev.type === "scene_failed") {
         const idx = jobs.findIndex((j) => j.id === ev.id);
         if (idx !== -1) onScene(remotionScenes[idx].i, ev.type === "scene_done" ? "done" : "failed", ev.error || "");
       }
+    }).then((res) => {
+      fs.writeFileSync(path.join(jobDir, "build", "remotion.log"), `${res.stdout}\n${res.stderr}`, "utf8");
+      for (const { s, i } of remotionScenes) {
+        const clipPath = jobs.find((j) => j.id === s.id).clipPath;
+        const ok = fs.existsSync(clipPath) && fs.statSync(clipPath).size > 1000;
+        results[i] = { ok, clipPath, engine: "remotion", error: ok ? "" : `remotion render failed: ${(res.stderr || res.stdout).slice(-400)}` };
+        if (!ok) errors.push(`${s.id} (${s.template}, remotion): ${res.stderr.slice(-300) || "no output clip"}`);
+        if (!ok) onScene(i, "failed", "remotion render failed");
+      }
+      log(`[timing] remotion render: ${((Date.now() - renderStart) / 1000).toFixed(1)}s`);
     });
-    fs.writeFileSync(path.join(jobDir, "build", "remotion.log"), `${res.stdout}\n${res.stderr}`, "utf8");
-    for (const { s, i } of remotionScenes) {
-      const clipPath = jobs.find((j) => j.id === s.id).clipPath;
-      const ok = fs.existsSync(clipPath) && fs.statSync(clipPath).size > 1000;
-      results[i] = { ok, clipPath, engine: "remotion", error: ok ? "" : `remotion render failed: ${(res.stderr || res.stdout).slice(-400)}` };
-      if (!ok) errors.push(`${s.id} (${s.template}, remotion): ${res.stderr.slice(-300) || "no output clip"}`);
-      if (!ok) onScene(i, "failed", "remotion render failed");
-    }
   }
+
+  // HyperFrames scenes (HTML + GSAP), rendered one at a time.
+  const hfStart = Date.now();
+  for (let i = 0; i < total; i++) {
+    const s = scenes[i];
+    if (engineOf(s.template) !== "hyperframes") continue;
+    onScene(i, "rendering");
+    const clipPath = path.join(clipsDir, `${s.id}_${s.template}_h264.mp4`);
+    const r = await renderHfScene({ scene: s, storyboard, options, brand, jobDir, clipPath, isFirst: i === 0, index: i, total, log });
+    results[i] = { ...r, engine: "hyperframes" };
+    if (!r.ok) errors.push(`${s.id} (${s.template}, hyperframes): ${r.error}`);
+    onScene(i, r.ok ? "done" : "failed", r.error || "");
+  }
+  log(`[timing] hyperframes render: ${((Date.now() - hfStart) / 1000).toFixed(1)}s`);
+  await remotionPromise;
+  log(`[timing] all renders: ${((Date.now() - renderStart) / 1000).toFixed(1)}s`);
 
   if (errors.length) {
     throw new RenderError(errors.join(" | "), { errors, results });
