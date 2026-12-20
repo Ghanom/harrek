@@ -56,6 +56,11 @@ on:
         required: false
         default: "جرّب حرّك دكا"
         type: string
+      storyboardPath:
+        description: "Path to a storyboard JSON file in the repo (optional)"
+        required: false
+        default: ""
+        type: string
       reference:
         description: "Reference description"
         required: false
@@ -66,11 +71,6 @@ on:
         required: false
         default: "[]"
         type: string
-      storyboardPath:
-        description: "Optional repo path to a ready storyboard JSON (skips the brain)"
-        required: false
-        default: ""
-        type: string
       reverse:
         description: "Reverse an uploaded video into a Harrek motion video"
         required: false
@@ -79,7 +79,7 @@ on:
 
 # Serialize renders: one at a time on the small runner.
 concurrency:
-  group: harrek-render-${{ inputs.jobId }}
+  group: harrek-render
   cancel-in-progress: false
 
 permissions:
@@ -156,6 +156,7 @@ jobs:
             "autoEditor": ${{ inputs.autoEditor == 'true' }},
             "cta": ${{ toJSON(inputs.cta) }},
             "reference": ${{ toJSON(inputs.reference) }},
+            "storyboardPath": ${{ toJSON(inputs.storyboardPath) }},
             "attachments": ${{ inputs.attachments }},
             "reverse": ${{ inputs.reverse == 'true' }}
           }
@@ -185,7 +186,6 @@ jobs:
       - name: Run Harrek pipeline
         env:
           REVERSE: ${{ inputs.reverse == 'true' && '1' || '0' }}
-          STORYBOARD_PATH: ${{ inputs.storyboardPath }}
         run: ATTACHMENTS_DIR="work/${{ inputs.jobId }}/attachments" node scripts/run-job.mjs /tmp/job-input.json
 
       - name: Upload job artifacts (debug)
