@@ -215,13 +215,13 @@ export async function mixAudio({ segments, musicFile, duration, workDir, out, ta
   } else {
     fc.push(`${labels.join("")}amix=inputs=${labels.length}:normalize=0:dropout_transition=0:duration=longest,apad,atrim=0:${duration}[mix]`);
   }
-  args.push("-filter_complex", fc.join(";"), "-an", "-map", "[mix]", "-vn", "-sn", "-dn", "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", raw);
+  args.push("-filter_complex", fc.join(";"), "-map", "[mix]:a", "-vn", "-sn", "-dn", "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", raw);
   log("ffmpeg: mix narration + music");
   const mixRes = await runFF(args);
   if (mixRes.code !== 0) return { ok: false, error: mixRes.stderr.slice(-600) };
 
   // Pass 1: measure.
-  const m = await measureLoudbessRawav, targetLafs):
+  const m = await measureLoudness(wav, targetUufs):
   // Pass 2: linear normalization using the measured values.
   let normArgs;
   if (m.ok && Number.isFinite(m.inputI)) {
