@@ -1,162 +1,135 @@
-// Deterministic fallback storyboard built from the CLIENT BRIEF.
-// Used when OpenRouter is unavailable or its answer fails validation, so the studio keeps working
-// and the video still talks about the client's subject (never about the studio itself).
+// Mock brain: a deterministic demo storyboard for «حرّك» so the full studio works without an API key.
+// Tone: white Algerian Darja in the hook/result scenes, simplified MSA in explainer scenes.
+// Also implements deterministic revision used by the self-check loop.
 import { normalizeStoryboard, repairStoryboard, validateStoryboard, narrationLimit } from "./schema.mjs";
 
-const STOP_WORDS = new Set([
-  "ريل", "فيديو", "فيديوهات", "ثانية", "ثواني", "عمودي", "أفقي", "مربع", "إعلان",
-  "موشن", "جرافيك", "جرافيكس", "احترافي", "احترافية", "أسلوب", "بأسلوب", "مدة",
-  "عنوان", "عربي", "كبير", "ثم", "مع", "في", "على", "من", "إلى", "و", "أو",
-  "هذا", "هذه", "الذي", "التي", "خلفية", "لمسة", "لمسات", "نهاية", "الخاتمة", "خاتمة"
-]);
-
-function words(text) {
-  return String(text || "")
-    .replace(/[\r\n]+/g, " ")
-    .replace(/[«»"'“”()\[\]{}]/g, " ")
-    .split(/[\s،,.;:!؟?]+/)
-    .map((w) => w.trim())
-    .filter(Boolean);
-}
-
-function topics(brief) {
-  return words(brief).filter((w) => w.length > 2 && !STOP_WORDS.has(w));
-}
-
-function clip(text, max) {
-  const t = String(text || "").replace(/\s+/g, " ").trim();
-  if (t.length <= max) return t;
-  const cut = t.slice(0, max);
-  const sp = cut.lastIndexOf(" ");
-  return (sp > max * 0.5 ? cut.slice(0, sp) : cut).replace(/[\s،,.;:\-]+$/, "");
-}
-
-function plan(options) {
-  const brief = String(options.brief || "").trim();
-  const keys = topics(brief);
-  const subject = clip(keys.slice(0, 3).join(" "), 26) || "فكرتك";
-  const line = clip(brief, 44) || subject;
-
-  const hook = {
+const LIBRARY = {
+  hook_cube: {
     role: "hook",
     template: "hook_cube",
-    badge: "جديد",
-    headline: subject,
-    subtext: "شوف الفكرة تتحرك في ثوانٍ.",
-    narration: `${subject}. شوف الفكرة تتحرك في ثواني.`,
-    motion: "مكعب ثلاثي الأبعاد يدور ثم يصعد العنوان مع توهج دافي.",
+    badge: "استوديو حرّك",
+    headline: "واش راك تستنى باش تطلق فيديو؟",
+    subtext: "حرّك يحوّل الفكرة لموشن غرافيك بالكود.",
+    narration: "واش راك تستنى باش تطلق فيديو بروفيسيونال؟",
+    motion: "مكعب ثلاثي الأبعاد يدور في وسط الشاشة، ثم يصعد العنوان مع توهج الألوان.",
     transition: { type: "fade", duration: 0.45 },
-    weight: 4.5
-  };
-  const problem = {
-    role: "statement",
+    weight: 4.5,
+  },
+  kinetic_problem: {
+    role: "problem",
     template: "kinetic_text",
-    badge: "الفكرة",
-    headline: `*${clip(subject, 18)}* في حركة`,
-    subtext: line,
-    narration: line,
-    motion: "كلمات العنوان تظهر واحدة واحدة من اليمين لليسار مع إبراز الكلمة الملوّنة.",
+    badge: "المشكلة",
+    headline: "المونتاج الطويل *قتل* الأفكار تاعك",
+    subtext: "ساعات في القص والتوقيت، والنتيجة ماشي ديما في المستوى.",
+    narration: "ساعات كاملة في القص و التوقيت، و النتيجة ماشي ديما مليحة.",
+    motion: "كلمات العنوان تتقافز واحدة واحدة من اليمين لليسار مع إبراز كلمة ملوّنة.",
     transition: { type: "slide", duration: 0.45 },
-    weight: 5
-  };
-  const features = {
+    weight: 5,
+  },
+  cards_features: {
     role: "feature",
     template: "cards_3d",
     badge: "المزايا",
-    headline: subject,
-    subtext: "أربع نقاط تلخّص الفكرة.",
-    items: ["جودة عالية", "ألوان متناسقة", "حركة سلسة", "رسالة واضحة"],
-    narration: "جودة عالية، ألوان متناسقة، حركة سلسة، ورسالة واضحة.",
+    headline: "علاش حرّك؟",
+    subtext: "أربع أسباب تخليك تنسى المونتاج.",
+    items: [
+      "وصف واحد إلى Storyboard",
+      "رندر HTML + React",
+      "صوت عربي وسابتايتل محروق",
+      "فحص ذاتي قبل التسليم",
+    ],
+    narration: "اكتب واش حاب، و حرّك يخطّط، يرندر، و يزيد الصوت و السابتايتل.",
     motion: "كاروسيل كروت ثلاثي الأبعاد يدور ببطء وكل كارت يبرز عند مروره.",
     transition: { type: "zoom", duration: 0.45 },
-    weight: 5.5
-  };
-  const steps = {
+    weight: 5.5,
+  },
+  grid_steps: {
     role: "feature",
     template: "feature_grid",
-    badge: "كيفاش",
-    headline: "أربع خطوات واضحة",
-    subtext: "من الفكرة حتى الفيديو الجاهز.",
-    items: ["تحديد الفكرة", "ترتيب الرسالة", "حركة وصوت", "لمسة أخيرة"],
-    narration: "من الفكرة، لترتيب الرسالة، للحركة والصوت، ولمسة أخيرة.",
-    motion: "شبكة 2×2 من الكروت تظهر تباعاً مع أرقام ملوّنة.",
+    badge: "كيفاش يخدم",
+    headline: "كيفاش يخدم؟",
+    subtext: "أربع خطوات من الفكرة حتى الـ MP4.",
+    items: ["الوصف إلى Storyboard", "توليد المشاهد بالكود", "رندر ودمج ومزج الصوت", "فحص وتصحيح تلقائي"],
+    narration: "من الوصف للرندر للمونتاج، و آخر خطوة فحص ذاتي يصلّح الأخطاء.",
+    motion: "شبكة 2×2 من الكروت تظهر تباعاً بحركة spring مع أرقام ملوّنة.",
     transition: { type: "wipe", duration: 0.45 },
-    weight: 5.5
-  };
-  const stat = {
+    weight: 5.5,
+  },
+  stat_speed: {
     role: "proof",
     template: "stat_counter",
-    badge: "النتيجة",
-    headline: "رسالة تصل بسرعة",
-    subtext: "أرقام واضحة وحركة تخلي الفكرة تثبت.",
-    number: 3,
+    badge: "السرعة",
+    headline: "أسرع من المونتاج التقليدي",
+    subtext: "من الفكرة الأولى إلى الريل الجاهز للنشر.",
+    number: 10,
     prefix: "",
     suffix: "x",
-    narration: "ثلاث مرات أسرع للوصول للجمهور.",
-    motion: "رقم كبير يتصاعد داخل حلقة متوهجة.",
+    narration: "عشرة أضعاف أسرع من المونتاج التقليدي، بلا برامج مونتاج.",
+    motion: "رقم كبير يتصاعد من الصفر إلى 10x داخل حلقة متوهجة تدور حوله.",
     transition: { type: "slide", duration: 0.45 },
-    weight: 4.5
-  };
-  const quote = {
+    weight: 4.5,
+  },
+  quote_result: {
     role: "result",
     template: "quote_card",
-    badge: "الخلاصة",
-    headline: clip(brief, 36) || subject,
-    subtext: "",
-    narration: "",
+    badge: "النتيجة",
+    headline: "ريل عمودي جاهز للنشر",
+    subtext: "1080×1920 · 30fps · صوت عربي · سابتايتل محروق",
+    narration: "و في الأخير، ريل عمودي جاهز للنشر، بجودة احترافية.",
     motion: "كارت زجاجي بحدّ متدرّج يظهر مع اقتباس كبير وخط متحرك تحته.",
     transition: { type: "fade", duration: 0.45 },
-    weight: 4.5
-  };
-  const statement = {
+    weight: 4.5,
+  },
+  kinetic_language: {
     role: "statement",
     template: "kinetic_text",
-    badge: "لمسة",
-    headline: `*${clip(subject, 16)}* بأسلوب واضح`,
-    subtext: "لغة بسيطة قريبة من جمهورك.",
-    narration: "لغة بسيطة قريبة من جمهورك.",
-    motion: "كلمات العنوان تتبدّل بإيقاع سريع مع خط متحرك.",
+    badge: "اللغة",
+    headline: "دارجة بيضاء… و*فصحى* مبسطة",
+    subtext: "هوك ونتيجة قريبين من جمهورك، وشرح واضح للجميع.",
+    narration: "دارجة بيضاء في الهوك و النتيجة، و فصحى مبسطة في الشرح.",
+    motion: "كلمات العنوان تتبدّل بإيقاع سريع مع خط متحرك يمرّ تحت الكلمة المميزة.",
     transition: { type: "zoom", duration: 0.45 },
-    weight: 5
-  };
-  const cta = {
+    weight: 5,
+  },
+  cta_final: {
     role: "cta",
     template: "result_cta",
     badge: "ابدأ الآن",
-    headline: clip(subject, 24) + "… جاهز",
-    subtext: "كل شيء واضح من أول نظرة.",
-    narration: "الفكرة واضحة من أول نظرة.",
-    motion: "مكعب العلامة يدور فوق العنوان ثم يظهر زر CTA نابض.",
+    headline: "الفكرة تاعك… تولي فيديو.",
+    subtext: "اكتب الوصف، وخلّي الباقي على حرّك.",
+    narration: "الفكرة تاعك تولي فيديو. جرّب حرّك دكا و ابدأ مجاناً.",
+    motion: "مكعب العلامة يدور فوق العنوان، ثم يظهر زر CTA نابض مع معرّف @harrek.motion.",
     transition: { type: "fade", duration: 0.45 },
-    weight: 5
-  };
+    weight: 5,
+  },
+};
 
-  const PLANS = {
-    15: [hook, problem, features, cta],
-    30: [hook, problem, features, steps, quote, cta],
-    45: [hook, problem, features, steps, stat, quote, statement, cta]
-  };
-  return PLANS[options.duration] || PLANS[30];
-}
+const PLANS = {
+  15: ["hook_cube", "kinetic_problem", "cards_features", "cta_final"],
+  30: ["hook_cube", "kinetic_problem", "cards_features", "grid_steps", "quote_result", "cta_final"],
+  45: ["hook_cube", "kinetic_problem", "cards_features", "grid_steps", "stat_speed", "quote_result", "kinetic_language", "cta_final"],
+};
 
 export function mockPlan(options) {
-  const items = plan(options).map((s) => ({ ...s, items: s.items ? [...s.items] : undefined }));
+  const keys = PLANS[options.duration] || PLANS[30];
+  const items = keys.map((k) => ({ ...LIBRARY[k] }));
   const weightSum = items.reduce((a, s) => a + s.weight, 0);
   const raw = {
-    title: clip(options.brief, 70) || "فيديو جديد",
+    title: `حرّك — ${options.cta}`,
     music: { enabled: options.music, mood: "energetic", bpm: 104 },
     scenes: items.map((s) => ({
       ...s,
       duration: Number(((s.weight / weightSum) * options.duration).toFixed(2)),
-      cta: s.template === "result_cta" ? options.cta : undefined
-    }))
+      cta: s.template === "result_cta" ? options.cta : undefined,
+    })),
   };
   const sb = normalizeStoryboard(raw, options);
+  // Short durations (15s) shrink scenes, so trim narrations to the speech budget of each scene.
   const trim = (text, max) => {
-    if (!text || text.length <= max) return text;
-    const parts = text.split(" ");
+    if (text.length <= max) return text;
+    const words = text.split(" ");
     let out = "";
-    for (const w of parts) {
+    for (const w of words) {
       const next = out ? `${out} ${w}` : w;
       if (next.length > max) break;
       out = next;
