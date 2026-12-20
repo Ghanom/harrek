@@ -6,6 +6,7 @@ import sharp from "sharp";
 import { probe, measureLoudness, blackDetect, sampleFrames } from "./ffmpeg.mjs";
 import { parseSrt } from "./srt.mjs";
 import { validateStoryboard } from "../brain/schema.mjs";
+import { AI_TEMPLATE } from "./templates.mjs";
 
 export async function runChecks({ jobDir, video, srtPath, storyboard, options, tts, enginesUsed, targetLufs = -15 }) {
   const checks = [];
@@ -85,9 +86,15 @@ export async function runChecks({ jobDir, video, srtPath, storyboard, options, t
   const sbErrors = validateStoryboard(storyboard, options);
   add("text_limits", "حدود النص (منع الخروج)", sbErrors.length === 0, sbErrors.length ? sbErrors.slice(0, 3).join(" | ") : "كل النصوص داخل الحدود، والخطوط تتصغّر تلقائياً داخل منطقة الأمان");
 
-  // 6. Both engines contributed.
+  // 6. Engines contributed: AI storyboards are HyperFrames-only; legacy storyboards use both engines.
   const engines = enginesUsed || [];
-  add("engines", "استخدام المحرّكين", engines.includes("hyperframes") && engines.includes("remotion"), `المحركات المستعملة: ${engines.length ? "محرّك الرندر + وكلاء الإخراج" : "—"}`);
+  const hasAi = (storyboard.scenes || []).some((s) => s.template === AI_TEMPLATE);
+  add(
+    "engines",
+    hasAi ? "رندر المشاهد المولّدة" : "استخدام المحرّكين",
+    hasAi ? engines.includes("hyperframes") : engines.includes("hyperframes") && engines.includes("remotion"),
+    hasAi ? `المشاهد المولّدة بالذكاء الاصطناعي مرندرة (${engines.join(", ") || "—"})` : `المحركات المستعملة: ${engines.length ? "محرّك الرندر + وكلاء الإخراج" : "—"}`
+  );
 
   // 7. Scene clips rendered.
   const clipOk = (storyboard.scenes || []).every((s) => s.clipOk);

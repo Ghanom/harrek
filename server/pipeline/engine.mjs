@@ -99,6 +99,7 @@ export async function renderScenes({ storyboard, options, brand, jobDir, log = (
   const total = scenes.length;
   const results = new Array(total).fill(null);
   const errors = [];
+  let aiFailure = false;
 
   const renderStart = Date.now();
 
@@ -175,6 +176,7 @@ export async function renderScenes({ storyboard, options, brand, jobDir, log = (
       const clipPath = path.join(clipsDir, `${s.id}_${s.template}_h264.mp4`);
       const r = await renderHfScene({ scene: s, storyboard, options: renderOptions, brand, jobDir, clipPath, isFirst: i === 0, index: i, total, log });
       results[i] = { ...r, engine: "hyperframes" };
+      if (!r.ok && r.aiFailure) aiFailure = true;
       if (!r.ok) errors.push(`${s.id} (${s.template}, hyperframes): ${r.error}`);
       onScene(i, r.ok ? "done" : "failed", r.error || "");
     }
@@ -186,7 +188,7 @@ export async function renderScenes({ storyboard, options, brand, jobDir, log = (
   log(`[timing] all renders: ${((Date.now() - renderStart) / 1000).toFixed(1)}s`);
 
   if (errors.length) {
-    throw new RenderError(errors.join(" | "), { errors, results });
+    throw new RenderError(errors.join(" | "), { errors, results, aiFailure });
   }
 
   // Verify every clip and keep the storyboard order.
