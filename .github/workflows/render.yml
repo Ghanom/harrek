@@ -79,7 +79,7 @@ on:
 
 # Serialize renders: one at a time on the small runner.
 concurrency:
-  group: harrek-render
+  group: harrek-render-${{ inputs.jobId }}
   cancel-in-progress: false
 
 permissions:
