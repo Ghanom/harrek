@@ -154,18 +154,26 @@ export async function renderScenes({ storyboard, options, brand, jobDir, log = (
     });
   }
 
-  // HyperFrames scenes (HTML + GSAP), rendered one at a time.
+  // HyperFrames scenes (HTML + GSAP), a few at a time so browser startup overlaps.
   const hfStart = Date.now();
-  for (let i = 0; i < total; i++) {
-    const s = scenes[i];
-    if (engineOf(s.template) !== "hyperframes") continue;
-    onScene(i, "rendering");
-    const clipPath = path.join(clipsDir, `${s.id}_${s.template}_h264.mp4`);
-    const r = await renderHfScene({ scene: s, storyboard, options, brand, jobDir, clipPath, isFirst: i === 0, index: i, total, log });
-    results[i] = { ...r, engine: "hyperframes" };
-    if (!r.ok) errors.push(`${s.id} (${s.template}, hyperframes): ${r.error}`);
-    onScene(i, r.ok ? "done" : "failed", r.error || "");
-  }
+  const hfJobs = scenes.map((s, i) => ({ s, i })).filter(({ s }) => engineOf(s.template) === "hyperframes");
+  const hfParallel = Math.max(1, Math.min(hfJobs.length, Number(process.env.HARREK_HF_PARALLEL) || 3));
+  let hfCursor = 0;
+  const runHfWorker = async () => {
+    while (true) {
+      const slot = hfCursor++;
+      if (slot >= hfJobs.length) return;
+      const { s, i } = hfJobs[slot];
+      onScene(i, "rendering");
+      const clipPath = path.join(clipsDir, `${s.id}_${s.template}_h264.mp4`);
+      const r = await renderHfScene({ scene: s, storyboard, options, brand, jobDir, clipPath, isFirst: i === 0, index: i, total, log });
+      results[i] = { ...r, engine: "hyperframes" };
+      if (!r.ok) errors.push(`${s.id} (${s.template}, hyperframes): ${r.error}`);
+      onScene(i, r.ok ? "done" : "failed", r.error || "");
+    }
+  };
+  log(`hyperframes: ${hfJobs.length} scenes, ${hfParallel} in parallel`);
+  await Promise.all(Array.from({ length: hfParallel }, runHfWorker));
   log(`[timing] hyperframes render: ${((Date.now() - hfStart) / 1000).toFixed(1)}s`);
   await remotionPromise;
   log(`[timing] all renders: ${((Date.now() - renderStart) / 1000).toFixed(1)}s`);
