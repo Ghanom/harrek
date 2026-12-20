@@ -30,7 +30,7 @@ let result = null;
 try {
   result = await processJob(job.id, null);
 } catch (err) {
-  console.error(res ? res.error : err);
+  console.error(err);
   process.exit(1);
 }
 
