@@ -66,6 +66,11 @@ on:
         required: false
         default: "[]"
         type: string
+      storyboardPath:
+        description: "Optional repo path to a ready storyboard JSON (skips the brain)"
+        required: false
+        default: ""
+        type: string
       reverse:
         description: "Reverse an uploaded video into a Harrek motion video"
         required: false
@@ -180,6 +185,8 @@ jobs:
       - name: Run Harrek pipeline
         env:
           REVERSE: ${{ inputs.reverse == 'true' && '1' || '0' }}
+        env:
+          STORYBOARD_PATH: ${{ inputs.storyboardPath }}
         run: ATTACHMENTS_DIR="work/${{ inputs.jobId }}/attachments" node scripts/run-job.mjs /tmp/job-input.json
 
       - name: Upload job artifacts (debug)

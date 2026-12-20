@@ -1,0 +1,90 @@
+{
+  "title": "مقهى موكا — كاس يبدّل الصباح",
+  "duration": 15,
+  "music": {
+    "mood": "warm",
+    "bpm": 96
+  },
+  "scenes": [
+    {
+      "role": "hook",
+      "template": "hook_cube",
+      "headline": "الصباح يبدا بكاس *موكا*",
+      "subtext": "قهوة مختصة محمّصة عندنا كل أسبوع.",
+      "badge": "مقهى موكا",
+      "items": [],
+      "narration": "الصباح يبدا بكاس موكا",
+      "motion": "mokb wood cube rotates then headline rises",
+      "number": null,
+      "cta": "",
+      "prefix": "",
+      "suffix": "",
+      "duration": 3.6,
+      "transition": {
+        "type": "fade",
+        "duration": 0.45
+      },
+      "colors": {}
+    },
+    {
+      "role": "problem",
+      "template": "kinetic_text",
+      "headline": "نص الصباح *ماشي* كيفكيف",
+      "subtext": "حبات محروقة تفسد المذاق كامل.",
+      "badge": "السرّ",
+      "items": [],
+      "narration": "نص الصباح ماشي كيفكيف",
+      "motion": "words hop with one accent word",
+      "number": null,
+      "cta": "",
+      "prefix": "",
+      "suffix": "",
+      "duration": 3.6,
+      "transition": {
+        "type": "slide",
+        "duration": 0.45
+      },
+      "colors": {}
+    },
+    {
+      "role": "proof",
+      "template": "quote_card",
+      "headline": "تحميص خفيف، طعم *يبقى*",
+      "subtext": "من الحبة للكاس في 48 ساعة.",
+      "badge": "وعدنا",
+      "items": [],
+      "narration": "تحميص خفيف و طعم يبقى",
+      "motion": "quote card fades up",
+      "number": null,
+      "cta": "",
+      "prefix": "",
+      "suffix": "",
+      "duration": 3.8,
+      "transition": {
+        "type": "zoom",
+        "duration": 0.45
+      },
+      "colors": {}
+    },
+    {
+      "role": "cta",
+      "template": "result_cta",
+      "headline": "كاسك يجيك *دافي*",
+      "subtext": "مرّ على موكا، ولا اطلب للتوصيل.",
+      "badge": "اطلب الآن",
+      "items": [],
+      "narration": "كاسك يجيك دافي",
+      "motion": "pulsing CTA button",
+      "number": null,
+      "cta": "اطلب كاسك",
+      "prefix": "",
+      "suffix": "",
+      "duration": 4.0,
+      "transition": {
+        "type": "fade",
+        "duration": 0.45
+      },
+      "colors": {}
+    }
+  ]
+}

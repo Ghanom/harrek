@@ -1,0 +1,95 @@
+{
+  "title": "سريع — توصيل أكل في 20 دقيقة",
+  "duration": 15,
+  "music": {
+    "mood": "punchy",
+    "bpm": 112
+  },
+  "scenes": [
+    {
+      "role": "hook",
+      "template": "kinetic_text",
+      "headline": "جوعان؟ *20* دقيقة وبرك",
+      "subtext": "توصيل ساخن من مطاعم حومتك.",
+      "badge": "سريع",
+      "items": [],
+      "narration": "جوعان؟ عشرين دقيقة و برك",
+      "motion": "big number slides in",
+      "number": null,
+      "cta": "",
+      "prefix": "",
+      "suffix": "",
+      "duration": 3.6,
+      "transition": {
+        "type": "slide",
+        "duration": 0.45
+      },
+      "colors": {}
+    },
+    {
+      "role": "feature",
+      "template": "feature_grid",
+      "headline": "علاش *سريع*؟",
+      "subtext": "أربع أسباب تخليك تطلب بلا ما تفكر.",
+      "badge": "المزايا",
+      "items": [
+        "تتبع مباشر للسائق",
+        "دفع عند الباب",
+        "مطاعم قريبة برك",
+        "دعم بالدارجة"
+      ],
+      "narration": "تتبع مباشر و دفع عند الباب",
+      "motion": "grid items enter one by one",
+      "number": null,
+      "cta": "",
+      "prefix": "",
+      "suffix": "",
+      "duration": 4.0,
+      "transition": {
+        "type": "fade",
+        "duration": 0.45
+      },
+      "colors": {}
+    },
+    {
+      "role": "proof",
+      "template": "stat_counter",
+      "headline": "توصيل في *18* دقيقة",
+      "subtext": "متوسط الوقت هذا الشهر.",
+      "badge": "بالأرقام",
+      "items": [],
+      "narration": "توصيل في ثمانية عشر دقيقة",
+      "motion": "counter counts up",
+      "number": 18,
+      "cta": "",
+      "prefix": "",
+      "suffix": " د",
+      "duration": 4.0,
+      "transition": {
+        "type": "zoom",
+        "duration": 0.45
+      },
+      "colors": {}
+    },
+    {
+      "role": "cta",
+      "template": "result_cta",
+      "headline": "طلبك يوصلك *سخون*",
+      "subtext": "حمّل التطبيق واطلب دكا.",
+      "badge": "جرّب سريع",
+      "items": [],
+      "narration": "طلبك يوصلك سخون",
+      "motion": "pulsing CTA button",
+      "number": null,
+      "cta": "حمّل التطبيق",
+      "prefix": "",
+      "suffix": "",
+      "duration": 3.4,
+      "transition": {
+        "type": "fade",
+        "duration": 0.45
+      },
+      "colors": {}
+    }
+  ]
+}

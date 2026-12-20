@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { getConfig, ROOT } from "../env.mjs";
-import { normalizeOptions } from "../brain/schema.mjs";
+import { normalizeOptions, normalizeStoryboard } from "../brain/schema.mjs";
 import { createPlan, revisePlan } from "../brain/index.mjs";
 import { buildReversePlan } from "./reverse.mjs";
 import { loadBrand, buildMotionMd } from "./brandkit.mjs";
@@ -176,7 +176,17 @@ export async function processJob(job) {
     const reverseMode = Boolean(options.reverse) || process.env.REVERSE === "1";
     setStep(job, jd, "plan", "active", reverseMode ? "تحليل الفيديو الأصلي وبناء Storyboard…" : "استدعاء العقل وتحويل الوصف إلى Storyboard…");
     let plan0;
-    if (reverseMode) {
+    const fixedStoryboard = process.env.STORYBOARD_PATH || "";
+    if (fixedStoryboard && fs.existsSync(fixedStoryboard)) {
+      setStep(job, jd, "plan", "active", "تحميل Storyboard جاهز…");
+      const raw = JSON.parse(fs.readFileSync(fixedStoryboard, "utf8"));
+      plan0 = {
+        storyboard: normalizeStoryboard(raw, options),
+        provider: "local",
+        model: "storyboard-file",
+        notes: [],
+      };
+    } else if (reverseMode) {
       const firstVideo = (options.attachments || []).find((a) => {
         const name = String(a?.fileName || a?.name || "");
         const type = String(a?.type || "");

@@ -1,0 +1,115 @@
+{
+  "title": "معرض الوادي — سيارات مضمونة",
+  "duration": 30,
+  "music": {
+    "mood": "steady",
+    "bpm": 92
+  },
+  "scenes": [
+    {
+      "role": "hook",
+      "template": "kinetic_text",
+      "headline": "سيارة *مضمونة* ولا وجع راس",
+      "subtext": "فحص 120 نقطة قبل البيع.",
+      "badge": "معرض الوادي",
+      "items": [],
+      "narration": "سيارة مضمونة ولا وجع راس",
+      "motion": "type enters with a light bar",
+      "number": null,
+      "cta": "",
+      "prefix": "",
+      "suffix": "",
+      "duration": 5.0,
+      "transition": {
+        "type": "slide",
+        "duration": 0.45
+      },
+      "colors": {}
+    },
+    {
+      "role": "feature",
+      "template": "feature_grid",
+      "headline": "واش نضمن؟",
+      "subtext": "أربع ضمانات مكتوبة.",
+      "badge": "الضمانات",
+      "items": [
+        "فحص ميكانيك",
+        "تاريخ السيارة",
+        "ضمان 6 أشهر",
+        "تمويل بلا تعقيد"
+      ],
+      "narration": "فحص ميكانيك و ضمان ستة أشهر",
+      "motion": "grid enters in order",
+      "number": null,
+      "cta": "",
+      "prefix": "",
+      "suffix": "",
+      "duration": 5.0,
+      "transition": {
+        "type": "fade",
+        "duration": 0.45
+      },
+      "colors": {}
+    },
+    {
+      "role": "proof",
+      "template": "stat_counter",
+      "headline": "*120* نقطة فحص",
+      "subtext": "قبل ما تدخل السيارة للمعرض.",
+      "badge": "الفحص",
+      "items": [],
+      "narration": "مية و عشرين نقطة فحص",
+      "motion": "counter counts up",
+      "number": 120,
+      "cta": "",
+      "prefix": "",
+      "suffix": " نقطة",
+      "duration": 5.0,
+      "transition": {
+        "type": "zoom",
+        "duration": 0.45
+      },
+      "colors": {}
+    },
+    {
+      "role": "result",
+      "template": "quote_card",
+      "headline": "الورق *جاهز* في نفس اليوم",
+      "subtext": "بلا دوران وبلا مفاجآت.",
+      "badge": "الخدمة",
+      "items": [],
+      "narration": "الورق جاهز في نفس اليوم",
+      "motion": "quote card rises",
+      "number": null,
+      "cta": "",
+      "prefix": "",
+      "suffix": "",
+      "duration": 5.0,
+      "transition": {
+        "type": "fade",
+        "duration": 0.45
+      },
+      "colors": {}
+    },
+    {
+      "role": "cta",
+      "template": "result_cta",
+      "headline": "شوف السيارات *اليوم*",
+      "subtext": "زيارة بلا موعد.",
+      "badge": "معرض الوادي",
+      "items": [],
+      "narration": "شوف السيارات اليوم",
+      "motion": "pulsing CTA button",
+      "number": null,
+      "cta": "زور المعرض",
+      "prefix": "",
+      "suffix": "",
+      "duration": 5.0,
+      "transition": {
+        "type": "fade",
+        "duration": 0.45
+      },
+      "colors": {}
+    }
+  ]
+}
