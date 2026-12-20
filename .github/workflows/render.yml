@@ -66,6 +66,11 @@ on:
         required: false
         default: "[]"
         type: string
+      reverse:
+        description: "Reverse an uploaded video into a Harrek motion video"
+        required: false
+        default: "false"
+        type: string
 
 # Serialize renders: one at a time on the small runner.
 concurrency:
@@ -79,7 +84,7 @@ jobs:
   render:
     name: Render Harrek video
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL || 'meta/muse-ember-1.1:free' }}
@@ -117,17 +122,15 @@ jobs:
 
       - name: Install system deps (ffmpeg, chromium)
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends ffmpeg chromium python3-venv > /dev/null
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg chromium python3-venv tesseract-ocr tesseract-ocr-ara
 
-      - name: Install Python packages (edge-tts)
+      - name: Install Python packages (edge-tts, auto-editor best-effort)
         run: |
-          python -m pip install -q --no-cache-dir edge-tts
+          python -m pip install --upgrade pip
+          pip install edge-tts
+          (pip install auto-editor 2>&1 | tail -5) || echo "WARN: auto-editor install failed (optional)"
           python -c "import edge_tts; print('edge-tts OK')"
-
-      - name: Install auto-editor (optional)
-        if: ${{ inputs.autoEditor == 'true' }}
-        run: python -m pip install -q --no-cache-dir auto-editor
 
       - name: Install Node deps
         run: npm ci --omit=dev --no-audit --no-fund --ignore-scripts
@@ -148,7 +151,8 @@ jobs:
             "autoEditor": ${{ inputs.autoEditor == 'true' }},
             "cta": ${{ toJSON(inputs.cta) }},
             "reference": ${{ toJSON(inputs.reference) }},
-            "attachments": ${{ inputs.attachments }}
+            "attachments": ${{ inputs.attachments }},
+            "reverse": ${{ inputs.reverse == 'true' }}
           }
           EOF
           echo "Job input:"; cat /tmp/job-input.json
@@ -174,6 +178,8 @@ jobs:
           ' "work/${{ inputs.jobId }}/attachments"
 
       - name: Run Harrek pipeline
+        env:
+          REVERSE: ${{ inputs.reverse == 'true' && '1' || '0' }}
         run: ATTACHMENTS_DIR="work/${{ inputs.jobId }}/attachments" node scripts/run-job.mjs /tmp/job-input.json
 
       - name: Upload job artifacts (debug)
