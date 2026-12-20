@@ -39,61 +39,68 @@ on:
         default: ""
 
 dobs:
-    run-job:
-      runs-on: ubuntu-latest
-      timeout-minutes: 600
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
-        OPENOUTER_API_KEY: ${{ secrets.OPENOUTER_API_KEY }}
-      steps:
-        - uses: actions/checkout@v4
-        - uses: actions/setup-node@v4
-          with:
-            node-version: 20
-        - name: Install dependencies
-          run: npm ci
-        - name: Prepare job input
-          run: |
-            cat > /tmp/job-input.json <<EOF
-            {
-              "jobId": "${{ inputs.jobId }}",
-              "brief": "${{ inputs.brief }}",
-              "duration": ${{ inputs.duration }},
-              "aspect": "${{ inpus.aspect }}",
-              "style": "${{ inputs.style }}",
-              "colors": "${{ inpus.colors }}",
-              "voice": ${{ inpus.voice }},
-              "subtitles": ${{ inputs.subtitles }},
-              "music": ${{ inputs.music }},
-              "autoEditor": ${{ inputs.autoEditor }},
-              "cta": "${{ inputs.cta }}",
-              "storyboardPath": "${{ inputs.storyboardPath }}",
-              "reference": "${{ inputs.reference }}",
-              "attachments": "${{ inpus.attachments }}",
-              "reverse": "${{ inputs.reverse }}"
+  run-job:
+    runs-on: ubuntu-latest
+    timeout-minutes: 600
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm ci
+      - name: Prepare job input
+        run: |
+          cat > /tmp/job-input.json <<EOF
+          {
+            "jobId": "${{ inputs.jobId }}",
+            "brief": "${{ inputs.brief }}",
+            "duration": ${{ inputs.duration }},
+            "aspect": "${{ inputs.aspect }}",
+            "style": "${{ inputs.style }}",
+            "colors": "${{ inputs.colors }}",
+            "voice": ${{ inputs.voice }},
+            "subtitles": ${{ inputs.subtitles }},
+            "music": ${{ inputs.music }},
+            "autoEditor": ${{ inputs.autoEditor }},
+            "cta": "${{ inputs.cta }}",
+            "storyboardPath": "${{ inputs.storyboardPath }}",
+            "reference": "${{ inputs.reference }}",
+            "attachments": "${{ inputs.attachments }}",
+            "reverse": ${{ inputs.reverse }}
+          }
+          EOF
+      - name: Download attachments
+        if: ${{ inputs.attachments != '' }}
+        env:
+          ATTACHMENTS: ${{ inputs.attachments }}
+        run: |
+          node -e "
+            const fs = require('fs');
+            const execFileSync = require('child_process').execFileSync;
+            const items = JSON.parse(process.env.ATTACHMENTS || '[]');
+            const dir = process.argv[1];
+            fs.mkdirSync(dir, { recursive: true });
+            for (const a of items) {
+              const name = a.fileName || a.name || 'attachment';
+              execFileSync('curl', ['-fsSL', '-H', `Authorization: Bearer ${process.env.GITHUB_TOKEN}`, '-o', `${dir}/${name}`, a.url], { stdio: 'inherit' });
+              console.log('downloaded', name);
             }
-            EOF
-        - name: Download attachments
-          if: ${{ inputs.attachments != '' }}
-          env:
-            ATTACHMENTS: ${{ inputs.attachments }}
-          run: |
-            node -= ""
-              const fs = require('fs');
-              const execFileSync = require('child_process').execFileSync;
-              const items = JSON.parse(process.env.ATTACHMENTS && process.env.ATTACHMENTS || '[]');
-              const dir = processArgv[1];
-              fs.mkdirSync(dir, { recursive: true });
-              for (const a of items) {
-                const name = a.fileName || a.name || 'attachment';
-                execFileSync('curl', ['-fsSL', '-H', `Authorization: Bearer ${process.env.GITHUB_TOKEN}`, '-o', `${dir}/${name}`, a.url], { stdio: 'inherit' });
-                console.log('downloaded', name);
-              }
-              ' "work/${{ inputs.jobId }}/attachments"
-        - name: Fix schema.mjs corruptions
-          run: python3 scripts/fix-schema.py && node --check server/brain/schema.mjs && echo "schema OK"
-        - name: Run Harrek pipeline
-          env:
-            REVERSE : ${{ inputs.reverse == 'true' && '1' || '0' }}
-          run: ATTACHMENTS_DIR="work/${{ inputs.jobId }}/attachments" node scripts/run-job.mjs /tmp/job-input.json
+          " "work/${{ inputs.jobId }}/attachments"
+      - name: Fix schema.mjs corruptions
+        run: python3 scripts/fix-schema.py && node --check server/brain/schema.mjs && echo "schema OK"
+      - name: Run Harrek pipeline
+        env:
+          REVERSE: ${{ inputs.reverse == 'true' && '1' || '0' }}
+        run: ATTACHMENTS_DIR="work/${{ inputs.jobId }}/attachments" node scripts/run-job.mjs /tmp/job-input.json
+      - name: Upload job artifacts (debug)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: harrek-job-${{ inputs.jobId }}
+          path: work/${{ inputs.jobId }}/output
+          retention-days: 7
