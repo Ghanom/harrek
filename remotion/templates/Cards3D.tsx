@@ -29,7 +29,7 @@ export const Cards3D: React.FC<TplProps> = ({scene, colors, brand, u, width, hei
         style={
           wide
             ? {position: 'absolute', top: 0, bottom: 0, right: '5%', width: '40%', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', textAlign: 'center', padding: `0 ${30 * u}px`}
-            : {position: 'absolute', top: (tall ? 140 : 165) * u, left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: `0 ${76 * u}px`}
+            : {position: 'absolute', top: (tall ? 100 : 165) * u, left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: `0 ${76 * u}px`}
         }
       >
         <Chip text={scene.badge} colors={colors} u={u} delay={4} />
@@ -56,7 +56,7 @@ export const Cards3D: React.FC<TplProps> = ({scene, colors, brand, u, width, hei
         style={
           wide
             ? {position: 'absolute', top: 0, bottom: 0, left: '2%', width: '52%', perspective: 1800 * u, opacity: intro, transform: `translateY(${(1 - intro) * 120 * u}px)`}
-            : {position: 'absolute', top: (tall ? 600 : (short ? 420 : 560)) * u, left: 0, right: 0, height: (tall ? 800 : 720) * u, perspective: 1800 * u, opacity: intro, transform: `translateY(${(1 - intro) * 120 * u}px)`}
+            : {position: 'absolute', top: (tall ? 400 : (short ? 420 : 560)) * u, left: 0, right: 0, height: (tall ? 1000 : 720) * u, perspective: 1800 * u, opacity: intro, transform: `translateY(${(1 - intro) * 120 * u}px)`}
         }
       >
         <div
@@ -73,8 +73,8 @@ export const Cards3D: React.FC<TplProps> = ({scene, colors, brand, u, width, hei
           {items.map((item, i) => {
             const raw = (((i * spread - rot) % 360) + 540) % 360 - 180; // -180..180
             const front = Math.max(0, Math.cos((raw * Math.PI) / 180));
-            const wCard = (tall ? 720 : 640) * u;
-            const hCard = (tall ? 500 : 440) * u;
+            const wCard = (tall ? 800 : 640) * u;
+            const hCard = (tall ? 560 : 440) * u;
             // Side cards step back into soft ghosts so their text never fights the front card.
             const opacity = 0.10 + 0.90 * Math.pow(front, 1.4);
             const scale = 0.78 + 0.24 * front;
