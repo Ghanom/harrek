@@ -1,6 +1,168 @@
-aW1wb3J0IFJlYWN0IGZyb20gJ3JlYWN0JzsKaW1wb3J0IHtBYnNvbHV0ZUZpbGwsIHNwcmluZywgdXNlQ3VycmVudEZyYW1lLCB1c2VWaWRlb0NvbmZpZ30gZnJvbSAncmVtb3Rpb24nOwppbXBvcnQge0JhY2tkcm9wLCBCcmFuZFJvdywgQ2hpcCwgZml0U2l6ZSwgcmFuZH0gZnJvbSAnLi4vY29tcG9uZW50cyc7CmltcG9ydCB0eXBlIHtUcGxQcm9wc30gZnJvbSAnLi4vdHlwZXMnOwoKLyoqIDNEIGNhcmQgY2Fyb3VzZWw6IGNhcmRzIHNpdCBvbiBhIHJpbmcgYW5kIG9yYml0IHVuZGVyIGEgZml4ZWQgY2FtZXJhLiAqLwpleHBvcnQgY29uc3QgQ2FyZHMzRDogUmVhY3QuRkM8VHBsUHJvcHM+ID0gKHtzY2VuZSwgY29sb3JzLCBicmFuZCwgdSwgd2lkdGgsIGhlaWdodH0pID0+IHsKICBjb25zdCBmcmFtZSA9IHVzZUN1cnJlbnRGcmFtZSgpOwogIGNvbnN0IHtmcHMsIGR1cmF0aW9uSW5GcmFtZXN9ID0gdXNlVmlkZW9Db25maWcoKTsKICBjb25zdCBEID0gTWF0aC5tYXgoMSwgTWF0aC5yb3VuZChzY2VuZS5kdXJhdGlvbiAqIGZwcykpOwogIGNvbnN0IHdpZGUgPSB3aWR0aCA+IGhlaWdodCAqIDEuMjsKICBjb25zdCBzaG9ydCA9ICF3aWRlICYmIGhlaWdodCA8IHdpZHRoICogMS4zOyAvLyBzcXVhcmUKICBjb25zdCB0ID0gTWF0aC5taW4oMSwgZnJhbWUgLyBEKTsKICBjb25zdCBpdGVtcyA9IChzY2VuZS5pdGVtcyAmJiBzY2VuZS5pdGVtcy5sZW5ndGggPj0gMyA/IHNjZW5lLml0ZW1zIDogWyfZiNi12YEg2YjYp9it2K8g2KXZhNmJIFN0b3J5Ym9hcmQnLCAnTW90aW9uIEdyYXBoaWNzINin2K3Yqtix2KfZgdmKJywgJ9i12YjYqiDYudix2KjZiiDZiNiz2KfYqNiq2KfZitiq2YQnXSkuc2xpY2UoMCwgNCk7CiAgY29uc3QgbiA9IGl0ZW1zLmxlbmd0aDsKICBjb25zdCBzcHJlYWQgPSAzNjAgLyBuOwogIGNvbnN0IHJhZGl1cyA9IChuID49IDQgPyAyNjAgOiAyMjApICogdTsKICBjb25zdCByb3QgPSAtc3ByZWFkICogMC40MiArIHQgKiAobiAtIDAuMTYpICogc3ByZWFkOwoKICBjb25zdCBoZWFkU2l6ZSA9IGZpdFNpemUoc2NlbmUuaGVhZGxpbmUsIDEwMCwgNjIsIDIsIDkwMCk7CiAgY29uc3QgaW50cm8gPSBzcHJpbmcoe2ZyYW1lLCBmcHMsIGNvbmZpZzoge2RhbXBpbmc6
-IDE1LCBtYXNzOiAwLjh9fSk7CgogIHJldHVybiAoCiAgICA8QWJzb2x1dGVGaWxsIHN0eWxlPXt7Zm9udEZhbWlseTogJ1RhamF3YWwsIHNhbnMtc2VyaWYnLCBjb2xvcjogJyNmZmYnLCBkaXJlY3Rpb246ICdydGwnfX0+CiAgICAgIDxCYWNrZHJvcCBjb2xvcnM9e2NvbG9yc30gc3R5bGVOYW1lPXtzY2VuZS5zdHlsZX0gdmFyaWFudD0iZ3JpZCIgLz4KCiAgICAgIDxkaXYKICAgICAgICBzdHlsZT17CiAgICAgICAgICB3aWRlCiAgICAgICAgICAgID8ge3Bvc2l0aW9uOiAnYWJzb2x1dGUnLCB0b3A6IDAsIGJvdHRvbTogMCwgcmlnaHQ6ICc1JScsIHdpZHRoOiAnNDAlJywgZGlzcGxheTogJ2ZsZXgnLCBmbGV4RGlyZWN0aW9uOiAnY29sdW1uJywganVzdGlmeUNvbnRlbnQ6ICdjZW50ZXInLCBhbGlnbkl0ZW1zOiAnY2VudGVyJywgdGV4dEFsaWduOiAnY2VudGVyJywgcGFkZGluZzogYDAgJHszMCAqIHV9cHhgfQogICAgICAgICAgICA6IHtwb3NpdGlvbjogJ2Fic29sdXRlJywgdG9wOiAxNjUgKiB1LCBsZWZ0OiAwLCByaWdodDogMCwgZGlzcGxheTogJ2ZsZXgnLCBmbGV4RGlyZWN0aW9uOiAnY29sdW1uJywgYWxpZ25JdGVtczogJ2NlbnRlcicsIHRleHRBbGlnbjogJ2NlbnRlcicsIHBhZGRpbmc6IGAwICR7NzYgKiB1fXB4YH0KICAgICAgICB9CiAgICAgID4KICAgICAgICA8Q2hpcCB0ZXh0PXtzY2VuZS5iYWRnZX0gY29sb3JzPXtjb2xvcnN9IHU9e3V9IGRlbGF5PXs0fSAvPgogICAgICAgIDxoMQogICAgICAgICAgc3R5bGU9e3sKICAgICAgICAgICAgbWFyZ2luOiBgJHsyOCAqIHV9cHggMCAwYCwKICAgICAgICAgICAgZm9udFNpemU6IGhlYWRTaXplICogdSwKICAgICAgICAgICAgZm9udFdlaWdodDogOTAwLAogICAgICAgICAgICBsaW5lSGVpZ2h0OiAxLjE4LAogICAgICAgICAgICB0ZXh0U2hhZG93OiBgMCAkezEwICogdX1weCAkezM2ICogdX1weCByZ2JhKDAsMCwwLC42KWAsCiAgICAgICAgICAgIG9wYWNpdHk6IGludHJvLAogICAgICAgICAgICB0cmFuc2Zvcm06IGB0cmFuc2xhdGVZKCR7KDEgLSBpbnRybykgKiA4MCAqIHV9cHgpYCwKICAgICAgICAgIH19CiAgICAgICAgPgogICAgICAgICAge3NjZW5lLmhlYWRsaW5lfQogICAgICAgIDwvaDE+CiAgICAg
-ICAge3NjZW5lLnN1YnRleHQgPyAoCiAgICAgICAgICA8cCBzdHlsZT17e21hcmdpbjogYCR7MTYgKiB1fXB4IDAgMGAsIG1heFdpZHRoOiA5MjAgKiB1LCBmb250U2l6ZTogNDIgKiB1LCBmb250V2VpZ2h0OiA0MDAsIGNvbG9yOiAnI0NCRDVFMScsIGxpbmVIZWlnaHQ6IDEuNSwgb3BhY2l0eTogTWF0aC5taW4oMSwgTWF0aC5tYXgoMCwgZnJhbWUgLyAxNikpfX0+e3NjZW5lLnN1YnRleHR9PC9wPgogICAgICAgICkgOiBudWxsfQogICAgICA8L2Rpdj4KCiAgICAgIHsvKiBDYXJvdXNlbCBzdGFnZSAqL30KICAgICAgPGRpdgogICAgICAgIHN0eWxlPXsKICAgICAgICAgIHdpZGUKICAgICAgICAgICAgPyB7cG9zaXRpb246ICdhYnNvbHV0ZScsIHRvcDogMCwgYm90dG9tOiAwLCBsZWZ0OiAnMiUnLCB3aWR0aDogJzUyJScsIHBlcnNwZWN0aXZlOiAxODAwICogdSwgb3BhY2l0eTogaW50cm8sIHRyYW5zZm9ybTogYHRyYW5zbGF0ZVkoJHsoMSAtIGludHJvKSAqIDEyMCAqIHV9cHgpYH0KICAgICAgICAgICAgOiB7cG9zaXRpb246ICdhYnNvbHV0ZScsIHRvcDogKHNob3J0ID8gNDIwIDogNTYwKSAqIHUsIGxlZnQ6IDAsIHJpZ2h0OiAwLCBoZWlnaHQ6IDcyMCAqIHUsIHBlcnNwZWN0aXZlOiAxODAwICogdSwgb3BhY2l0eTogaW50cm8sIHRyYW5zZm9ybTogYHRyYW5zbGF0ZVkoJHsoMSAtIGludHJvKSAqIDEyMCAqIHV9cHgpYH0KICAgICAgICB9CiAgICAgID4KICAgICAgICA8ZGl2CiAgICAgICAgICBzdHlsZT17ewogICAgICAgICAgICBwb3NpdGlvbjogJ2Fic29sdXRlJywKICAgICAgICAgICAgbGVmdDogJzUwJScsCiAgICAgICAgICAgIHRvcDogJzUwJScsCiAgICAgICAgICAgIHdpZHRoOiAwLAogICAgICAgICAgICBoZWlnaHQ6IDAsCiAgICAgICAgICAgIHRyYW5zZm9ybVN0eWxlOiAncHJlc2VydmUtM2QnLAogICAgICAgICAgICB0cmFuc2Zvcm06IGB0cmFuc2xhdGVZKC02MHB4KSByb3RhdGVZKCR7cm90fWRlZylgLAogICAgICAgICAgfX0KICAgICAgICA+CiAgICAgICAgICB7aXRlbXMubWFwKChpdGVtLCBpKSA9PiB7CiAgICAgICAgICAgIGNvbnN0IHJhdyA9ICgoKGkgKiBzcHJlYWQgLSByb3QpICUgMzYwKSArIDU0MCkgJSAzNjAgLSAxODA7IC8vIC0xODAuLjE4
-MAogICAgICAgICAgICBjb25zdCBmcm9udCA9IE1hdGgubWF4KDAsIE1hdGguY29zKChyYXcgKiBNYXRoLlBJKSAvIDE4MCkpOwogICAgICAgICAgICBjb25zdCB3Q2FyZCA9IDY0MCAqIHU7CiAgICAgICAgICAgIGNvbnN0IGhDYXJkID0gNDQwICogdTsKICAgICAgICAgICAgLy8gU2lkZSBjYXJkcyBzdGVwIGJhY2sgaW50byBzb2Z0IGdob3N0cyBzbyB0aGVpciB0ZXh0IG5ldmVyIGZpZ2h0cyB0aGUgZnJvbnQgY2FyZC4KICAgICAgICAgICAgY29uc3Qgb3BhY2l0eSA9IDAuMTAgKyAwLjkwICogTWF0aC5wb3coZnJvbnQsIDEuNCk7CiAgICAgICAgICAgIGNvbnN0IHNjYWxlID0gMC43OCArIDAuMjQgKiBmcm9udDsKICAgICAgICAgICAgLy8gT25seSB0aGUgY2FyZCBmYWNpbmcgdGhlIGNhbWVyYSBzaG93cyBpdHMgY29weTsgc2lkZSBjYXJkcyBzdGF5IGFzIGNsZWFuIGNvbG91ciBmcmFtZXMuCiAgICAgICAgICAgIGNvbnN0IHRleHRPcGFjaXR5ID0gTWF0aC5taW4oMSwgTWF0aC5tYXgoMCwgKGZyb250IC0gMC44NikgLyAwLjExKSk7CiAgICAgICAgICAgIHJldHVybiAoCiAgICAgICAgICAgICAgPGRpdgogICAgICAgICAgICAgICAga2V5PXtpfQogICAgICAgICAgICAgICAgc3R5bGU9e3sKICAgICAgICAgICAgICAgICAgcG9zaXRpb246ICdhYnNvbHV0ZScsCiAgICAgICAgICAgICAgICAgIGxlZnQ6IC13Q2FyZCAvIDIsCiAgICAgICAgICAgICAgICAgIHRvcDogLWhDYXJkIC8gMiwKICAgICAgICAgICAgICAgICAgd2lkdGg6IHdDYXJkLAogICAgICAgICAgICAgICAgICBoZWlnaHQ6IGhDYXJkLAogICAgICAgICAgICAgICAgICB0cmFuc2Zvcm1TdHlsZTogJ3ByZXNlcnZlLTNkJywKICAgICAgICAgICAgICAgICAgdHJhbnNmb3JtOiBgcm90YXRlWSgke2kgKiBzcHJlYWQgfWRlZykgdHJhbnNsYXRlWigke3JhZGl1c31weCkgcm90YXRlWSgkey0oaSAqIHNwcmVhZCkgLSByb3R9ZGVnKSBzY2FsZSgke3NjYWxlfWApLAogICAgICAgICAgICAgICAgICBvcGFjaXR5LAogICAgICAgICAgICAgICAgICBmaWx0ZXI6IGBibHVyKCR7KDEgLSBmcm9udCkgKiAzLjUgKiB1fXB4KWAsCiAgICAgICAgICAgICAgICAgIHpJbmRleDogTWF0aC5yb3VuZChmcm9udCAqIDEwMCksCiAgICAgICAgICAgICAgICB9fQogICAgICAgICAgICAgICAgPGRpdiBzdHlsZT17ewogICAgICAgICAgICAgICAgICAgIHdpZHRoOiAnMTAwJScsCiAgICAgICAgICAgICAgICAgICAgaGVpZ2h0OiAnMTAwJScsCiAgICAgICAgICAgICAgICAgICAgYm9yZGVyUmFkaXVzOiA0MCAqIHUsCiAgICAgICAgICAgICAgICAgICAgcGFkZGluZzogMyAqIHUsCiAgICAgICAgICAgICAgICAgICAgYmFja2dyb3VuZDogYGxpbmVhci1ncmFkaWVudCgxMzVkZWcsICR7Y29sb3JzLnByaW1hcnl9LCAke2NvbG9ycy5zZWNvbmRhcnl9IDUwJSwgJHtjb2xvcnMuYWNjZW50fSlgLAogICAgICAgICAgICAgICAgICAgIGJveFNoYWRvdzogYDAgJHszNiAqIHV9cHggJHs4MCAqIHV9cHggcmdiYSgwLDAsMCwuNTUpLCAwIDAgJHs2MCAqIHUgKiBmcm9udH1weCAke2NvbG9ycy5zZWNvbmRhcnl9ODhgLAogICAgICAgICAgICAgICAgICB9fQogICAgICAgICAgICAgICAgICA8ZGl2CiAgICAgICAgICAgICAgICAgICAgc3R5bGU9e3sKICAgICAgICAgICAgICAgICAgICAgIHdpZHRoOiAnMTAwJScsCiAgICAgICAgICAgICAgICAgICAgICBoZWlnaHQ6ICcxMDAlJywKICAgICAgICAgICAgICAgICAgICAgIGJvcmRlclJhZGl1czogMzcgKiB1LAogICAgICAgICAgICAgICAgICAgICAgYmFja2dyb3VuZDogJ2xpbmVhci1ncmFkaWVudCgxNjBkZWcsIHJnYmEoMTksMjgsNTQsLjk3KSwgcmdiYSg4LDEyLDI2LC45OCkpJywKICAgICAgICAgICAgICAgICAgICAgIHBhZGRpbmc6IGAkezUyICogdX1weCAkezQ4ICogdX1weGAsCiAgICAgICAgICAgICAgICAgICAgICBkaXNwbGF5OiAnZmxleCcsCiAgICAgICAgICAgICAgICAgICAgICBmbGV4RGlyZWN0aW9uOiAnY29sdW1uJywKICAgICAgICAgICAgICAgICAgICAgIGp1c3RpZnlDb250ZW50OiAnc3BhY2UtYmV0d2VlbicsCiAgICAgICAgICAgICAgICAgICAgICBwb3NpdGlvbjogJ3JlbGF0aXZlJywKICAgICAgICAgICAgICAgICAgICAgIG92ZXJmbG93OiAnaGlkZGVuJywKICAgICAgICAgICAgICAgICAgICB9fQogICAgICAgICAgICAgICAgICA+CiAgICAgICAgICAgICAgICAgICAgPGRpdiBzdHlsZT17e3Bvc2l0aW9uOiAnYWJzb2x1dGUnLCB3aWR0aDogMjYwICogdSwgaGVpZ2h0OiAyNjAgKiB1LCBib3JkZXJSYWRpdXM6ICc1MCUnLCBiYWNrZ3JvdW5kOiBbY29sb3JzLnByaW1hcnksIGNvbG9ycy5zZWNvbmRhcnksIGNvbG9ycy5hY2NlbnRdW2kgJSAzXSwgZmlsdGVyOiBgYmx1cigkezcwICogdX1weClgLCBvcGFjaXR5OiAwLjI4LCBsZWZ0OiAtNjAgKiB1LCB0b3A6IC03MCAqIHV9fSAvPgogICAgICAgICAgICAgICAgICAgIDxkaXYgc3R5bGU9e3tkaXNwbGF5OiAnZmxleCcsIGp1c3RpZnlDb250ZW50OiAnc3BhY2UtYmV0d2VlbicsIGFsaWduSXRlbXM6ICdjZW50ZXInLCBvcGFjaXR5OiAwLjI1ICsgMC43NSAqIHRleHRPcGFjaXR5fX0+CiAgICAgICAgICAgICAgICAgICAgICA8c3BhbgogICAgICAgICAgICAgICAgICAgICAgICBzdHlsZT17ewogICAgICAgICAgICAgICAgICAgICAgICAgIGZvbnRGYW1pbHk6ICdDYWlybywgbW9ub3NwYWNlJywKICAgICAgICAgICAgICAgICAgICAgICAgICBmb250V2VpZ2h0OiA5MDAsCiAgICAgICAgICAgICAgICAgICAgICAgICAgZm9udFNpemU6IDg2ICogdSwKICAgICAgICAgICAgICAgICAgICAgICAgICBsaW5lSGVpZ2h0OiAxLAogICAgICAgICAgICAgICAgICAgICAgICAgIGJhY2tncm91bmQ6IGBsaW5lYXItZ3JhZGllbnQoMTIwZGVnLCAke2NvbG9ycy5wcmltYXJ5fSwgJHtjb2xvcnMuYWNjZW50fSlgLAogICAgICAgICAgICAgICAgICAgICAgICAgIFdlYmtpdEJhY2tncm91bmRDbGlwOiAndGV4dCcsCiAgICAgICAgICAgICAgICAgICAgICAgICAgYmFja2dyb3VuZENsaXA6ICd0ZXh0JywKICAgICAgICAgICAgICAgICAgICAgICAgICBjb2xvcjogJ3RyYW5zcGFyZW50JywKICAgICAgICAgICAgICAgICAgICAgICAgfX0KICAgICAgICAgICAgICAgICAgICAgID4KICAgICAgICAgICAgICAgICAgICAgICAge1N0cmluZyhpICsgMSkucGFkU3RhcnQoMiwgJzAnKX0KICAgICAgICAgICAgICAgICAgICAgIDwvc3Bhbj4KICAgICAgICAgICAgICAgICAgICAgIDxzcGFuIHN0eWxlPXt7d2lkdGg6IDU2ICogdSwgaGVpZ2h0OiA1NiAqIHUsIGJvcmRlclJhZGl1czogMTYgKiB1LCBiYWNrZ3JvdW5k
-OiBgJHtbY29sb3JzLnByaW1hcnksIGNvbG9ycy5zZWNvbmRhcnksIGNvbG9ycy5hY2NlbnRdW2kgJSAzXX0yNmAsIGJvcmRlcjogYCR7MiAqIHV9cHggc29saWQgJHtbY29sb3JzLnByaW1hcnksIGNvbG9ycy5zZWNvbmRhcnksIGNvbG9ycy5hY2NlbnRdW2kgJSAzXX04OGAsIGRpc3BsYXk6ICdmbGV4JywgYWxpZ25JdGVtczogJ2NlbnRlcicsIGp1c3RpZnlDb250ZW50OiAnY2VudGVyJywgZm9udEZhbWlseTogJ0NhaXJvLCBtb25vc3BhY2UnLCBmb250V2VpZ2h0OiA5MDAsIGZvbnRTaXplOiAyNCAqIHUsIGNvbG9yOiBbY29sb3JzLnByaW1hcnksIGNvbG9ycy5zZWNvbmRhcnksIGNvbG9ycy5hY2NlbnRdW2kgJSAzXSwgZGlyZWN0aW9uOiAnbHRyJ319PgogICAgICAgICAgICAgICAgICAgICAgICAmbHQ7LyZndDsKICAgICAgICAgICAgICAgICAgICAgIDwvc3Bhbj4KICAgICAgICAgICAgICAgICAgICA8L2Rpdj4KICAgICAgICAgICAgICAgICAgICA8ZGl2IHN0eWxlPXt7Zm9udFNpemU6IDU2ICogdSwgZm9udFdlaWdodDogOTAwLCBsaW5lSGVpZ2h0OiAxLjI4LCB0ZXh0QWxpZ246ICdyaWdodCcsIHRleHRTaGFkb3c6IGAwICR7NiAqIHV9cHggJHsyNCAqIHV9cHggcmdiYSgwLDAsMCwuNSlgLCBvcGFjaXR5OiB0ZXh0T3BhY2l0eX19PntpdGVtfTwvZGl2PgogICAgICAgICAgICAgICAgICAgIDxkaXYgc3R5bGU9e3tkaXNwbGF5OiAnZmxleCcsIGdhcDogMTAgKiB1fX0+CiAgICAgICAgICAgICAgICAgICAgICB7aXRlbXMubWFwKChfLCBrKSA9PiAoCiAgICAgICAgICAgICAgICAgICAgICAgIDxzcGFuIGtleT17a30gc3R5bGU9e3toZWlnaHQ6IDggKiB1LCB3aWR0aDogayA9PT0gaSA/IDU2ICogdSA6IDIyICogdSwgYm9yZGVyUmFkaXVzOiA5OSwgYmFja2dyb3VuZDogayA9PT0gaSA/IGBsaW5lYXItZ3JhZGllbnQoOTBkZWcsICR7Y29sb3JzLnByaW1hcnl9LCAke2NvbG9ycy5hY2NlbnR9KWAgOiAncmdiYSgyNTUsMjU1LDI1NSwuMTgpJ319IC8+CiAgICAgICAgICAgICAgICAgICAgICApKX0KICAgICAgICAgICAgICAgICAgICA8L2Rpdj4KICAgICAgICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICAgICAgICA8L2Rpdj4KICAgICAgICAgICAgICA8L2Rpdj4KICAg
-ICAgICAgICAgKTsKICAgICAgICAgIH0pfQogICAgICAgIDwvZGl2PgogICAgICA8L2Rpdj4KCiAgICAgIHsvKiBmbG9hdGluZyBjb2RlIHNwYXJrcyAqL30KICAgICAge0FycmF5LmZyb20oe2xlbmd0aDogMTB9KS5tYXAoKF8sIGkpID0+IHsKICAgICAgICBjb25zdCB4ID0gcmFuZChpICsgMykgKiB3aWR0aDsKICAgICAgICBjb25zdCB5MCA9IDU2MCAqIHUgKyByYW5kKGkgKyAxMSkgKiA3NjAgKiB1OwogICAgICAgIGNvbnN0IHkgPSB5MCArIE1hdGguc2luKChmcmFtZSArIGkgKiAxNykgLyAyOCkgKiAyMiAqIHU7CiAgICAgICAgY29uc3QgYyA9IFtjb2xvcnMucHJpbWFyeSwgY29sb3JzLnNlY29uZGFyeSwgY29sb3JzLmFjY2VudF1baSAlIDNdOwogICAgICAgIHJldHVybiA8ZGl2IGtleT17aX0gc3R5bGU9e3twb3NpdGlvbjogJ2Fic29sdXRlJywgbGVmdDogeCArIE1hdGguY29zKChmcmFtZSArIGkgKiAxMykgLyA0MCkgKiAxNiAqIHUsIHRvcDogeSwgd2lkdGg6IDEyICogdSwgaGVpZ2h0OiAxMiAqIHUsIGJvcmRlclJhZGl1czogJzUwJScsIGJhY2tncm91bmQ6IGMsIG9wYWNpdHk6IDAuNSwgYm94U2hhZG93OiBgMCAwICR7MTQgKiB1fXB4ICR7Y31gfX0gLz47CiAgICAgIH0pfQoKICAgICAgPEJyYW5kUm93IGJyYW5kPXticmFuZH0gY29sb3JzPXtjb2xvcnN9IHU9e3V9IHdpZHRoPXt3aWR0aH0gZGVsYXk9ezE4fSAvPgogICAgPC9BYnNvbHV0ZUZpbGw+CiAgKTsKfTsK
+import React from 'react';
+import {AbsoluteFill, spring, useCurrentFrame, useVideoConfig} from 'remotion';
+import {Backdrop, BrandRow, Chip, fitSize, rand} from '../components';
+import type {TplProps} from '../types';
+
+/** 3D card carousel: cards sit on a ring and orbit under a fixed camera. */
+export const Cards3D: React.FC<TplProps> = ({scene, colors, brand, u, width, height}) => {
+  const frame = useCurrentFrame();
+  const {fps, durationInFrames} = useVideoConfig();
+  const D = Math.max(1, Math.round(scene.duration * fps));
+  const wide = width > height * 1.2;
+  const short = !wide && height < width * 1.3; // square
+  const t = Math.min(1, frame / D);
+  const items = (scene.items && scene.items.length >= 3 ? scene.items : ['وصف واحد إلى Storyboard', 'Motion Graphics احترافي', 'صوت عربي وسابتايتل']).slice(0, 4);
+  const n = items.length;
+  const spread = 360 / n;
+  const radius = (n >= 4 ? 260 : 220) * u;
+  const rot = -spread * 0.42 + t * (n - 0.16) * spread;
+
+  const headSize = fitSize(scene.headline, 100, 62, 2, 900);
+  const intro = spring({frame, fps, config: {damping: 15, mass: 0.8}});
+
+  return (
+    <AbsoluteFill style={{fontFamily: 'Tajawal, sans-serif', color: '#fff', direction: 'rtl'}}>
+      <Backdrop colors={colors} styleName={scene.style} variant="grid" />
+
+      <div
+        style={
+          wide
+            ? {position: 'absolute', top: 0, bottom: 0, right: '5%', width: '40%', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', textAlign: 'center', padding: `0 ${30 * u}px`}
+            : {position: 'absolute', top: 165 * u, left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: `0 ${76 * u}px`}
+        }
+      >
+        <Chip text={scene.badge} colors={colors} u={u} delay={4} />
+        <h1
+          style={{
+            margin: `${28 * u}px 0 0`,
+            fontSize: headSize * u,
+            fontWeight: 900,
+            lineHeight: 1.18,
+            textShadow: `0 ${10 * u}px ${36 * u}px rgba(0,0,0,.6)`,
+            opacity: intro,
+            transform: `translateY(${(1 - intro) * 80 * u}px)`,
+          }}
+        >
+          {scene.headline}
+        </h1>
+        {scene.subtext ? (
+          <p style={{margin: `${16 * u}px 0 0`, maxWidth: 920 * u, fontSize: 42 * u, fontWeight: 400, color: '#CBD5E1', lineHeight: 1.5, opacity: Math.min(1, Math.max(0, frame / 16))}}>{scene.subtext}</p>
+        ) : null}
+      </div>
+
+      {/* Carousel stage */}
+      <div
+        style={
+          wide
+            ? {position: 'absolute', top: 0, bottom: 0, left: '2%', width: '52%', perspective: 1800 * u, opacity: intro, transform: `translateY(${(1 - intro) * 120 * u}px)`}
+            : {position: 'absolute', top: (short ? 420 : 560) * u, left: 0, right: 0, height: 720 * u, perspective: 1800 * u, opacity: intro, transform: `translateY(${(1 - intro) * 120 * u}px)`}
+        }
+      >
+        <div
+          style={{
+            position: 'absolute',
+            left: '50%',
+            top: '50%',
+            width: 0,
+            height: 0,
+            transformStyle: 'preserve-3d',
+            transform: `translateY(-60px) rotateY(${rot}deg)`,
+          }}
+        >
+          {items.map((item, i) => {
+            const raw = (((i * spread - rot) % 360) + 540) % 360 - 180; // -180..180
+            const front = Math.max(0, Math.cos((raw * Math.PI) / 180));
+            const wCard = 640 * u;
+            const hCard = 440 * u;
+            // Side cards step back into soft ghosts so their text never fights the front card.
+            const opacity = 0.10 + 0.90 * Math.pow(front, 1.4);
+            const scale = 0.78 + 0.24 * front;
+            // Only the card facing the camera shows its copy; side cards stay as clean colour frames.
+            const textOpacity = Math.min(1, Math.max(0, (front - 0.86) / 0.11));
+            return (
+              <div
+                key={i}
+                style={{
+                  position: 'absolute',
+                  left: -wCard / 2,
+                  top: -hCard / 2,
+                  width: wCard,
+                  height: hCard,
+                  transformStyle: 'preserve-3d',
+                  transform: `rotateY(${i * spread}deg) translateZ(${radius}px) rotateY(${-(i * spread) - rot}deg) scale(${scale})`,
+                  opacity,
+                  filter: `blur(${(1 - front) * 3.5 * u}px)`,
+                  zIndex: Math.round(front * 100),
+                }}
+              >
+                <div
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    borderRadius: 40 * u,
+                    padding: 3 * u,
+                    background: `linear-gradient(135deg, ${colors.primary}, ${colors.secondary} 50%, ${colors.accent})`,
+                    boxShadow: `0 ${36 * u}px ${80 * u}px rgba(0,0,0,.55), 0 0 ${60 * u * front}px ${colors.secondary}88`,
+                  }}
+                >
+                  <div
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      borderRadius: 37 * u,
+                      background: 'linear-gradient(160deg, rgba(19,28,54,.97), rgba(8,12,26,.98))',
+                      padding: `${52 * u}px ${48 * u}px`,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between',
+                      position: 'relative',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <div style={{position: 'absolute', width: 260 * u, height: 260 * u, borderRadius: '50%', background: [colors.primary, colors.secondary, colors.accent][i % 3], filter: `blur(${70 * u}px)`, opacity: 0.28, left: -60 * u, top: -70 * u}} />
+                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', opacity: 0.25 + 0.75 * textOpacity}}>
+                      <span
+                        style={{
+                          fontFamily: 'Cairo, monospace',
+                          fontWeight: 900,
+                          fontSize: 86 * u,
+                          lineHeight: 1,
+                          background: `linear-gradient(120deg, ${colors.primary}, ${colors.accent})`,
+                          WebkitBackgroundClip: 'text',
+                          backgroundClip: 'text',
+                          color: 'transparent',
+                        }}
+                      >
+                        {String(i + 1).padStart(2, '0')}
+                      </span>
+                      <span style={{width: 56 * u, height: 56 * u, borderRadius: 16 * u, background: `${[colors.primary, colors.secondary, colors.accent][i % 3]}26`, border: `${2 * u}px solid ${[colors.primary, colors.secondary, colors.accent][i % 3]}88`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Cairo, monospace', fontWeight: 900, fontSize: 24 * u, color: [colors.primary, colors.secondary, colors.accent][i % 3], direction: 'ltr'}}>
+                        &lt;/&gt;
+                      </span>
+                    </div>
+                    <div style={{fontSize: 56 * u, fontWeight: 900, lineHeight: 1.28, textAlign: 'right', textShadow: `0 ${6 * u}px ${24 * u}px rgba(0,0,0,.5)`, opacity: textOpacity}}>{item}</div>
+                    <div style={{display: 'flex', gap: 10 * u}}>
+                      {items.map((_, k) => (
+                        <span key={k} style={{height: 8 * u, width: k === i ? 56 * u : 22 * u, borderRadius: 99, background: k === i ? `linear-gradient(90deg, ${colors.primary}, ${colors.accent})` : 'rgba(255,255,255,.18)'}} />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* floating code sparks */}
+      {Array.from({length: 10}).map((_, i) => {
+        const x = rand(i + 3) * width;
+        const y0 = 560 * u + rand(i + 11) * 760 * u;
+        const y = y0 + Math.sin((frame + i * 17) / 28) * 22 * u;
+        const c = [colors.primary, colors.secondary, colors.accent][i % 3];
+        return <div key={i} style={{position: 'absolute', left: x + Math.cos((frame + i * 13) / 40) * 16 * u, top: y, width: 12 * u, height: 12 * u, borderRadius: '50%', background: c, opacity: 0.5, boxShadow: `0 0 ${14 * u}px ${c}`}} />;
+      })}
+
+      <BrandRow brand={brand} colors={colors} u={u} width={width} delay={18} />
+    </AbsoluteFill>
+  );
+};
