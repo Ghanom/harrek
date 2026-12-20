@@ -38,7 +38,7 @@ on:
       referenceFile:
         default: ""
 
-dobs:
+jobs:
   run-job:
     runs-on: ubuntu-latest
     timeout-minutes: 600
