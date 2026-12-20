@@ -99,17 +99,17 @@ export const StatCounter: React.FC<TplProps> = ({scene, colors, brand, u, width,
   // Wide: ring on the left, copy on the right. Square: compact vertical stack above the bottom captions.
   const ringBox = wide
     ? {position: 'absolute' as const, left: '2%', top: 0, bottom: 0, width: '48%', display: 'flex', justifyContent: 'center', alignItems: 'center'}
-    : {position: 'absolute' as const, top: (short ? 372 : 640) * u, left: 0, right: 0, height: size, display: 'flex', justifyContent: 'center', alignItems: 'center'};
+    : {position: 'absolute' as const, top: (short ? 260 : 420) * u, left: 0, right: 0, height: size, display: 'flex', justifyContent: 'center', alignItems: 'center'};
   const textBox = wide
     ? {position: 'absolute' as const, right: '5%', top: 0, bottom: 0, width: '44%', display: 'flex', flexDirection: 'column' as const, justifyContent: 'center', alignItems: 'center', textAlign: 'center' as const, padding: `0 ${30 * u}px`}
-    : {position: 'absolute' as const, top: (short ? 968 : 1290) * u, left: 0, right: 0, textAlign: 'center' as const, padding: `0 ${84 * u}px`};
+    : {position: 'absolute' as const, top: (short ? 820 : 1080) * u, left: 0, right: 0, textAlign: 'center' as const, padding: `0 ${72 * u}px`};
 
   return (
     <AbsoluteFill style={{fontFamily: 'Tajawal, sans-serif', color: '#fff', direction: 'rtl'}}>
       <Backdrop colors={colors} styleName={scene.style} variant="dots" />
 
       {wide ? null : (
-        <div style={{position: 'absolute', top: (short ? 96 : 175) * u, left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: `0 ${76 * u}px`}}>
+        <div style={{position: 'absolute', top: (short ? 80 : 140) * u, left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: `0 ${60 * u}px`}}>
           <Chip text={scene.badge} colors={colors} u={u} delay={4} />
         </div>
       )}
