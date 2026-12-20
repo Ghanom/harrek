@@ -4,6 +4,7 @@ import path from "node:path";
 import { getConfig, ROOT } from "../env.mjs";
 import { normalizeOptions } from "../brain/schema.mjs";
 import { createPlan, revisePlan } from "../brain/index.mjs";
+import { buildReversePlan } from "./reverse.mjs";
 import { loadBrand, buildMotionMd } from "./brandkit.mjs";
 import { synthesizeNarration } from "./tts.mjs";
 import { renderScenes, RenderError } from "./engine.mjs";
@@ -77,6 +78,7 @@ export function createJobRecord(input) {
       subtitles: input.subtitles,
       music: input.music,
       autoEditor: input.autoEditor,
+      reverse: Boolean(input.reverse),
       cta: input.cta,
       reference: input.reference,
       referenceFile: input.referenceFile || null,
@@ -151,6 +153,7 @@ export async function processJob(job) {
       subtitles: options.subtitles,
       music: options.music,
       autoEditor: options.autoEditor,
+      reverse: options.reverse,
       cta: options.cta,
       reference: options.reference,
       attachments: options.attachments || [],
@@ -170,8 +173,19 @@ export async function processJob(job) {
     }
 
     // ---------- Plan ----------
-    setStep(job, jd, "plan", "active", "استدعاء العقل وتحويل الوصف إلى Storyboard…");
-    const plan0 = await createPlan({ options, brand, reference, log });
+    const reverseMode = Boolean(options.reverse) || process.env.REVERSE === "1";
+    setStep(job, jd, "plan", "active", reverseMode ? "تحليل الفيديو الأصلي وبناء Storyboard…" : "استدعاء العقل وتحويل الوصف إلى Storyboard…");
+    let plan0;
+    if (reverseMode) {
+      const firstVideo = (options.attachments || []).find((a) => {
+        const name = String(a?.fileName || a?.name || "");
+        const type = String(a?.type || "");
+        return type.startsWith("video/") || /\.(mp4|mov|webm|mkv|avi)$/i.test(name);
+      }) || (options.attachments || [])[0];
+      plan0 = await buildReversePlan({ jobDir: jd, attachment: firstVideo, options, brand, reference, log });
+    } else {
+      plan0 = await createPlan({ options, brand, reference, log });
+    }
     job.provider = plan0.provider;
     job.model = plan0.model;
     job.notice = plan0.notice || "";
