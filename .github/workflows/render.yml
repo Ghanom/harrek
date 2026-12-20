@@ -185,7 +185,6 @@ jobs:
       - name: Run Harrek pipeline
         env:
           REVERSE: ${{ inputs.reverse == 'true' && '1' || '0' }}
-        env:
           STORYBOARD_PATH: ${{ inputs.storyboardPath }}
         run: ATTACHMENTS_DIR="work/${{ inputs.jobId }}/attachments" node scripts/run-job.mjs /tmp/job-input.json
 
