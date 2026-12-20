@@ -25,10 +25,10 @@ try { execSync("bash -c 'python3 scripts/fix-schema.py'", { stdio: "inherit" });
 const jobInput = process.env.JOB_INPUT_JSON || process.env.JOB_INPUT_FILE || process.argv[2];
 if (!jobInput) { console.error("Usage: node run-job.mjs <job-input.json>"); process.exit(1); }
 const raw = jobInput.trim().startsWith("{") ? JSON.parse(jobInput) : JSON.parse(fs.readFileSync(jobInput, "utf8"));
-const job = createJobRecord(raw, null);
+const job = createJobRecord(raw);
 let result = null;
 try {
-  result = await processJob(job.id, null);
+  result = await processJob(job);
 } catch (err) {
   console.error(err);
   process.exit(1);
