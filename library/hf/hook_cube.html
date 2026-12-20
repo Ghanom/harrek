@@ -30,7 +30,7 @@
   .b3 { width: calc(560px*var(--u)); height: calc(560px*var(--u)); background: var(--secondary); left: 28%; bottom: calc(-220px*var(--u)); opacity: .5; }
 
   /* 3D cube */
-  .stage { position: absolute; left: 0; right: 0; top: calc(180px*var(--u)); height: calc(560px*var(--u)); display: grid; place-items: center; perspective: calc(1500px*var(--u)); }
+  .stage { position: absolute; left: 0; right: 0; top: calc(900px*var(--u)); height: calc(620px*var(--u)); display: grid; place-items: center; perspective: calc(1500px*var(--u)); }
   .halo { position: absolute; width: calc(720px*var(--u)); height: calc(720px*var(--u)); border-radius: 50%;
     background: radial-gradient(circle, color-mix(in srgb, var(--primary) 42%, transparent) 0%, color-mix(in srgb, var(--secondary) 26%, transparent) 42%, transparent 70%); filter: blur(calc(18px*var(--u))); }
   .shadow { position: absolute; bottom: calc(34px*var(--u)); width: calc(420px*var(--u)); height: calc(54px*var(--u)); border-radius: 50%; background: rgba(0,0,0,.55); filter: blur(calc(18px*var(--u))); }
@@ -51,7 +51,7 @@
   .sat { position: absolute; width: calc(18px*var(--u)); height: calc(18px*var(--u)); border-radius: 50%; top: calc(-9px*var(--u)); left: 50%; }
 
   /* copy */
-  .copy { position: absolute; left: 0; right: 0; top: calc(820px*var(--u)); padding: 0 calc(60px*var(--u)); text-align: center; }
+  .copy { position: absolute; left: 0; right: 0; top: calc(180px*var(--u)); padding: 0 calc(60px*var(--u)); text-align: center; }
   .chip { display: inline-flex; align-items: center; gap: calc(14px*var(--u)); padding: calc(14px*var(--u)) calc(30px*var(--u)); border-radius: 999px;
     font-weight: 700; font-size: calc(30px*var(--u)); letter-spacing: calc(1px*var(--u)); color: #E2E8F0;
     background: rgba(255,255,255,.07); border: calc(2px*var(--u)) solid rgba(255,255,255,.16); }
@@ -61,7 +61,7 @@
   .hlbar { width: calc(210px*var(--u)); height: calc(10px*var(--u)); margin: calc(34px*var(--u)) auto 0; border-radius: 99px;
     background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent)); transform-origin: 50% 50%; }
   #subtext { margin: calc(26px*var(--u)) auto 0; max-width: calc(960px*var(--u)); font-weight: 400; font-size: calc(46px*var(--u)); line-height: 1.5; color: #CBD5E1; }
-  .foot { position: absolute; left: 0; right: 0; bottom: calc(160px*var(--u)); display: flex; justify-content: center; align-items: center; gap: calc(14px*var(--u)); }
+  .foot { position: absolute; left: 0; right: 0; bottom: calc(90px*var(--u)); display: flex; justify-content: center; align-items: center; gap: calc(14px*var(--u)); }
   .foot span { width: calc(12px*var(--u)); height: calc(12px*var(--u)); border-radius: 50%; }
 
   /* Square canvas: pull the cube + copy up so captions at the bottom edge have room. */
