@@ -23,6 +23,40 @@ function trimText(text, max) {
 
 const TEMPLATE_POOL = ["kinetic_text", "quote_card", "cards_3d", "feature_grid", "stat_counter", "kinetic_text"];
 
+// OCR from a busy frame is often junk (timecodes, stray latin). Keep only
+// lines that look like real Arabic copy, and drop near-empty results.
+function cleanOcr(text) {
+  const lines = String(text || "")
+    .split(/\r?\n/)
+    .map((l) => l.replace(/[\u0640]+/g, "").replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .filter((l) => !/^[\d\s:.%+/\\-]+$/.test(l))
+    .filter((l) => (l.match(/[\u0600-\u06FF]/g) || []).length >= 3)
+    .filter((l) => l.length >= 6);
+  return lines.join("\n");
+}
+
+// Keep the original rhythm, but split very long shots so the copy keeps moving.
+function paceShots(shots, totalDuration) {
+  const target = Math.max(3, Math.min(9, Math.round((totalDuration || shots.reduce((a, s) => a + (s.duration || 0), 0)) / 3.4)));
+  let out = shots.map((s) => ({ ...s }));
+  while (out.length < target) {
+    let idx = 0;
+    let longest = 0;
+    out.forEach((s, i) => {
+      const d = (s.end ?? 0) - (s.start ?? 0);
+      if (d > longest) { longest = d; idx = i; }
+    });
+    if (longest < 2.4) break;
+    const s = out[idx];
+    const mid = Number((((s.start ?? 0) + (s.end ?? 0)) / 2).toFixed(3));
+    const a = { ...s, end: mid, duration: Number((mid - (s.start ?? 0)).toFixed(3)) };
+    const b = { ...s, start: mid, duration: Number(((s.end ?? 0) - mid).toFixed(3)) };
+    out.splice(idx, 1, a, b);
+  }
+  return out.map((s, i) => ({ ...s, index: i }));
+}
+
 function chooseTemplate(i, total) {
   if (i === 0) return "hook_cube";
   if (i === total - 1) return "result_cta";
@@ -68,12 +102,12 @@ export async function buildReversePlan({ jobDir, attachment, options, brand, ref
     }
   }
 
-  const shots = analysis.shots || [];
+  const shots = paceShots(analysis.shots || [], Number(options.duration) || 0);
   if (!shots.length) throw new Error("no shots detected in source video");
 
   const scenesRaw = shots.map((shot, i) => {
     const template = chooseTemplate(i, shots.length);
-    const ocr = String(shot.text || "").trim();
+    const ocr = cleanOcr(shot.text);
     const srcScene = textPlan?.storyboard?.scenes?.[i % (textPlan.storyboard.scenes.length || 1)] || null;
 
     let headline = "";
@@ -82,7 +116,14 @@ export async function buildReversePlan({ jobDir, attachment, options, brand, ref
     let badge = "";
     let motion = "";
 
-    if (ocr) {
+    // Copy comes from the description plan first: OCR text is only a fallback.
+    if (srcScene && String(srcScene.headline || "").trim()) {
+      headline = trimText(srcScene.headline || `مشهد ${i + 1}`, 44);
+      subtext = trimText(srcScene.subtext || "", 64);
+      narration = trimText(srcScene.narration || headline, narrationLimit(shot.duration || 3));
+      badge = trimText(srcScene.badge || (i === 0 ? "فيديو أصلي" : ""), 24);
+      motion = srcScene.motion || "حركة حرّك على توقيت المشهد الأصلي.";
+    } else if (ocr) {
       const lines = ocr.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
       headline = lines[0] ? trimText(lines[0], 44) : `مشهد ${i + 1}`;
       subtext = lines.slice(1).join(" ");
@@ -90,12 +131,6 @@ export async function buildReversePlan({ jobDir, attachment, options, brand, ref
       narration = trimText(ocr.replace(/\s+/g, " "), narrationLimit(shot.duration || 3));
       badge = i === 0 ? "فيديو أصلي" : "";
       motion = "حركة حرّك على توقيت المشهد الأصلي.";
-    } else if (srcScene) {
-      headline = trimText(srcScene.headline || `مشهد ${i + 1}`, 44);
-      subtext = trimText(srcScene.subtext || "", 64);
-      narration = trimText(srcScene.narration || headline, narrationLimit(shot.duration || 3));
-      badge = trimText(srcScene.badge || (i === 0 ? "فيديو أصلي" : ""), 24);
-      motion = srcScene.motion || "حركة حرّك على توقيت المشهد الأصلي.";
     } else {
       headline = i === 0 ? "استعادة الفيديو" : i === shots.length - 1 ? "النتيجة" : `مشهد ${i + 1}`;
       headline = trimText(headline, 44);
