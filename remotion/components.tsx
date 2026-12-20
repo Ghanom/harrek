@@ -76,7 +76,7 @@ export const Cube3D: React.FC<{colors: Colors; size?: number; rotateY?: number; 
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    boxShadow: `inset 0 0 ${size * 0.2}px rgba(255,255,255,.22), 0 0 ${size * 0.16}px rgba(34,211,238,.18)`,
+    boxShadow: `inset 0 0 ${size * 0.2}px rgba(255,255,255,.22), 0 0 ${size * 0.16}px ${colors.primary}55`,
     backfaceVisibility: 'visible',
   });
   return (
@@ -94,13 +94,13 @@ export const Cube3D: React.FC<{colors: Colors; size?: number; rotateY?: number; 
         <div style={faceStyle(`translateZ(${half}px)`, `linear-gradient(145deg, ${colors.primary}, ${colors.secondary})`)}>
           <span style={{fontFamily: 'Cairo, monospace', fontWeight: 900, fontSize: size * 0.4, color: '#fff', direction: 'ltr', letterSpacing: -size * 0.02, textShadow: `0 ${size * 0.02}px ${size * 0.045}px rgba(6,9,19,.55)`}}>&lt;/&gt;</span>
         </div>
-        <div style={faceStyle(`rotateY(180deg) translateZ(${half}px)`, 'linear-gradient(145deg, #241008, #160C06)')}>
+        <div style={faceStyle(`rotateY(180deg) translateZ(${half}px)`, `linear-gradient(145deg, ${colors.secondary}, ${colors.bg})`)}>
           <span style={{fontFamily: 'Cairo, monospace', fontWeight: 900, fontSize: size * 0.33, color: 'rgba(255,255,255,.85)', direction: 'ltr'}}>{'{ }'}</span>
         </div>
-        <div style={faceStyle(`rotateY(90deg) translateZ(${half}px)`, 'linear-gradient(145deg, #FF9560, ' + colors.accent + ')')} />
-        <div style={faceStyle(`rotateY(-90deg) translateZ(${half}px)`, `linear-gradient(145deg, #C24A2A, ${colors.secondary})`)} />
-        <div style={faceStyle(`rotateX(90deg) translateZ(${half}px)`, `linear-gradient(145deg, #F2C89B, ${colors.primary})`)} />
-        <div style={faceStyle(`rotateX(-90deg) translateZ(${half}px)`, 'linear-gradient(145deg, #2A0A0C, #241008)')} />
+        <div style={faceStyle(`rotateY(90deg) translateZ(${half}px)`, `linear-gradient(145deg, ${colors.accent}, ${colors.primary})`)} />
+        <div style={faceStyle(`rotateY(-90deg) translateZ(${half}px)`, `linear-gradient(145deg, ${colors.secondary}, ${colors.accent})`)} />
+        <div style={faceStyle(`rotateX(90deg) translateZ(${half}px)`, `linear-gradient(145deg, ${colors.primary}, ${colors.accent})`)} />
+        <div style={faceStyle(`rotateX(-90deg) translateZ(${half}px)`, `linear-gradient(145deg, ${colors.bg}, ${colors.secondary})`)} />
       </div>
     </div>
   );
