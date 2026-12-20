@@ -23,7 +23,7 @@ export const FeatureGrid: React.FC<TplProps> = ({scene, colors, brand, u, width,
         style={
           wide
             ? {position: 'absolute', top: 0, bottom: 0, right: '5%', width: '40%', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', textAlign: 'center', padding: `0 ${30 * u}px`}
-            : {position: 'absolute', top: (short ? 130 : 170) * u, left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: `0 ${76 * u}px`}
+            : {position: 'absolute', top: (short ? 90 : 150) * u, left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: `0 ${60 * u}px`}
         }
       >
         <Chip text={scene.badge} colors={colors} u={u} delay={4} />
@@ -35,10 +35,10 @@ export const FeatureGrid: React.FC<TplProps> = ({scene, colors, brand, u, width,
         style={
           wide
             ? {position: 'absolute', top: 0, bottom: 0, left: '2%', width: '52%', display: 'flex', alignItems: 'center', justifyContent: 'center'}
-            : {position: 'absolute', top: (short ? 458 : 560) * u, left: 0, right: 0, display: 'flex', justifyContent: 'center'}
+            : {position: 'absolute', top: (short ? 360 : 480) * u, left: 0, right: 0, display: 'flex', justifyContent: 'center'}
         }
       >
-        <div style={{display: 'grid', gridTemplateColumns: `${440 * u}px ${440 * u}px`, gap: `${(short ? 24 : 28) * u}px`}}>
+        <div style={{display: 'grid', gridTemplateColumns: `${460 * u}px ${460 * u}px`, gap: `${(short ? 28 : 32) * u}px`}}>
           {items.map((item, i) => {
             const sp = spring({frame: frame - (16 + i * 9), fps, config: {damping: 12, mass: 0.65, stiffness: 130}});
             const c = palette[i % 4];
@@ -47,7 +47,7 @@ export const FeatureGrid: React.FC<TplProps> = ({scene, colors, brand, u, width,
               <div
                 key={i}
                 style={{
-                  height: (short ? 300 : 330) * u,
+                  height: (short ? 320 : 380) * u,
                   borderRadius: 36 * u,
                   padding: 3 * u,
                   background: `linear-gradient(140deg, ${c}, ${colors.secondary}66 55%, ${colors.accent}55)`,
@@ -66,7 +66,7 @@ export const FeatureGrid: React.FC<TplProps> = ({scene, colors, brand, u, width,
                       </svg>
                     </span>
                   </div>
-                  <div style={{fontSize: fitSize(item, 46, 32, 2, 360, 0.58) * u, fontWeight: 900, lineHeight: 1.3, textAlign: 'right'}}>{item}</div>
+                  <div style={{fontSize: fitSize(item, 48, 34, 2, 380, 0.58) * u, fontWeight: 900, lineHeight: 1.3, textAlign: 'right', overflow: 'hidden'}}>{item}</div>
                 </div>
               </div>
             );
