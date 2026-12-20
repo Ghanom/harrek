@@ -30,7 +30,7 @@
   .b3 { width: calc(560px*var(--u)); height: calc(560px*var(--u)); background: var(--secondary); left: 28%; bottom: calc(-220px*var(--u)); opacity: .5; }
 
   /* 3D cube */
-  .stage { position: absolute; left: 0; right: 0; top: calc(830px*var(--u)); height: calc(740px*var(--u)); display: grid; place-items: center; perspective: calc(1500px*var(--u)); }
+  .stage { position: absolute; left: 0; right: 0; top: calc(1000px*var(--u)); height: calc(700px*var(--u)); display: grid; place-items: center; perspective: calc(1500px*var(--u)); }
   .halo { position: absolute; width: calc(720px*var(--u)); height: calc(720px*var(--u)); border-radius: 50%;
     background: radial-gradient(circle, color-mix(in srgb, var(--primary) 42%, transparent) 0%, color-mix(in srgb, var(--secondary) 26%, transparent) 42%, transparent 70%); filter: blur(calc(18px*var(--u))); }
   .shadow { position: absolute; bottom: calc(34px*var(--u)); width: calc(420px*var(--u)); height: calc(54px*var(--u)); border-radius: 50%; background: rgba(0,0,0,.55); filter: blur(calc(18px*var(--u))); }
@@ -143,7 +143,7 @@
     var sub = document.getElementById('subtext');
     var hlbar = document.getElementById('hlbar');
     if (S.badge) badgeEl.textContent = S.badge; else chipEl.style.display = 'none';
-    hl.textContent = S.headline || '';
+    hl.textContent = '';
     hl.style.fontSize = 'calc(' + fit(S.headline, 132, 68, 2) + 'px * var(--u))';
     // *word* becomes a gradient highlight instead of printing the stars.
     String(S.headline || '').split(/\s+/).filter(Boolean).forEach(function (tok, i, arr) {
