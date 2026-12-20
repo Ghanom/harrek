@@ -45,7 +45,6 @@ def samples_to_pcm(samples, nchannels):
         out += struct.pack("<" + "h" * nchannels, *s)
     return bytes(out)
 
-
 def mix(segments, music_file, duration, out_path, sample_rate=48000, channels=2):
     total_samples = int(duration * sample_rate)
     mix_buf = [[0, 0] for _ in range(total_samples)]
@@ -133,10 +132,11 @@ def mix(segments, music_file, duration, out_path, sample_rate=48000, channels=2)
                 mix_buf[i][0] += s[0]
                 mix_buf[i][1] += s[1]
 
-    # Normalize to prevent clipping
+    # Normalize to prevent clipping and keep headroom below -1.0 dBTP check threshold
     peak = max(max(abs(s[0]), abs(s[1])) for s in mix_buf) if mix_buf else 1
-    if peak > 32767:
-        scale = 32767.0 / peak
+    target = int(32767 * 0.85)
+    if peak > target:
+        scale = target / peak
         mix_buf = [[int(s[0] * scale), int(s[1] * scale)] for s in mix_buf]
 
     # Write output
