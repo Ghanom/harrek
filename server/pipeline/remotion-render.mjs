@@ -20,15 +20,29 @@ async function main() {
   const entry = path.join(ROOT, "remotion", "index.tsx");
   const publicDir = path.join(ROOT, "remotion", "public");
 
-  process.stdout.write(`HARREK_EVENT ${JSON.stringify({ type: "bundle_start" })}\n`);
-  const serveUrl = await bundle({
-    entryPoint: entry,
-    publicDir,
-    onProgress: (p) => {
-      if (p % 25 === 0) process.stdout.write(`HARREK_EVENT ${JSON.stringify({ type: "bundle", progress: p })}\n`);
-    },
-  });
-  process.stdout.write(`HARREK_EVENT ${JSON.stringify({ type: "bundle_done" })}\n`);
+  // Optional bundle cache: bundle once, keep the folder between runs (GitHub Actions cache),
+  // and reuse it while the Remotion source has not changed.
+  const cacheDir = process.env.HARREK_REMOTION_BUNDLE_DIR || "";
+  const cacheOn = cacheDir && process.env.HARREK_REMOTION_BUNDLE_CACHE === "1";
+  const readyFlag = cacheOn ? path.join(cacheDir, ".bundle-ready") : "";
+  let serveUrl;
+  if (cacheOn && fs.existsSync(readyFlag)) {
+    serveUrl = cacheDir;
+    process.stdout.write(`HARREK_EVENT ${JSON.stringify({ type: "bundle_cached" })}\n`);
+  } else {
+    const bundleStart = Date.now();
+    process.stdout.write(`HARREK_EVENT ${JSON.stringify({ type: "bundle_start" })}\n`);
+    serveUrl = await bundle({
+      entryPoint: entry,
+      publicDir,
+      outDir: cacheOn ? cacheDir : undefined,
+      onProgress: (p) => {
+        if (p % 25 === 0) process.stdout.write(`HARREK_EVENT ${JSON.stringify({ type: "bundle", progress: p })}\n`);
+      },
+    });
+    process.stdout.write(`HARREK_EVENT ${JSON.stringify({ type: "bundle_done", seconds: (Date.now() - bundleStart) / 1000 })}\n`);
+    if (cacheOn) fs.writeFileSync(readyFlag, String(Date.now()));
+  }
 
   for (const job of jobs) {
     const inputProps = { ...job.scene, duration: job.renderDuration, width: job.width, height: job.height, fps: job.fps };
