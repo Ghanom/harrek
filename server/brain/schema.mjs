@@ -1,6 +1,6 @@
 // Storyboard schema: option normalization, strict normalization, validation, and deterministic repair.
 // The brain (LLM or mock) must return JSON that passes validateStoryboard().
-import { TEMPLATES, engineOf } from "../pipeline/templates.mjs";
+import { TEMPLATES, engineOf, AI_TEMPLATE } from "../pipeline/templates.mjs";
 
 export const ROLES = ["hook", "problem", "feature", "solution", "proof", "result", "statement", "cta"];
 export const TRANSITIONS = ["fade", "slide", "zoom", "wipe"];
@@ -33,6 +33,7 @@ const TEXT_LIMITS = {
   feature_grid: { headline: 28, subtext: 36 },
   stat_counter: { headline: 36, subtext: 60 },
   result_cta: { headline: 36, subtext: 58 },
+  ai_scene: { headline: 60, subtext: 80 },
 };
 
 export function visibleLength(text) {
@@ -102,12 +103,9 @@ export function normalizeStoryboard(raw, opts) {
 
   const scenes0 = rawScenes.map((r, i) => {
     const s = r && typeof r === "object" ? r : {};
-    let template = TEMPLATES[s.template] ? s.template : null;
-    if (!template) {
-      const role = ROLES.includes(s.role) ? s.role : i === 0 ? "hook" : i === rawScenes.length - 1 ? "cta" : "feature";
-      template = ROLE_DEFAULT_TEMPLATE[role];
-    }
-    const role = ROLES.includes(s.role) ? s.role : TEMPLATES[template].roles[0];
+    // Legacy storyboard files keep their explicit old template. New scenes are always AI-generated.
+    const template = s.template && TEMPLATES[s.template] && !TEMPLATES[s.template].ai ? s.template : AI_TEMPLATE;
+    const role = ROLES.includes(s.role) ? s.role : i === 0 ? "hook" : i === rawScenes.length - 1 ? "cta" : "feature";
     const tool = engineOf(template);
     const items = Array.isArray(s.items) ? s.items.map((x) => cleanText(String(x), 80)).filter(Boolean) : [];
     const num = Number(s.number);
@@ -122,7 +120,8 @@ export function normalizeStoryboard(raw, opts) {
       items,
       narration: cleanText(s.narration, 500),
       motion: cleanText(s.motion, 240),
-      cta: "",
+      html: template === AI_TEMPLATE && typeof s.html === "string" ? s.html : "",
+      cta: cleanText(s.cta ?? "", 26),
       number: Number.isFinite(num) ? num : null,
       prefix: cleanText(s.prefix ?? "", 8),
       suffix: cleanText(s.suffix ?? "", 8),
@@ -178,10 +177,11 @@ export function normalizeStoryboard(raw, opts) {
 
   // CTA belongs on the closing scene.
   const last = scenes[scenes.length - 1];
-  if (last.template === "result_cta") last.cta = cleanText(last.cta, 26) || opts.cta;
+  if (last.template === "result_cta" || last.template === AI_TEMPLATE) last.cta = cleanText(last.cta, 26) || opts.cta;
 
   return {
     title: cleanText(raw.title, 90) || "فيديو حرّك",
+    reference: raw.reference && typeof raw.reference === "object" ? raw.reference : null,
     totalDuration: opts.duration,
     fps,
     width: opts.width,
@@ -206,12 +206,16 @@ export function validateStoryboard(sb, opts) {
   if (!Array.isArray(sb.scenes) || sb.scenes.length < 2) return [...errors, "at least 2 scenes are required"];
   if (sb.scenes.length > 10) errors.push("at most 10 scenes are allowed");
 
+  const hasAi = sb.scenes.some((s) => s.template === AI_TEMPLATE);
   const first = sb.scenes[0];
   const last = sb.scenes[sb.scenes.length - 1];
-  if (first && !["hook_cube", "kinetic_text"].includes(first.template)) {
-    errors.push("the first scene must use template hook_cube or kinetic_text");
+  // Legacy storyboards (old storyboardPath examples) keep the fixed-template rules.
+  if (!hasAi) {
+    if (first && !["hook_cube", "kinetic_text"].includes(first.template)) {
+      errors.push("the first scene must use template hook_cube or kinetic_text");
+    }
+    if (last && last.template !== "result_cta") errors.push("the last scene must use template result_cta");
   }
-  if (last && last.template !== "result_cta") errors.push("the last scene must use template result_cta");
 
   let sum = 0;
   sb.scenes.forEach((s, i) => {
@@ -264,7 +268,9 @@ export function validateStoryboard(sb, opts) {
   if (Math.abs(sum - opts.duration) > 0.1) errors.push(`total scene duration is ${sum.toFixed(2)}s but the requested video is ${opts.duration}s`);
 
   const engines = new Set(sb.scenes.map((s) => engineOf(s.template)));
-  if (!engines.has("hyperframes") || !engines.has("remotion")) {
+  if (hasAi) {
+    if (!engines.has("hyperframes")) errors.push("AI storyboards must contain at least one hyperframes scene");
+  } else if (!engines.has("hyperframes") || !engines.has("remotion")) {
     errors.push("the storyboard must use both engines: at least one hyperframes scene and at least one remotion scene");
   }
   return errors;
@@ -315,8 +321,9 @@ export function repairStoryboard(sb, opts) {
     return fixScene(copy);
   });
   // Enforce first / last templates.
-  if (scenes.length && !["hook_cube", "kinetic_text"].includes(scenes[0].template)) scenes[0].template = "hook_cube";
-  if (scenes.length && scenes[scenes.length - 1].template !== "result_cta") scenes[scenes.length - 1].template = "result_cta";
+  const anyAi = scenes.some((s) => s.template === AI_TEMPLATE);
+  if (!anyAi && scenes.length && !["hook_cube", "kinetic_text"].includes(scenes[0].template)) scenes[0].template = "hook_cube";
+  if (!anyAi && scenes.length && scenes[scenes.length - 1].template !== "result_cta") scenes[scenes.length - 1].template = "result_cta";
   // Narration must fit the scene: trim to the limit.
   for (const s of scenes) {
     const dur = Number.isFinite(s.duration) && s.duration > 0 ? s.duration : opts.duration / scenes.length;
@@ -330,7 +337,7 @@ export function repairStoryboard(sb, opts) {
     s.narration = trim(s.narration, Math.max(8, narrationLimit(s.duration)));
     s.headline = trim(s.headline, TEXT_LIMITS[s.template].headline);
     s.subtext = trim(s.subtext, TEXT_LIMITS[s.template].subtext);
-    if (s.template === "result_cta") s.cta = trim(s.cta || opts.cta, 26);
+    if (s.template === "result_cta" || s.template === AI_TEMPLATE) s.cta = trim(s.cta || opts.cta, 26);
   }
   return out;
 }

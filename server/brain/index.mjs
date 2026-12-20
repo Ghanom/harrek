@@ -1,8 +1,8 @@
-// Brain facade: plan → validate (with retries) → revise. Falls back to the mock provider when
-// no OpenRouter key exists or the LLM path fails, and says so in the job notes.
+// Brain facade: plan → validate (with retries) → revise. Every scene is AI-generated; there is no
+// mock/template fallback for client jobs (failures throw a clear error).
 import { getConfig } from "../env.mjs";
 import { callOpenRouter } from "./openrouter.mjs";
-import { mockPlan, mockRevise } from "./mock.mjs";
+import { mockRevise } from "./mock.mjs";
 import { normalizeStoryboard, validateStoryboard, repairStoryboard } from "./schema.mjs";
 import { systemPrompt, userPrompt, retryPrompt, revisePrompt, reattachStoryboard } from "./prompt.mjs";
 
@@ -30,18 +30,11 @@ function scrubStoryboard(sb) {
   return sb;
 }
 
-function noticeForMock() {
-  return "لم يتم العثور على مفتاح OpenRouter (OPENROUTER_API_KEY). يعمل الاستوديو الآن بالمزوّد الوهمي (mock) بـ storyboard تجريبي. أضف المفتاح في ملف .env لتشغيل العقل الحقيقي.";
-}
-
 export async function createPlan({ options, brand, reference, log = () => {} }) {
   const cfg = getConfig();
   if (!cfg.hasOpenRouterKey) {
-    log("brain: no OpenRouter key → mock provider");
-    const storyboard = mockPlan(options);
-    const errors = validateStoryboard(storyboard, options);
-    if (errors.length) throw new Error(`mock storyboard failed validation: ${errors.join("; ")}`);
-    return { storyboard, provider: "mock", model: "mock-storyboard", notice: noticeForMock(), retries: 0, notes: [] };
+    // No mock/template fallback for client jobs: scenes must be written by the LLM.
+    throw new Error("OPENROUTER_API_KEY غير مضبوط: توليد المشاهد بالذكاء الاصطناعي يتطلب مفتاح OpenRouter (OPENROUTER_API_KEY is required for AI scene generation)");
   }
 
   const messages = [
@@ -52,7 +45,7 @@ export async function createPlan({ options, brand, reference, log = () => {} }) 
   for (let attempt = 0; attempt <= MAX_SCHEMA_RETRIES; attempt++) {
     try {
       log(`brain: calling OpenRouter (attempt ${attempt + 1}/${MAX_SCHEMA_RETRIES + 1})`);
-      const res = await callOpenRouter(messages, { temperature: attempt === 0 ? 0.6 : 0.35 });
+      const res = await callOpenRouter(messages, { temperature: attempt === 0 ? 0.6 : 0.35, maxTokens: 9000 });
       messages.push({ role: "assistant", content: JSON.stringify(res.data) });
       let storyboard;
       let errors;
@@ -76,17 +69,12 @@ export async function createPlan({ options, brand, reference, log = () => {} }) 
     }
   }
 
-  // LLM path failed completely: keep the studio usable with the mock storyboard, clearly labelled.
-  log("brain: LLM failed → falling back to mock storyboard");
-  const storyboard = mockPlan(options);
-  return {
-    storyboard,
-    provider: "mock",
-    model: "mock-storyboard",
-    notice: `تعذّر الحصول على storyboard صالح من OpenRouter (${cfg.model}). تم استخدام الـ mock مؤقتاً. آخر خطأ: ${notes[notes.length - 1] || "غير معروف"}`,
-    retries: MAX_SCHEMA_RETRIES,
-    notes,
-  };
+  // No fallback to fixed templates: fail with a clear reason.
+  log("brain: LLM failed to produce a valid storyboard");
+  const err = new Error(`تعذّر توليد storyboard صالح من OpenRouter (${cfg.model}) بعد ${MAX_SCHEMA_RETRIES + 1} محاولات — آخر خطأ: ${notes[notes.length - 1] || "غير معروف"}`);
+  err.code = "STORYBOARD_GENERATION_FAILED";
+  err.notes = notes;
+  throw err;
 }
 
 export async function revisePlan({ storyboard, failures, options, brand, reference, provider, log = () => {} }) {
@@ -100,7 +88,7 @@ export async function revisePlan({ storyboard, failures, options, brand, referen
     ];
     for (let attempt = 0; attempt <= 1; attempt++) {
       try {
-        const res = await callOpenRouter(messages, { temperature: 0.4 });
+        const res = await callOpenRouter(messages, { temperature: 0.4, maxTokens: 9000 });
         messages.push({ role: "assistant", content: JSON.stringify(res.data) });
         const next = scrubStoryboard(normalizeStoryboard(res.data, options));
         const errors = validateStoryboard(next, options);
