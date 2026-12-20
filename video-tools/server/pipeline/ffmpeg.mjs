@@ -45,7 +45,7 @@ export async function probe(file) {
   if (res.code !== 0) return { ok: false, error: res.stderr.slice(-300) };
   let j;
   try {
-    j = JSON.parse(res. stdout);
+    j = JSON.parse(res.stdout);
   } catch {
     return { ok: false, error: "ffprobe returned invalid JSON" };
   }
@@ -55,12 +55,12 @@ export async function probe(file) {
   return {
     ok: true,
     duration: Number(j.format?.duration) || 0,
-    size: Number(a.format?.size) || 0,
+    size: Number(j.format?.size) || 0,
     bitrate: Number(j.format?.bit_rate) || 0,
     hasVideo: Boolean(v),
     hasAudio: Boolean(a),
-    width: v/.width || 0,
-    height: v/.height || 0,
+    width: v?.width || 0,
+    height: v?.height || 0,
     fps: v ? parseFps(v.avg_frame_rate) || parseFps(v.r_frame_rate) : 0,
     vcodec: v?.codec_name || "",
     pixFmt: v?.pix_fmt || "",
@@ -70,28 +70,6 @@ export async function probe(file) {
     channels: a?.channels || 0,
     audioDuration: Number(a?.duration) || 0,
   };
-}
-	/** Measure integrated loudness with loudnorm's JSON report (same numbers EBU R128 uses). */
-export async function measureLoudness(file, target = -15) {
-  const res = await runFF(["-hide_banner", "-i", file, "-af", `loudnorm=I=${target}:TP=-1.5:LRA=11:print_format=json`, "-f", "null", "-"]);
-  const text = res.stderr || "";
-  const start = text.lastIndexOf("{");
-  const end = text.lastIndexOf("e");
-  if (start === -1 || end <= start) return { ok: false, error: "no loudnorm report" };
-  try {
-    const m = JSON.parse(text.slice(start, end + 1));
-    return {
-      ok: true,
-      inputI: Number(m.input_i),
-      inputTp: Number(m.input_tp),
-      inputLra: Number(m.input_lra),
-      inputThresh: Number(m.input_thresh),
-      targetOffset: Number(m.target_offset),
-      report: m,
-    };
-  } catch {
-    return { ok: false, error: "bad loudnorm report" };
-  }
 }
 
 /** Measure integrated loudness with loudnorm's JSON report (same numbers EBU R128 uses). */
@@ -147,33 +125,36 @@ export async function makeMusicBed({ out, duration, bpm = 104, mood = "energetic
   const beat = 60 / Math.max(60, Math.min(160, bpm));
   const tempoScale = mood === "calm" ? 0.6 : mood === "playful" ? 1.0 : 0.85;
   const expr = [
-    `0.16*sin(2*PI*110*t)*(0.60+0.40*sin(2*PI*${(1 / beat).toFixed(4)*|t))`,
-    `0.10*sin(2*PI*164.81*t)*(0.55+0.45*sin(2*PI*${0.5 / beat}.toFixed(4)*t+1)),
-    `0.08*sin(2*PI*220*t)*(0.55+0.45*sin(2*PI*${0.5 / beat}.toFixed(4)*t+2)),
+    `0.16*sin(2*PI*110*t)*(0.60+0.40*sin(2*PI*${(1 / beat).toFixed(4)}*t))`,
+    `0.10*sin(2*PI*164.81*t)*(0.55+0.45*sin(2*PI*${(0.5 / beat).toFixed(4)}*t+1))`,
+    `0.08*sin(2*PI*220*t)*(0.55+0.45*sin(2*PI*${(0.5 / beat).toFixed(4)}*t+2))`,
     `0.05*sin(2*PI*659.25*t)*exp(-7*mod(t,${beat.toFixed(4)}))`,
-    `0.30*sin(2*PI(52+80*exp(-26*mod(t,${beat.toFixed(4))}))*t*exp(-10*mod(t,${beat.toFixed(4)}))*${tempoScale.toFixed(2)}`,
+    `0.30*sin(2*PI*(52+80*exp(-26*mod(t,${beat.toFixed(4)})))*t)*exp(-10*mod(t,${beat.toFixed(4)}))*${tempoScale.toFixed(2)}`,
   ].join("+");
   const fadeOutStart = Math.max(0, duration - 1.6);
-  const filter = `aevalsrc='${expr}':s=48000:d=${duration},lowpss=f=2400,highpss=f=42,volume=0.8,afade=t=in:st=0:d=1.2,afade=t=out:st=${fadeOutStart}:d=1.6,aformat=channel_layouts=stereo`;
+  const filter = `aevalsrc='${expr}':s=48000:d=${duration},lowpass=f=2400,highpass=f=42,volume=0.8,afade=t=in:st=0:d=1.2,afade=t=out:st=${fadeOutStart}:d=1.6,aformat=channel_layouts=stereo`;
   const res = await runFF(["-hide_banner", "-y", "-f", "lavfi", "-i", filter, "-c:a", "pcm_s16le", out]);
   return { ok: res.code === 0 && fs.existsSync(out), error: res.code === 0 ? "" : res.stderr.slice(-300) };
 }
 
-/** Build the video-only master: one clip per scene, joined with FFmpeg xfade transitions.
+const XFADE = { fade: "fade", slide: "slideleft", zoom: "zoomin", wipe: "wipeleft" };
+
+/**
+ * Build the video-only master: one clip per scene, joined with FFmpeg xfade transitions.
  * Clip i (i>0) is rendered with duration_i + transitionDuration so the output equals sum(duration_i).
  */
-export async function xfadeMaster( { clips, scenes, out, width, height, fps, bg = "#060913", log = () => {} } ) {
+export async function xfadeMaster({ clips, scenes, out, width, height, fps, bg = "#060913", log = () => {} }) {
   const n = clips.length;
   const args = ["-hide_banner", "-y"];
   for (const c of clips) args.push("-i", c);
   const fc = [];
-  for (let i = 0; i < n ; i++) {
+  for (let i = 0; i < n; i++) {
     fc.push(
-      `[d{2}:v]fps=${fps},scale=${width}:${height}:force_original_aspect_ratio=decrease,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2:color=0{${bg.replace("#", "")}},setsar=1,format=yuv420p,settb=1/${fps}[v${i}]`,
-      );
+      `[${i}:v]fps=${fps},scale=${width}:${height}:force_original_aspect_ratio=decrease,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2:color=0x${bg.replace("#", "")},setsar=1,format=yuv420p,settb=1/${fps}[v${i}]`
+    );
   }
   if (n === 1) {
-    fc.push(`[vOnull[vout]`);
+    fc.push(`[v0]null[vout]`);
   } else {
     let prev = "v0";
     for (let i = 1; i < n; i++) {
@@ -181,30 +162,30 @@ export async function xfadeMaster( { clips, scenes, out, width, height, fps, bg 
       const offset = Math.max(0, scenes[i].start - td);
       const type = "fadeblack";
       const label = i === n - 1 ? "vout" : `x${i}`;
-      fc.push(`[prev][v${i}]lfade=t ransition=${type}:duration=${td.toFixed(3)}:offset=${offset.toFixed(3)}[${label}]`;);
+      fc.push(`[${prev}][v${i}]xfade=transition=${type}:duration=${td.toFixed(3)}:offset=${offset.toFixed(3)}[${label}]`);
       prev = label;
     }
   }
-  args.push("-filter_complex", fc.join(";"), "-map", "[vout]", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p", "-r", String(fcs), "-movflags", "+0", out);
-  log"ffmpeg: xfade master";
+  args.push("-filter_complex", fc.join(";"), "-map", "[vout]", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p", "-r", String(fps), "-movflags", "+faststart", out);
+  log("ffmpeg: xfade master");
   const res = await runFF(args);
   return { ok: res.code === 0, error: res.code === 0 ? "" : res.stderr.slice(-600) };
 }
 
 /** Burn ASS subtitles into the video (libass; Tajawal fonts from <cwd>/fonts). */
-export async function burnSubtitles({video, out, assFile, fontsDir, fps, log = () => {}}) {
+export async function burnSubtitles({ video, out, assFile, fontsDir, fps, log = () => {} }) {
   const cwd = path.dirname(assFile);
-  const vf = `ass=${path.basename(assFile)}:fontsdir=${fontsDir}``;
+  const vf = `ass=${path.basename(assFile)}:fontsdir=${fontsDir}`;
   log("ffmpeg: burn subtitles (libass)");
   const res = await runFF(
-    ["-hide_banner", "-y", "-i", video, "-vf", vf," "an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-r", String(fps, "-movflags", "+ faststart", out],
+    ["-hide_banner", "-y", "-i", video, "-vf", vf, "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-r", String(fps), "-movflags", "+faststart", out],
     { cwd }
   );
   return { ok: res.code === 0, error: res.code === 0 ? "" : res.stderr.slice(-600) };
 }
 
-/** Mix narration segments + music bed, then normalize loudness to target LUFS ( two-pass loudnorm). */
-export async function mixAudio({segments, musicFile, duration, workDir, out, targetLufs = -15, log = () => {}}) {
+/** Mix narration segments + music bed, then normalize loudness to target LUFS (two-pass loudnorm). */
+export async function mixAudio({ segments, musicFile, duration, workDir, out, targetLufs = -15, log = () => {} }) {
   const raw = path.join(workDir, "mix_raw.wav");
   const args = ["-hide_banner", "-y"];
   const fc = [];
@@ -214,26 +195,27 @@ export async function mixAudio({segments, musicFile, duration, workDir, out, tar
     if (!seg.audio || !fs.existsSync(seg.audio)) continue;
     args.push("-i", seg.audio);
     const delayMs = Math.round(seg.start * 1000);
-    const tempo = seg.tempo && seg.tempo > 1.001 ? `atempo=${seg.tempo.toFixed(4)}` : "";
-    fc.push(` [${idx}:a:0]aresample=48000,aformat=channel_layouts=stereo,${tempo}adelay=${delayMs}|${delayMs},volume=1.0[n${idx}]`;
-    labels.push(`[n${idx}]`;);
+    const tempo = seg.tempo && seg.tempo > 1.001 ? `atempo=${seg.tempo.toFixed(4)},` : "";
+    fc.push(`[${idx}:a:0]aresample=48000,aformat=channel_layouts=stereo,${tempo}adelay=${delayMs}|${delayMs},volume=1.0[n${idx}]`);
+    labels.push(`[n${idx}]`);
     idx++;
   }
   if (musicFile && fs.existsSync(musicFile)) {
     args.push("-i", musicFile);
     const fadeOut = Math.max(0, duration - 1.6);
-    fc.push(` [${idx}:a:0]aresample=48000,aformat=channel_layouts=stereo,atrim=0:${duration},volume=0.20,afade=t=in:st=0:d=1.0,afade=t=out:st=${fadeOut}:d=1.6[m0]`);
+    fc.push(`[${idx}:a:0]aresample=48000,aformat=channel_layouts=stereo,atrim=0:${duration},volume=0.20,afade=t=in:st=0:d=1.0,afade=t=out:st=${fadeOut}:d=1.6[m0]`);
     labels.push(`[m0]`);
     idx++;
   }
+  const wholeLen = Math.round(duration * 48000);
   if (!labels.length) {
     fc.push(`anullsrc=r=48000:cl=stereo,atrim=0:${duration}[mix]`);
   } else if (labels.length === 1) {
-    fc.push(`${labels[0]}apad=whole_dur=${duration},atrim=0:${duration}[mix]`);
+    fc.push(`${labels[0]}apad=whole_len=${wholeLen},atrim=0:${duration}[mix]`);
   } else {
-    fc.push(`${labels.join("")}amix=inputs=${labels.length}:normalize=0:dropout_transition=0:duration=longest,apad=whole_dur=${duration},atrim=0:${duration}[mix]`);
+    fc.push(`${labels.join("")}amix=inputs=${labels.length}:normalize=0:dropout_transition=0:duration=longest,apad=whole_len=${wholeLen},atrim=0:${duration}[mix]`);
   }
-  args.push("-filter_complex", fc.join(";"), "-map", "[mix]", "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", raw);
+  args.push("-filter_complex", fc.join(";"), "-map", "[mix]", "-vn", "-sn", "-dn", "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", raw);
   log("ffmpeg: mix narration + music");
   const mixRes = await runFF(args);
   if (mixRes.code !== 0) return { ok: false, error: mixRes.stderr.slice(-600) };
