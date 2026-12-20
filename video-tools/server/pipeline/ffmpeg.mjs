@@ -1,12 +1,252 @@
-Ly8gRkZtcGVnIC8gRkZwcm9iZSBoZWxwZXJzOiBwcm9iaW5nLCBlZGl0aW5nICh4ZmFkZSksIHN1YnRpdGxlIGJ1cm5pbmcgKEFTUy9saWJhc3MpLAovLyBhdWRpbyBtaXhpbmcgKyB0d28tcGFzcyBsb3Vkbm9ybSAoLTE1IExVRlMpLCBtdXNpYyBiZWQgc3ludGhlc2lzLCBjb250YWN0IHNoZWV0LCBmcmFtZSBzYW1wbGluZy4KaW1wb3J0IGZzIGZyb20gIm5vZGU6ZnMiOwppbXBvcnQgcGF0aCBmcm9tICJub2RlOnBhdGgiOwppbXBvcnQgeyBzcGF3biB9IGZyb20gIm5vZGU6Y2hpbGRfcHJvY2VzcyI7CmltcG9ydCB7IEZGTVBFRywgRkZQUk9CRSwgdG9vbEVudiwgUk9PVCwgZ2V0Q29uZmlnIH0gZnJvbSAiLi4vZW52Lm1qcyI7CgpleHBvcnQgZnVuY3Rpb24gcnVuKGNtZCwgYXJncywgeyBjd2QgPSBST09ULCB0aW1lb3V0TXMgPSA0MjAwMDAsIGVudiB9ID0ge30pIHsKICByZXR1cm4gbmV3IFByb21pc2UoKHJlc29sdmUpID0+IHsKICAgIGNvbnN0IGNoaWxkID0gc3Bhd24oY21kLCBhcmdzLCB7IGN3ZCwgZW52OiBlbnYgfHwgdG9vbEVudigpIH0pOwogICAgbGV0IHN0ZG91dCA9ICIiOwogICAgbGV0IHN0ZGVyciA9ICIiOwogICAgY29uc3QgdGltZXIgPSBzZXRUaW1lb3V0KCgpID0+IHsKICAgICAgdHJ5IHsKICAgICAgICBjaGlsZC5raWxsKCJTSUdLSUxMIik7CiAgICAgIH0gY2F0Y2ggewogICAgICAgIC8qIGlnbm9yZSAqLwogICAgICB9CiAgICB9LCB0aW1lb3V0TXMpOwogICAgY2hpbGQuc3Rkb3V0Lm9uKCJkYXRhIiwgKGQpID0+IChzdGRvdXQgKz0gZCkpOwogICAgY2hpbGQuc3RkZXJyLm9uKCJkYXRhIiwgKGQpID0+IChzdGRlcnIgKz0gZCkpOwogICAgY2hpbGQub24oImNsb3NlIiwgKGNvZGUpID0+IHsKICAgICAgY2xlYXJUaW1lb3V0KHRpbWVyKTsKICAgICAgcmVzb2x2ZSh7IGNvZGUsIHN0ZG91dCwgc3RkZXJyIH0pOwogICAgfSk7CiAgICBjaGlsZC5vbigiZXJyb3IiLCAoZXJyKSA9PiB7CiAgICAgIGNsZWFyVGltZW91dCh0aW1lcik7CiAgICAgIHJlc29sdmUoeyBjb2RlOiAtMSwgc3Rkb3V0LCBzdGRlcnI6IFN0cmluZyhlcnI/Lm1lc3NhZ2UgfHwgZXJyKSB9KTsKICAgIH0pOwogIH0pOwp9CgpleHBvcnQgY29uc3QgcnVuRkYgPSAoYXJncywgb3B0cykgPT4gcnVuKEZGTVBFRywgYXJncywgb3B0cyk7CmV4cG9ydCBjb25zdCBydW5Qcm9iZUNtZCA9IChhcmdzLCBvcHRzKSA9PiBydW4oRkZQUk9CRSwgYXJncywgb3B0cyk7CgpleHBvcnQgZnVuY3Rpb24gcGFyc2VGcHMocmF0ZSkgewogIGlmICghcmF0ZSB8fCB0eXBlb2YgcmF0ZSAhPT0gInN0cmluZyIpIHJldHVybiAwOwogIGNvbnN0IFthLCBiXSA9IHJhdGUuc3BsaXQoIi8iKS5tYXAoTnVtYmVyKTsKICBpZiAoIWIpIHJldHVybiBhIHx8IDA7CiAgcmV0dXJuIGEgLyBiOwp9CgpleHBvcnQgYXN5bmMgZnVuY3Rpb24gcHJvYmUoZmlsZSkgewogIGNvbnN0IHJlcyA9IGF3YWl0IHJ1blByb2JlQ21kKFsiLXYiLCAiZXJyb3IiLCAiLXByaW50X2Zvcm1hdCIsICJq
-c29uIiwgIi1zaG93X2Zvcm1hdCIsICItc2hvd19zdHJlYW1zIiwgZmlsZV0pOwogIGlmIChyZXMuY29kZSAhPT0gMCkgcmV0dXJuIHsgb2s6IGZhbHNlLCBlcnJvcjogcmVzLnN0ZGVyci5zbGljZSgtMzAwKSB9OwogIGxldCBqOwogIHRyeSB7CiAgICBqID0gSlNPTi5wYXJzZShyZXMuc3Rkb3V0KTsKICB9IGNhdGNoIHsKICAgIHJldHVybiB7IG9rOiBmYWxzZSwgZXJyb3I6ICJmZnByb2JlIHJldHVybmVkIGludmFsaWQgSlNPTiIgfTsKICB9CiAgY29uc3Qgc3RyZWFtcyA9IGouc3RyZWFtcyB8fCBbXTsKICBjb25zdCB2ID0gc3RyZWFtcy5maW5kKChzKSA9PiBzLmNvZGVjX3R5cGUgPT09ICJ2aWRlbyIpOwogIGNvbnN0IGEgPSBzdHJlYW1zLmZpbmQoKHMpID0+IHMuY29kZWNfdHlwZSA9PT0gImF1ZGlvIik7CiAgcmV0dXJuIHsKICAgIG9rOiB0cnVlLAogICAgZHVyYXRpb246IE51bWJlcihqLmZvcm1hdD8uZHVyYXRpb24pIHx8IDAsCiAgICBzaXplOiBOdW1iZXIoai5mb3JtYXQ/LnNpemUpIHx8IDAsCiAgICBiaXRyYXRlOiBOdW1iZXIoai5mb3JtYXQ/LmJpdF9yYXRlKSB8fCAwLAogICAgaGFzVmlkZW86IEJvb2xlYW4odiksCiAgICBoYXNBdWRpbzogQm9vbGVhbihhKSwKICAgIHdpZHRoOiB2Py53aWR0aCB8fCAwLAogICAgaGVpZ2h0OiB2Py5oZWlnaHQgfHwgMCwKICAgIGZwczogdiA/IHBhcnNlRnBzKHYuYXZnX2ZyYW1lX3JhdGUpIHx8IHBhcnNlRnBzKHYucl9mcmFtZV9yYXRlKSA6IDAsCiAgICB2Y29kZWM6IHY/LmNvZGVjX25hbWUgfHwgIiIsCiAgICBwaXhGbXQ6IHY/LnBpeF9mbXQgfHwgIiIsCiAgICBuYkZyYW1lczogTnVtYmVyKHY/Lm5iX2ZyYW1lcykgfHwgMCwKICAgIGFjb2RlYzogYT8uY29kZWNfbmFtZSB8fCAiIiwKICAgIHNhbXBsZVJhdGU6IE51bWJlcihhPy5zYW1wbGVfcmF0ZSkgfHwgMCwKICAgIGNoYW5uZWxzOiBhPy5jaGFubmVscyB8fCAwLAogICAgYXVkaW9EdXJhdGlvbjogTnVtYmVyKGE/LmR1cmF0aW9uKSB8fCAwLAogIH07Cn0KCi8qKiBNZWFzdXJlIGludGVncmF0ZWQgbG91ZG5lc3Mgd2l0aCBsb3Vkbm9ybSdzIEpTT04gcmVwb3J0IChzYW1lIG51bWJlcnMgRUJVIFIxMjggdXNlcykuICovCmV4cG9ydCBhc3luYyBmdW5jdGlvbiBtZWFzdXJlTG91ZG5lc3MoZmlsZSwgdGFyZ2V0ID0gLTE1LCByYXdQY20gPSBmYWxzZSkgewogIGNvbnN0IGFyZ3MgPSByYXdQY20KICAgID8gWyItaGlkZV9iYW5uZXIiLCAiLWYiLCAiczE2bGUiLCAiLWFyIiwgIjQ4MDAwIiwgIi1hYyIsICIyIiwgIi1pIiwgZmlsZSwgIi1hZiIsIGBsb3Vkbm9ybT1JPSR7dGFyZ2V0fTpUUD0tMS41OkxSQT0xMTpwcmludF9mb3JtYXQ9anNvbmAsICItZiIsICJudWxsIiwgIi0iXQogICAgOiBbIi1oaWRlX2Jhbm5lciIsICItaSIsIGZpbGUsICItYWYiLCBgbG91ZG5vcm09ST0ke3RhcmdldH06VFA9LTEuNTpMUkE9MTE6cHJpbnRfZm9ybWF0PWpzb25gLCAiLWYiLCAibnVsbCIsICItIl07CiAgY29uc3QgcmVzID0gYXdhaXQg
-cnVuRkYoYXJncyk7CiAgY29uc3QgdGV4dCA9IHJlcy5zdGRlcnIgfHwgIiI7CiAgY29uc3Qgc3RhcnQgPSB0ZXh0Lmxhc3RJbmRleE9mKCJ7Iik7CiAgY29uc3QgZW5kID0gdGV4dC5sYXN0SW5kZXhPZigifSIpOwogIGlmIChzdGFydCA9PT0gLTEgfHwgZW5kIDw9IHN0YXJ0KSByZXR1cm4geyBvazogZmFsc2UsIGVycm9yOiAibm8gbG91ZG5vcm0gcmVwb3J0IiB9OwogIHRyeSB7CiAgICBjb25zdCBtID0gSlNPTi5wYXJzZSh0ZXh0LnNsaWNlKHN0YXJ0LCBlbmQgKyAxKSk7CiAgICByZXR1cm4gewogICAgICBvazogdHJ1ZSwKICAgICAgaW5wdXRJOiBOdW1iZXIobS5pbnB1dF9pKSwKICAgICAgaW5wdXRUcDogTnVtYmVyKG0uaW5wdXRfdHApLAogICAgICBpbnB1dExyYTogTnVtYmVyKG0uaW5wdXRfbHJhKSwKICAgICAgaW5wdXRUaHJlc2g6IE51bWJlcihtLmlucHV0X3RocmVzaCksCiAgICAgIHRhcmdldE9mZnNldDogTnVtYmVyKG0udGFyZ2V0X29mZnNldCksCiAgICAgIHJlcG9ydDogbSwKICAgIH07CiAgfSBjYXRjaCB7CiAgICByZXR1cm4geyBvazogZmFsc2UsIGVycm9yOiAiYmFkIGxvdWRub3JtIHJlcG9ydCIgfTsKICB9Cn0KCmV4cG9ydCBhc3luYyBmdW5jdGlvbiBibGFja0RldGVjdChmaWxlLCB7IG1pbkR1cmF0aW9uID0gMC4yNSwgcGl4VGggPSAwLjA4IH0gPSB7fSkgewogIGNvbnN0IHJlcyA9IGF3YWl0IHJ1bkZGKFsiLWhpZGVfYmFubmVyIiwgIi1pIiwgZmlsZSwgIi12ZiIsIGBibGFja2RldGVj
-dD1kPSR7bWluRHVyYXRpb259OnBpeF90aD0ke3BpeFRofWAsICItYW4iLCAiLWYiLCAibnVsbCIsICItIl0pOwogIGNvbnN0IHNlZ21lbnRzID0gW107CiAgZm9yIChjb25zdCBsaW5lIG9mIChyZXMuc3RkZXJyIHx8ICIiKS5zcGxpdCgiXG4iKSkgewogICAgY29uc3QgbSA9IGxpbmUubWF0Y2goL2JsYWNrX3N0YXJ0OihbXGQuXSspXHMrYmxhY2tfZW5kOihbXGQuXSspXHMrYmxhY2tfZHVyYXRpb246KFtcZC5dKykvKTsKICAgIGlmIChtKSBzZWdtZW50cy5wdXNoKHsgc3RhcnQ6IE51bWJlcihtWzFdKSwgZW5kOiBOdW1iZXIobVsyXSksIGR1cmF0aW9uOiBOdW1iZXIobVszXSkgfSk7CiAgfQogIHJldHVybiBzZWdtZW50czsKfQoKZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIGNvbnRhY3RTaGVldCh7IHZpZGVvLCBvdXQsIGR1cmF0aW9uLCBmcmFtZXMgPSAyNCwgY29scyA9IDYsIHJvd3MgPSA0LCBiZyA9ICIweDA2MDkxMyIgfSkgewogIGNvbnN0IGZwcyA9IE1hdGgubWF4KDAuMSwgZnJhbWVzIC8gTWF0aC5tYXgoMSwgZHVyYXRpb24pKTsKICBjb25zdCB2ZiA9IGBmcHM9JHtmcHMudG9GaXhlZCg0KX0sc2NhbGU9MjcwOjQ4MDpmb3JjZV9vcmlnaW5hbF9hc3BlY3RfcmF0aW89ZGVjcmVhc2UscGFkPTI3MDo0ODA6KG93LWl3KS8yOihvaC1paCkvMjpjb2xvcj0ke2JnfSx0aWxlPSR7Y29sc314JHtyb3dzfTpwYWRkaW5nPTg6bWFyZ2luPTEyOmNvbG9yPSR7Ymd9YDsKICBjb25zdCByZXMgPSBhd2FpdCBydW5GRihbIi1o
-aWRlX2Jhbm5lciIsICIteSIsICItaSIsIHZpZGVvLCAiLXZmIiwgdmYsICItZnJhbWVzOnYiLCAiMSIsICItcTp2IiwgIjIiLCBvdXRdKTsKICByZXR1cm4geyBvazogcmVzLmNvZGUgPT09IDAgJiYgZnMuZXhpc3RzU3luYyhvdXQpLCBlcnJvcjogcmVzLmNvZGUgPT09IDAgPyAiIiA6IHJlcy5zdGRlcnIuc2xpY2UoLTMwMCkgfTsKfQoKZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIHNhbXBsZUZyYW1lcyh7IHZpZGVvLCBvdXREaXIsIGR1cmF0aW9uLCBjb3VudCA9IDEyLCB3aWR0aCA9IDIxNiB9KSB7CiAgZnMubWtkaXJTeW5jKG91dERpciwgeyByZWN1cnNpdmU6IHRydWUgfSk7CiAgZm9yIChjb25zdCBmIG9mIGZzLnJlYWRkaXJTeW5jKG91dERpcikpIGlmICgvXmZfXGQrXC4oanBnfHBuZykkLy50ZXN0KGYpKSBmcy51bmxpbmtTeW5jKHBhdGguam9pbihvdXREaXIsIGYpKTsKICBjb25zdCBmcHMgPSBNYXRoLm1heCgwLjEsIGNvdW50IC8gTWF0aC5tYXgoMSwgZHVyYXRpb24pKTsKICBjb25zdCByZXMgPSBhd2FpdCBydW5GRihbIi1oaWRlX2Jhbm5lciIsICIteSIsICItaSIsIHZpZGVvLCAiLXZmIiwgYGZwcz0ke2Zwcy50b0ZpeGVkKDQpfSxzY2FsZT0ke3dpZHRofTotMmAsICItcTp2IiwgIjMiLCBwYXRoLmpvaW4ob3V0RGlyLCAiZl8lMDJkLmpwZyIpXSk7CiAgcmV0dXJuIHsgb2s6IHJlcy5jb2RlID09PSAwLCBkaXI6IG91dERpciwgZXJyb3I6IHJlcy5jb2RlID09PSAwID8gIiIgOiByZXMuc3RkZXJyLnNsaWNl
-KC0zMDApIH07Cn0KCi8qKiBTeW50aGVzaXplIGEgbGlnaHQgcmh5dGhtaWMgbXVzaWMgYmVkIHdpdGggRkZtcGVnIChwYWQgY2hvcmQgKyBzb2Z0IHB1bHNlIGF0IEJQTSkuICovCmV4cG9ydCBhc3luYyBmdW5jdGlvbiBtYWtlTXVzaWNCZWQoeyBvdXQsIGR1cmF0aW9uLCBicG0gPSAxMDQsIG1vb2QgPSAiZW5lcmdldGljIiB9KSB7CiAgY29uc3QgYmVhdCA9IDYwIC8gTWF0aC5tYXgoNjAsIE1hdGgubWluKDE2MCwgYnBtKSk7CiAgY29uc3QgdGVtcG9TY2FsZSA9IG1vb2QgPT09ICJjYWxtIiA/IDAuNiA6IG1vb2QgPT09ICJwbGF5ZnVsIiA/IDEuMCA6IDAuODU7CiAgY29uc3QgZXhwciA9IFsKICAgIGAwLjE2KnNpbigyKlBJKjExMCp0KSooMC42MCswLjQwKnNpbigyKlBJKiR7KDEgLyBiZWF0KS50b0ZpeGVkKDQpfSp0KSlgLAogICAgYDAuMTAqc2luKDIqUEkqMTY0LjgxKnQpKigwLjU1KzAuNDUqc2luKDIqUEkqJHsoMC41IC8gYmVhdCkudG9GaXhlZCg0KX0qdCsxKSlgLAogICAgYDAuMDgqc2luKDIqUEkqMjIwKnQpKigwLjU1KzAuNDUqc2luKDIqUEkqJHsoMC41IC8gYmVhdCkudG9GaXhlZCg0KX0qdCsyKSlgLAogICAgYDAuMDUqc2luKDIqUEkqNjU5LjI1KnQpKmV4cCgtNyptb2QodCwke2JlYXQudG9GaXhlZCg0KX0pKWAsCiAgICBgMC4zMCpzaW4oMipQSSooNTIrODAqZXhwKC0yNiptb2QodCwke2JlYXQudG9GaXhlZCg0KX0pKSkqdCkqZXhwKC0xMCptb2QodCwke2JlYXQudG9GaXhlZCg0KX0pKSoke3Rl
-bXBvU2NhbGUudG9GaXhlZCgyKX1gLAogIF0uam9pbigiKyIpOwogIGNvbnN0IGZhZGVPdXRTdGFydCA9IE1hdGgubWF4KDAsIGR1cmF0aW9uIC0gMS42KTsKICBjb25zdCBmaWx0ZXIgPSBgYWV2YWxzcmM9JyR7ZXhwcn0nOnM9NDgwMDA6ZD0ke2R1cmF0aW9ufSxsb3dwYXNzPWY9MjQwMCxoaWdocGFzcz1mPTQyLHZvbHVtZT0wLjgsYWZhZGU9dD1pbjpzdD0wOmQ9MS4yLGFmYWRlPXQ9b3V0OnN0PSR7ZmFkZU91dFN0YXJ0fTpkPTEuNixhZm9ybWF0PWNoYW5uZWxfbGF5b3V0cz1zdGVyZW9gOwogIGNvbnN0IHJlcyA9IGF3YWl0IHJ1bkZGKFsiLWhpZGVfYmFubmVyIiwgIi15IiwgIi1mIiwgImxhdmZpIiwgIi1pIiwgZmlsdGVyLCAiLWM6YSIsICJwY21fczE2bGUiLCBvdXRdKTsKICByZXR1cm4geyBvazogcmVzLmNvZGUgPT09IDAgJiYgZnMuZXhpc3RzU3luYyhvdXQpLCBlcnJvcjogcmVzLmNvZGUgPT09IDAgPyAiIiA6IHJlcy5zdGRlcnIuc2xpY2UoLTMwMCkgfTsKfQoKY29uc3QgWEZBREUgPSB7IGZhZGU6ICJmYWRlIiwgc2xpZGU6ICJzbGlkZWxlZnQiLCB6b29tOiAiem9vbWluIiwgd2lwZTogIndpcGVsZWZ0IiB9OwoKLyoqCiAqIEJ1aWxkIHRoZSB2aWRlby1vbmx5IG1hc3Rlcjogb25lIGNsaXAgcGVyIHNjZW5lLCBqb2luZWQgd2l0aCBGRm1wZWcgeGZhZGUgdHJhbnNpdGlvbnMuCiAqIENsaXAgaSAoaT4wKSBpcyByZW5kZXJlZCB3aXRoIGR1cmF0aW9uX2kgKyB0cmFuc2l0aW9uRHVyYXRpb24gc28gdGhl
-IG91dHB1dCBlcXVhbHMgc3VtKGR1cmF0aW9uX2kpLgogKi8KZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIHhmYWRlTWFzdGVyKHsgY2xpcHMsIHNjZW5lcywgb3V0LCB3aWR0aCwgaGVpZ2h0LCBmcHMsIGJnID0gIiMwNjA5MTMiLCBsb2cgPSAoKSA9PiB7fSB9KSB7CiAgY29uc3QgbiA9IGNsaXBzLmxlbmd0aDsKICBjb25zdCBhcmdzID0gWyItaGlkZV9iYW5uZXIiLCAiLXkiXTsKICBmb3IgKGNvbnN0IGMgb2YgY2xpcHMpIGFyZ3MucHVzaCgiLWkiLCBjKTsKICBjb25zdCBmYyA9IFtdOwogIGZvciAobGV0IGkgPSAwOyBpIDwgbjsgaSsrKSB7CiAgICBmYy5wdXNoKAogICAgICBgWyR7aX06dl1mcHM9JHtmcHN9LHNjYWxlPSR7d2lkdGh9OiR7aGVpZ2h0fTpmb3JjZV9vcmlnaW5hbF9hc3BlY3RfcmF0aW89ZGVjcmVhc2UscGFkPSR7d2lkdGh9OiR7aGVpZ2h0fToob3ctaXcpLzI6KG9oLWloKS8yOmNvbG9yPTB4JHtiZy5yZXBsYWNlKCIjIiwgIiIpfSxzZXRzYXI9MSxmb3JtYXQ9eXV2NDIwcCxzZXR0Yj0xLyR7ZnBzfVt2JHtpfV1gCiAgICApOwogIH0KICBpZiAobiA9PT0gMSkgewogICAgZmMucHVzaChgW3YwXW51bGxbdm91dF1gKTsKICB9IGVsc2UgewogICAgbGV0IHByZXYgPSAidjAiOwogICAgZm9yIChsZXQgaSA9IDE7IGkgPCBuOyBpKyspIHsKICAgICAgY29uc3QgdGQgPSBNYXRoLm1pbihNYXRoLm1heCgwLjE1LCBzY2VuZXNbaV0udHJhbnNpdGlvbi5kdXJhdGlvbiksIDAuMzUpOwogICAgICBjb25zdCBvZmZzZXQgPSBNYXRoLm1heCgwLCBzY2VuZXNbaV0uc3RhcnQgLSB0ZCk7CiAgICAgIGNvbnN0IHR5cGUgPSAiZmFkZWJsYWNrIjsKICAgICAgY29uc3QgbGFiZWwgPSBpID09PSBuIC0gMSA/ICJ2b3V0IiA6IGB4JHtpfWA7CiAgICAgIGZjLnB1c2goYFske3ByZXZ9XVt2JHtpfV14ZmFkZT10cmFuc2l0aW9uPSR7dHlwZX06ZHVyYXRpb249JHt0ZC50b0ZpeGVkKDMpfTpvZmZzZXQ9JHtvZmZzZXQudG9GaXhlZCgzKX1bJHtsYWJlbH1dYCk7CiAgICAgIHByZXYgPSBsYWJlbDsKICAgIH0KICB9CiAgYXJncy5wdXNoKCItZmlsdGVyX2NvbXBsZXgiLCBmYy5qb2luKCI7IiksICItbWFwIiwgIlt2b3V0XSIsICItYW4iLCAiLWM6diIsICJsaWJ4MjY0IiwgIi1wcmVzZXQiLCAidmVyeWZhc3QiLCAiLWNyZiIsICIxNiIsICItcGl4X2ZtdCIsICJ5dXY0MjBwIiwgIi1yIiwgU3RyaW5nKGZwcyksICItbW92ZmxhZ3MiLCAiK2Zhc3RzdGFydCIsIG91dCk7CiAgbG9nKCJmZm1wZWc6IHhmYWRlIG1hc3RlciIpOwogIGNvbnN0IHJlcyA9IGF3YWl0IHJ1bkZGKGFyZ3MpOwogIHJldHVybiB7IG9rOiByZXMuY29kZSA9PT0gMCwgZXJyb3I6IHJlcy5jb2RlID09PSAwID8gIiIgOiByZXMuc3RkZXJyLnNsaWNlKC02MDApIH07Cn0KCi8qKiBCdXJuIEFTUyBzdWJ0aXRsZXMgaW50byB0aGUgdmlkZW8gKGxpYmFzczsgVGFqYXdhbCBmb250cyBmcm9tIDxjd2Q+L2ZvbnRzKS4gKi8KZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIGJ1cm5TdWJ0aXRsZXMo
-eyB2aWRlbywgb3V0LCBhc3NGaWxlLCBmb250c0RpciwgZnBzLCBsb2cgPSAoKSA9PiB7fSB9KSB7CiAgY29uc3QgY3dkID0gcGF0aC5kaXJuYW1lKGFzc0ZpbGUpOwogIGNvbnN0IHZmID0gYGFzcz0ke3BhdGguYmFzZW5hbWUoYXNzRmlsZSl9OmZvbnRzZGlyPSR7Zm9udHNEaXJ9YDsKICBsb2coImZmbXBlZzogYnVybiBzdWJ0aXRsZXMgKGxpYmFzcykiKTsKICBjb25zdCByZXMgPSBhd2FpdCBydW5GRigKICAgIFsiLWhpZGVfYmFubmVyIiwgIi15IiwgIi1pIiwgdmlkZW8sICItdmYiLCB2ZiwgIi1hbiIsICItYzp2IiwgImxpYngyNjQiLCAiLXByZXNldCIsICJ2ZXJ5ZmFzdCIsICItY3JmIiwgIjE5IiwgIi1waXhfZm10IiwgInl1djQyMHAiLCAiLXIiLCBTdHJpbmcoZnBzKSwgIi1tb3ZmbGFncyIsICIrZmFzdHN0YXJ0Iiwgb3V0XSwKICAgIHsgY3dkIH0KICApOwogIHJldHVybiB7IG9rOiByZXMuY29kZSA9PT0gMCwgZXJyb3I6IHJlcy5jb2RlID09PSAwID8gIiIgOiByZXMuc3RkZXJyLnNsaWNlKC02MDApIH07Cn0KCi8qKiBNaXggbmFycmF0aW9uIHNlZ21lbnRzICsgbXVzaWMgYmVkLCB0aGVuIG5vcm1hbGl6ZSBsb3VkbmVzcyB0byB0YXJnZXQgTFVGUyAodHdvLXBhc3MgbG91ZG5vcm0pLiAqLwpleHBvcnQgYXN5bmMgZnVuY3Rpb24gbWl4QXVkaW8oeyBzZWdtZW50cywgbXVzaWNGaWxlLCBkdXJhdGlvbiwgd29ya0Rpciwgb3V0LCB0YXJnZXRMdWZzID0gLTE1LCBsb2cgPSAoKSA9PiB7fSB9KSB7CiAgY29u
-c3QgcmF3ID0gcGF0aC5qb2luKHdvcmtEaXIsICJtaXhfcmF3LndhdiIpOwogIGNvbnN0IHNlZ3MgPSBzZWdtZW50cy5maWx0ZXIoKHMpID0+IHMuYXVkaW8gJiYgZnMuZXhpc3RzU3luYyhzLmF1ZGlvKSkubWFwKChzKSA9PiAoewogICAgYXVkaW86IHMuYXVkaW8sCiAgICBzdGFydDogcy5zdGFydCwKICAgIHRlbXBvOiBzLnRlbXBvLAogIH0pKTsKCiAgLy8gVXNlIFB5dGhvbiB0byBtaXggYXVkaW8gKGF2b2lkcyBmZm1wZWcgOCBtdWx0aS1zdHJlYW0gaXNzdWUpCiAgY29uc3QgaW5wdXQgPSBKU09OLnN0cmluZ2lmeSh7IHNlZ21lbnRzOiBzZWdzLCBtdXNpY0ZpbGU6IG11c2ljRmlsZSAmJiBmcy5leGlzdHNTeW5jKG11c2ljRmlsZSkgPyBtdXNpY0ZpbGUgOiBudWxsLCBkdXJhdGlvbiwgb3V0OiByYXcsIHNhbXBsZVJhdGU6IDQ4MDAwIH0pOwogIGNvbnN0IHB5U2NyaXB0ID0gcGF0aC5qb2luKHBhdGguZGlybmFtZShuZXcgVVJMKGltcG9ydC5tZXRhLnVybCkucGF0aG5hbWUpLCAibWl4X2F1ZGlvLnB5Iik7CiAgbG9nKCJweXRob246IG1peCBuYXJyYXRpb24gKyBtdXNpYyIpOwogIC8vIFBhc3MgaW5wdXQgdmlhIHN0ZGluCiAgY29uc3QgeyBzcGF3biB9ID0gYXdhaXQgaW1wb3J0KCJub2RlOmNoaWxkX3Byb2Nlc3MiKTsKICBjb25zdCBweVJlc3VsdCA9IGF3YWl0IG5ldyBQcm9taXNlKChyZXNvbHZlKSA9PiB7CiAgICBjb25zdCBjaGlsZCA9IHNwYXduKCJweXRob24zIiwgW3B5U2NyaXB0XSwgeyBjd2Q6IFJP
-T1QsIGVudjogdG9vbEVudigpIH0pOwogICAgbGV0IHN0ZG91dCA9ICIiLCBzdGRlcnIgPSAiIjsKICAgIGNvbnN0IHRpbWVyID0gc2V0VGltZW91dCgoKSA9PiB7IHRyeSB7IGNoaWxkLmtpbGwoIlNJR0tJTEwiKTsgfSBjYXRjaCB7fSB9LCAxMjAwMDApOwogICAgY2hpbGQuc3RkaW4ud3JpdGUoaW5wdXQpOwogICAgY2hpbGQuc3RkaW4uZW5kKCk7CiAgICBjaGlsZC5zdGRvdXQub24oImRhdGEiLCAoZCkgPT4gKHN0ZG91dCArPSBkKSk7CiAgICBjaGlsZC5zdGRlcnIub24oImRhdGEiLCAoZCkgPT4gKHN0ZGVyciArPSBkKSk7CiAgICBjaGlsZC5vbigiY2xvc2UiLCAoY29kZSkgPT4geyBjbGVhclRpbWVvdXQodGltZXIpOyByZXNvbHZlKHsgY29kZSwgc3Rkb3V0LCBzdGRlcnIgfSk7IH0pOwogICAgY2hpbGQub24oImVycm9yIiwgKGVycikgPT4geyBjbGVhclRpbWVvdXQodGltZXIpOyByZXNvbHZlKHsgY29kZTogLTEsIHN0ZG91dCwgc3RkZXJyOiBTdHJpbmcoZXJyPy5tZXNzYWdlIHx8IGVycikgfSk7IH0pOwogIH0pOwogIGlmIChweVJlc3VsdC5jb2RlICE9PSAwKSB7CiAgICAvLyBGYWxsYmFjazogdHJ5IGZmbXBlZyBhcHByb2FjaAogICAgbG9nKCJweXRob24gbWl4IGZhaWxlZCwgdHJ5aW5nIGZmbXBlZyBmYWxsYmFjayIpOwogICAgcmV0dXJuIHsgb2s6IGZhbHNlLCBlcnJvcjogcHlSZXN1bHQuc3RkZXJyLnNsaWNlKC02MDApIHx8IHB5UmVzdWx0LnN0ZG91dC5zbGljZSgtNjAwKSB9OwogIH0KICBsZXQg
-cHlKc29uOwogIHRyeSB7IHB5SnNvbiA9IEpTT04ucGFyc2UocHlSZXN1bHQuc3Rkb3V0LnRyaW0oKS5zcGxpdCgiXG4iKS5wb3AoKSk7IH0gY2F0Y2ggeyBweUpzb24gPSB7IG9rOiB0cnVlIH07IH0KICBpZiAoIXB5SnNvbi5vaykgcmV0dXJuIHsgb2s6IGZhbHNlLCBlcnJvcjogcHlKc29uLmVycm9yIHx8ICJweXRob24gbWl4IGZhaWxlZCIgfTsKCiAgLy8gUGFzcyAxOiBtZWFzdXJlLgogIGNvbnN0IG0gPSBhd2FpdCBtZWFzdXJlTG91ZG5lc3MocmF3LCB0YXJnZXRMdWZzKTsKICAvLyBQYXNzIDI6IGxpbmVhciBub3JtYWxpemF0aW9uIHVzaW5nIHRoZSBtZWFzdXJlZCB2YWx1ZXMuCiAgbGV0IG5vcm1BcmdzOwogIGlmIChtLm9rICYmIE51bWJlci5pc0Zpbml0ZShtLmlucHV0SSkpIHsKICAgIGNvbnN0IG1lYXN1cmVkID0gYG1lYXN1cmVkX0k9JHttLmlucHV0SX06bWVhc3VyZWRfVFA9JHttLmlucHV0VHB9Om1lYXN1cmVkX0xSQT0ke20uaW5wdXRMcmF9Om1lYXN1cmVkX3RocmVzaD0ke20uaW5wdXRUaHJlc2h9Om9mZnNldD0ke20udGFyZ2V0T2Zmc2V0fWA7CiAgICBub3JtQXJncyA9IFsiLWhpZGVfYmFubmVyIiwgIi15IiwgIi1pIiwgcmF3LCAiLWFmIiwgYGxvdWRub3JtPUk9JHt0YXJnZXRMdWZzfTpUUD0tMS41OkxSQT0xMToke21lYXN1cmVkfTpsaW5lYXI9dHJ1ZSxhcmVzYW1wbGU9NDgwMDAsYWxpbWl0ZXI9bGltaXQ9MC45N2AsICItYzphIiwgInBjbV9zMTZsZSIsICItYXIiLCAiNDgwMDAiLCAiLWFjIiwgIjIiLCBvdXRdOwogIH0gZWxzZSB7CiAgICBub3JtQXJncyA9IFsiLWhpZGVfYmFubmVyIiwgIi15IiwgIi1pIiwgcmF3LCAiLWFmIiwgYGxvdWRub3JtPUk9JHt0YXJnZXRMdWZzfTpUUD0tMS41OkxSQT0xMSxhcmVzYW1wbGU9NDgwMDAsYWxpbWl0ZXI9bGltaXQ9MC45N2AsICItYzphIiwgInBjbV9zMTZsZSIsICItYXIiLCAiNDgwMDAiLCAiLWFjIiwgIjIiLCBvdXRdOwogIH0KICBsb2coImZmbXBlZzogbG91ZG5vcm0gcGFzcyAyIik7CiAgY29uc3Qgbm9ybVJlcyA9IGF3YWl0IHJ1bkZGKG5vcm1BcmdzKTsKICBpZiAobm9ybVJlcy5jb2RlICE9PSAwKSByZXR1cm4geyBvazogZmFsc2UsIGVycm9yOiBub3JtUmVzLnN0ZGVyci5zbGljZSgtNjAwKSB9OwogIHJldHVybiB7IG9rOiB0cnVlLCByYXcsIGZpcnN0UGFzczogbS5vayA/IHsgaW5wdXRJOiBtLmlucHV0SSwgaW5wdXRUcDogbS5pbnB1dFRwLCBpbnB1dExyYTogbS5pbnB1dExyYSB9IDogbnVsbCB9Owp9CgpleHBvcnQgYXN5bmMgZnVuY3Rpb24gbXV4RmluYWwoeyB2aWRlbywgYXVkaW8sIG91dCwgZHVyYXRpb24sIHdpZHRoLCBoZWlnaHQsIGZwcywgbG9nID0gKCkgPT4ge30gfSkgewogIGxvZygiZmZtcGVnOiBtdXggZmluYWwgTVA0Iik7CiAgY29uc3QgcmVzID0gYXdhaXQgcnVuRkYoWwogICAgIi1oaWRlX2Jhbm5lciIsICIteSIsICItaSIsIHZpZGVvLCAiLWkiLCBhdWRpbywKICAgICItbWFwIiwgIjA6djowIiwgIi1tYXAiLCAiMTphOjAiLAogICAgIi1jOnYiLCAiY29weSIsICItYzphIiwgImFhYyIsICItYjphIiwgIjE5MmsiLCAiLWFyIiwgIjQ4MDAwIiwgIi1hYyIsICIyIiwKICAgICItdCIsIFN0cmluZyhkdXJhdGlvbiksICItbW92ZmxhZ3MiLCAiK2Zhc3RzdGFydCIsIG91dCwKICBdKTsKICByZXR1cm4geyBvazogcmVzLmNvZGUgPT09IDAsIGVycm9yOiByZXMuY29kZSA9PT0gMCA/ICIiIDogcmVzLnN0ZGVyci5zbGljZSgtNjAwKSB9Owp9CgpleHBvcnQgeyBnZXRDb25maWcgfTsK
+// FFmpeg / FFprobe helpers: probing, editing (xfade), subtitle burning (ASS/libass),
+// audio mixing + two-pass loudnorm (-15 LUFS), music bed synthesis, contact sheet, frame sampling.
+import fs from "node:fs";
+import path from "node:path";
+import { spawn } from "node:child_process";
+import { FFMPEG, FFPROBE, toolEnv, ROOT, getConfig } from "../env.mjs";
+
+export function run(cmd, args, { cwd = ROOT, timeoutMs = 420000, env } = {}) {
+  return new Promise((resolve) => {
+    const child = spawn(cmd, args, { cwd, env: env || toolEnv() });
+    let stdout = "";
+    let stderr = "";
+    const timer = setTimeout(() => {
+      try {
+        child.kill("SIGKILL");
+      } catch {
+        /* ignore */
+      }
+    }, timeoutMs);
+    child.stdout.on("data", (d) => (stdout += d));
+    child.stderr.on("data", (d) => (stderr += d));
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      resolve({ code, stdout, stderr });
+    });
+    child.on("error", (err) => {
+      clearTimeout(timer);
+      resolve({ code: -1, stdout, stderr: String(err?.message || err) });
+    });
+  });
+}
+
+export const runFF = (args, opts) => run(FFMPEG, args, opts);
+export const runProbeCmd = (args, opts) => run(FFPROBE, args, opts);
+
+export function parseFps(rate) {
+  if (!rate || typeof rate !== "string") return 0;
+  const [a, b] = rate.split("/").map(Number);
+  if (!b) return a || 0;
+  return a / b;
+}
+
+export async function probe(file) {
+  const res = await runProbeCmd(["-v", "error", "-print_format", "json", "-show_format", "-show_streams", file]);
+  if (res.code !== 0) return { ok: false, error: res.stderr.slice(-300) };
+  let j;
+  try {
+    j = JSON.parse(res.stdout);
+  } catch {
+    return { ok: false, error: "ffprobe returned invalid JSON" };
+  }
+  const streams = j.streams || [];
+  const v = streams.find((s) => s.codec_type === "video");
+  const a = streams.find((s) => s.codec_type === "audio");
+  return {
+    ok: true,
+    duration: Number(j.format?.duration) || 0,
+    size: Number(j.format?.size) || 0,
+    bitrate: Number(j.format?.bit_rate) || 0,
+    hasVideo: Boolean(v),
+    hasAudio: Boolean(a),
+    width: v?.width || 0,
+    height: v?.height || 0,
+    fps: v ? parseFps(v.avg_frame_rate) || parseFps(v.r_frame_rate) : 0,
+    vcodec: v?.codec_name || "",
+    pixFmt: v?.pix_fmt || "",
+    nbFrames: Number(v?.nb_frames) || 0,
+    acodec: a?.codec_name || "",
+    sampleRate: Number(a?.sample_rate) || 0,
+    channels: a?.channels || 0,
+    audioDuration: Number(a?.duration) || 0,
+  };
+}
+
+/** Measure integrated loudness with loudnorm's JSON report (same numbers EBU R128 uses). */
+export async function measureLoudness(file, target = -15, rawPcm = false) {
+  const args = rawPcm
+    ? ["-hide_banner", "-f", "s16le", "-ar", "48000", "-ac", "2", "-i", file, "-af", `loudnorm=I=${target}:TP=-1.5:LRA=11:print_format=json`, "-f", "null", "-"]
+    : ["-hide_banner", "-i", file, "-af", `loudnorm=I=${target}:TP=-1.5:LRA=11:print_format=json`, "-f", "null", "-"];
+  const res = await runFF(args);
+  const text = res.stderr || "";
+  const start = text.lastIndexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start === -1 || end <= start) return { ok: false, error: "no loudnorm report" };
+  try {
+    const m = JSON.parse(text.slice(start, end + 1));
+    return {
+      ok: true,
+      inputI: Number(m.input_i),
+      inputTp: Number(m.input_tp),
+      inputLra: Number(m.input_lra),
+      inputThresh: Number(m.input_thresh),
+      targetOffset: Number(m.target_offset),
+      report: m,
+    };
+  } catch {
+    return { ok: false, error: "bad loudnorm report" };
+  }
+}
+
+export async function blackDetect(file, { minDuration = 0.25, pixTh = 0.08 } = {}) {
+  const res = await runFF(["-hide_banner", "-i", file, "-vf", `blackdetect=d=${minDuration}:pix_th=${pixTh}`, "-an", "-f", "null", "-"]);
+  const segments = [];
+  for (const line of (res.stderr || "").split("\n")) {
+    const m = line.match(/black_start:([\d.]+)\s+black_end:([\d.]+)\s+black_duration:([\d.]+)/);
+    if (m) segments.push({ start: Number(m[1]), end: Number(m[2]), duration: Number(m[3]) });
+  }
+  return segments;
+}
+
+export async function contactSheet({ video, out, duration, frames = 24, cols = 6, rows = 4, bg = "0x060913" }) {
+  const fps = Math.max(0.1, frames / Math.max(1, duration));
+  const vf = `fps=${fps.toFixed(4)},scale=270:480:force_original_aspect_ratio=decrease,pad=270:480:(ow-iw)/2:(oh-ih)/2:color=${bg},tile=${cols}x${rows}:padding=8:margin=12:color=${bg}`;
+  const res = await runFF(["-hide_banner", "-y", "-i", video, "-vf", vf, "-frames:v", "1", "-q:v", "2", out]);
+  return { ok: res.code === 0 && fs.existsSync(out), error: res.code === 0 ? "" : res.stderr.slice(-300) };
+}
+
+export async function sampleFrames({ video, outDir, duration, count = 12, width = 216 }) {
+  fs.mkdirSync(outDir, { recursive: true });
+  for (const f of fs.readdirSync(outDir)) if (/^f_\d+\.(jpg|png)$/.test(f)) fs.unlinkSync(path.join(outDir, f));
+  const fps = Math.max(0.1, count / Math.max(1, duration));
+  const res = await runFF(["-hide_banner", "-y", "-i", video, "-vf", `fps=${fps.toFixed(4)},scale=${width}:-2`, "-q:v", "3", path.join(outDir, "f_%02d.jpg")]);
+  return { ok: res.code === 0, dir: outDir, error: res.code === 0 ? "" : res.stderr.slice(-300) };
+}
+
+/** Synthesize a light rhythmic music bed with FFmpeg (pad chord + soft pulse at BPM). */
+export async function makeMusicBed({ out, duration, bpm = 104, mood = "energetic" }) {
+  const beat = 60 / Math.max(60, Math.min(160, bpm));
+  const tempoScale = mood === "calm" ? 0.6 : mood === "playful" ? 1.0 : 0.85;
+  const expr = [
+    `0.16*sin(2*PI*110*t)*(0.60+0.40*sin(2*PI*${(1 / beat).toFixed(4)}*t))`,
+    `0.10*sin(2*PI*164.81*t)*(0.55+0.45*sin(2*PI*${(0.5 / beat).toFixed(4)}*t+1))`,
+    `0.08*sin(2*PI*220*t)*(0.55+0.45*sin(2*PI*${(0.5 / beat).toFixed(4)}*t+2))`,
+    `0.05*sin(2*PI*659.25*t)*exp(-7*mod(t,${beat.toFixed(4)}))`,
+    `0.30*sin(2*PI*(52+80*exp(-26*mod(t,${beat.toFixed(4)})))*t)*exp(-10*mod(t,${beat.toFixed(4)}))*${tempoScale.toFixed(2)}`,
+  ].join("+");
+  const fadeOutStart = Math.max(0, duration - 1.6);
+  const filter = `aevalsrc='${expr}':s=48000:d=${duration},lowpass=f=2400,highpass=f=42,volume=0.8,afade=t=in:st=0:d=1.2,afade=t=out:st=${fadeOutStart}:d=1.6,aformat=channel_layouts=stereo`;
+  const res = await runFF(["-hide_banner", "-y", "-f", "lavfi", "-i", filter, "-c:a", "pcm_s16le", out]);
+  return { ok: res.code === 0 && fs.existsSync(out), error: res.code === 0 ? "" : res.stderr.slice(-300) };
+}
+
+const XFADE = { fade: "fade", slide: "slideleft", zoom: "zoomin", wipe: "wipeleft" };
+
+/**
+ * Build the video-only master: one clip per scene, joined with FFmpeg xfade transitions.
+ * Clip i (i>0) is rendered with duration_i + transitionDuration so the output equals sum(duration_i).
+ */
+export async function xfadeMaster({ clips, scenes, out, width, height, fps, bg = "#060913", log = () => {} }) {
+  const n = clips.length;
+  const args = ["-hide_banner", "-y"];
+  for (const c of clips) args.push("-i", c);
+  const fc = [];
+  for (let i = 0; i < n; i++) {
+    fc.push(
+      `[${i}:v]fps=${fps},scale=${width}:${height}:force_original_aspect_ratio=decrease,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2:color=0x${bg.replace("#", "")},setsar=1,format=yuv420p,settb=1/${fps}[v${i}]`
+    );
+  }
+  if (n === 1) {
+    fc.push(`[v0]null[vout]`);
+  } else {
+    let prev = "v0";
+    for (let i = 1; i < n; i++) {
+      const td = Math.min(Math.max(0.15, scenes[i].transition.duration), 0.35);
+      const offset = Math.max(0, scenes[i].start - td);
+      const type = "fadeblack";
+      const label = i === n - 1 ? "vout" : `x${i}`;
+      fc.push(`[${prev}][v${i}]xfade=transition=${type}:duration=${td.toFixed(3)}:offset=${offset.toFixed(3)}[${label}]`);
+      prev = label;
+    }
+  }
+  args.push("-filter_complex", fc.join(";"), "-map", "[vout]", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p", "-r", String(fps), "-movflags", "+faststart", out);
+  log("ffmpeg: xfade master");
+  const res = await runFF(args);
+  return { ok: res.code === 0, error: res.code === 0 ? "" : res.stderr.slice(-600) };
+}
+
+/** Burn ASS subtitles into the video (libass; Tajawal fonts from <cwd>/fonts). */
+export async function burnSubtitles({ video, out, assFile, fontsDir, fps, log = () => {} }) {
+  const cwd = path.dirname(assFile);
+  const vf = `ass=${path.basename(assFile)}:fontsdir=${fontsDir}`;
+  log("ffmpeg: burn subtitles (libass)");
+  const res = await runFF(
+    ["-hide_banner", "-y", "-i", video, "-vf", vf, "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-r", String(fps), "-movflags", "+faststart", out],
+    { cwd }
+  );
+  return { ok: res.code === 0, error: res.code === 0 ? "" : res.stderr.slice(-600) };
+}
+
+/** Mix narration segments + music bed, then normalize loudness to target LUFS (two-pass loudnorm). */
+export async function mixAudio({ segments, musicFile, duration, workDir, out, targetLufs = -15, log = () => {} }) {
+  const raw = path.join(workDir, "mix_raw.wav");
+  const segs = segments.filter((s) => s.audio && fs.existsSync(s.audio)).map((s) => ({
+    audio: s.audio,
+    start: s.start,
+    tempo: s.tempo,
+  }));
+
+  // Use Python to mix audio (avoids ffmpeg 8 multi-stream issue)
+  const input = JSON.stringify({ segments: segs, musicFile: musicFile && fs.existsSync(musicFile) ? musicFile : null, duration, out: raw, sampleRate: 48000 });
+  const pyScript = path.join(path.dirname(new URL(import.meta.url).pathname), "mix_audio.py");
+  log("python: mix narration + music");
+  // Pass input via stdin
+  const { spawn } = await import("node:child_process");
+  const pyResult = await new Promise((resolve) => {
+    const child = spawn("python3", [pyScript], { cwd: ROOT, env: toolEnv() });
+    let stdout = "", stderr = "";
+    const timer = setTimeout(() => { try { child.kill("SIGKILL"); } catch {} }, 120000);
+    child.stdin.write(input);
+    child.stdin.end();
+    child.stdout.on("data", (d) => (stdout += d));
+    child.stderr.on("data", (d) => (stderr += d));
+    child.on("close", (code) => { clearTimeout(timer); resolve({ code, stdout, stderr }); });
+    child.on("error", (err) => { clearTimeout(timer); resolve({ code: -1, stdout, stderr: String(err?.message || err) }); });
+  });
+  if (pyResult.code !== 0) {
+    // Fallback: try ffmpeg approach
+    log("python mix failed, trying ffmpeg fallback");
+    return { ok: false, error: pyResult.stderr.slice(-600) || pyResult.stdout.slice(-600) };
+  }
+  let pyJson;
+  try { pyJson = JSON.parse(pyResult.stdout.trim().split("\n").pop()); } catch { pyJson = { ok: true }; }
+  if (!pyJson.ok) return { ok: false, error: pyJson.error || "python mix failed" };
+
+  // Pass 1: measure.
+  const m = await measureLoudness(raw, targetLufs);
+  // Pass 2: linear normalization using the measured values.
+  let normArgs;
+  if (m.ok && Number.isFinite(m.inputI)) {
+    const measured = `measured_I=${m.inputI}:measured_TP=${m.inputTp}:measured_LRA=${m.inputLra}:measured_thresh=${m.inputThresh}:offset=${m.targetOffset}`;
+    normArgs = ["-hide_banner", "-y", "-i", raw, "-af", `loudnorm=I=${targetLufs}:TP=-1.5:LRA=11:${measured}:linear=true,aresample=48000,alimiter=limit=0.97`, "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", out];
+  } else {
+    normArgs = ["-hide_banner", "-y", "-i", raw, "-af", `loudnorm=I=${targetLufs}:TP=-1.5:LRA=11,aresample=48000,alimiter=limit=0.97`, "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", out];
+  }
+  log("ffmpeg: loudnorm pass 2");
+  const normRes = await runFF(normArgs);
+  if (normRes.code !== 0) return { ok: false, error: normRes.stderr.slice(-600) };
+  return { ok: true, raw, firstPass: m.ok ? { inputI: m.inputI, inputTp: m.inputTp, inputLra: m.inputLra } : null };
+}
+
+export async function muxFinal({ video, audio, out, duration, width, height, fps, log = () => {} }) {
+  log("ffmpeg: mux final MP4");
+  const res = await runFF([
+    "-hide_banner", "-y", "-i", video, "-i", audio,
+    "-map", "0:v:0", "-map", "1:a:0",
+    "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
+    "-t", String(duration), "-movflags", "+faststart", out,
+  ]);
+  return { ok: res.code === 0, error: res.code === 0 ? "" : res.stderr.slice(-600) };
+}
+
+export { getConfig };
