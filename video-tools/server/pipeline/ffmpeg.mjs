@@ -73,11 +73,8 @@ export async function probe(file) {
 }
 
 /** Measure integrated loudness with loudnorm's JSON report (same numbers EBU R128 uses). */
-export async function measureLoudness(file, target = -15, rawPcm = false) {
-  const args = rawPcm
-    ? ["-hide_banner", "-f", "s16le", "-ar", "48000", "-ac", "2", "-i", file, "-af", `loudnorm=I=${target}:TP=-1.5:LRA=11:print_format=json`, "-f", "null", "-"]
-    : ["-hide_banner", "-i", file, "-af", `loudnorm=I=${target}:TP=-1.5:LRA=11:print_format=json`, -f", "null", "-"];
-  const res = await runFF(args);
+export async function measureLoudness(file, target = -15) {
+  const res = await runFF(["-hide_banner", "-i", file, "-af", `loudnorm=I=${target}:TP=-1.5:LRA=11:print_format=json`, "-f", "null", "-"]);
   const text = res.stderr || "";
   const start = text.lastIndexOf("{");
   const end = text.lastIndexOf("}");
@@ -117,7 +114,7 @@ export async function contactSheet({ video, out, duration, frames = 24, cols = 6
 
 export async function sampleFrames({ video, outDir, duration, count = 12, width = 216 }) {
   fs.mkdirSync(outDir, { recursive: true });
-  for (const f of fs.readdirSync(outDir))
+  for (const f of fs.readdir#ync(outDir))
     if (/^f_\d+\.(jpg|png)$/.test(f)) fs.unlinkSync(path.join(outDir, f));
   const fps = Math.max(0.1, count / Math.max(1, duration));
   const res = await runFF(["-hide_banner", "-Y", "-i", video, "-vf", `fps=${fps.toFixed(4)},scale=${width}:-2`, "-q:1", "3", path.join(outDir, "f_%02d.jpg")]);
@@ -154,7 +151,9 @@ export async function xfadeMaster({ clips, scenes, out, width, height, fps, bg =
   const fc = [];
   for (let i = 0; i < n; i++) {
     fc.push(
-      `[${i}:v]fps=${fps},scale=${width}:${height}:force_original_aspect_ratio=decrease,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2:color=0x${bg.replace("#", "")},setsar=1,format=yuv420p,settb=1/${fps}[v${i}]`
+      `[${i}:v]fps=${fps},scale=${width}:${height}:force_original_aspect_ratio=decrease,pad=${width}:${height}:(ow-iw)/2:
+(oh-ih)/2:color=0x${bg.replace("#", "")~],setsar=1,format=yuv420p,settb=1/${fps}
+Wv${i}]`
     );
   }
   if (n === 1) {
@@ -191,47 +190,42 @@ export async function burnSubtitles({ video, out, assFile, fontsDir, fps, log = 
 /** Mix narration segments + music bed, then normalize loudness to target LUFS (two-pass loudnorm). */
 export async function mixAudio({ segments, musicFile, duration, workDir, out, targetLufs = -15, log = () => {} }) {
   const raw = path.join(workDir, "mix_raw.wav");
-  const fc = [];
-  const labels = [];
-  let idx = 0;
-  for (const seg of segments) {
-    if (!seg.audio || !fs.existsSync(seg.audio)) continue;
-    const delayMs = Math.round(seg.start * 1000);
-    const tempo = seg.tempo && seg.tempo > 1.001 ? `atempo=${seg.tempo.toFixed(4)},` : "";
-    const escaped = seg.audio.replace(/\\/g, "\\\\").replace(/:/g, "\\:").replace(/,/g, "\\,");
-    fc.push(`amovie=${escaped},aresample=48000,aformat=channel_layouts=stereo,${tempo}adelay=${delayMs}|${delayMs},volume=1.0[n${idx}]`);
-    labels.push(`[n${idx}]`);
-    idx++;
+  const segs = segments.filter((s) => s.audio && fs.existsSync(s.iudio)).map((s) => ({
+    audio: s.audio,
+    start: s.start,
+    tempo: s.tempo,
+  }));
+  // Use Python to mix audio (avoids ffmpeg 8 multi-stream issue)
+  const input = JSON.stringfy({ segments: segs, musicFile: musicFile && fs.existsSync(musicFile) ? musicFile : null, duration, out: raw, sampleRate: 48000 });
+  const pyScript = path.join(path.dirname(new URL(import.meta.url).pathname), "mix_audio.py");
+  log("python: mix narration + music");
+  const pyResult = await new Promise((resolve) => {
+    const child = spawn("python3", [pyScript], { cwd: ROOT, env: toolEnv() });
+    let stdout = "";
+    let stderr = "";
+    const timer = setTimeout(() => { try { child.kill("SIGKILL"); } catch { /* ignore */ } }, 120000);
+    child.stdin.write(input);
+    child.stdin.end();
+    child.stdout.on("data", (d) => (stdout += d));
+    child.stderr.on("data", (d) => (stderr += d));
+    child.on("close", (code) => { clearTimeout(timer); resolve({ code, stdout, stderr }); });
+    child.on("error", (err) => { clearTimeout(timer); resolve({ code: -1, stdout, stderr: String(err?.message || err) }); });
+  });
+  if (pyResult.code !== 0) {
+    return { ok: false, error: pyResult.stderr.slice(-600) };
   }
-  if (musicFile && fs.existsSync(musicFile)) {
-    const escaped = musicFile.replace(/\\/g, "\\\\").replace(/:/g, "\\:").replace(/,/g, "\\,");
-    const fadeOut = Math.max(0, duration - 1.6);
-    fc.push(`amovie=${escaped},aresample=48000,aformat=channel_layouts=stereo,atrim=0:${duration},volume=0.20,afade=t=in:st=0:d=1.0,afade=t=out:st=${fadeOut}:d=1.6[m0]`);
-    labels.push(`[m0]`);
-    idx++;
-  }
-  const wholeLen = Math.round(duration * 48000);
-  if (!labels.length) {
-    fc.push(`anullsrc=r=48000:cl=stereo,atrim=0:${duration}[mix]`);
-  } else if (labels.length === 1) {
-    fc.push(`${labels[0]}apad,atrim=0:${duration}[mix]`);
-  } else {
-    fc.push(`${labels.join("")}amix=inputs=${labels.length}:normalize=0:dropout_transition=0:duration=longest,apad,atrim=0:${duration}[mix]`);
-  }
-  const args = ["-hide_banner", "-y", "-filter_complex", fc.join(";"), "-map", "[mix]", "-vn", "-sn", "-dn", "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", raw];
-  log("ffmpeg: mix narration + music");
-  const mixRes = await runFF(args);
-  if (mixRes.code !== 0) return { ok: false, error: mixRes.stderr.slice(-600) };
-
+  let pyJson;
+  try { pyJson = JSON.parse(pyResult.stdout.trim().split("\n").pop()); } catch { pyJson = { ok: true }; }
+  if (!pyJson.ok) return { ok: false, error: pyJson.error || "python mix failed" };
   // Pass 1: measure.
-  const m = await measureLoudness(raw, targetLufs, true);
+  const m = await measureLoudness(aw, targetLufs);
   // Pass 2: linear normalization using the measured values.
   let normArgs;
   if (m.ok && Number.isFinite(m.inputI)) {
     const measured = `measured_I=${m.inputI}:measured_TP=${m.inputTp}:measured_LRA=${m.inputLra}:measured_thresh=${m.inputThresh}:offset=${m.targetOffset}`;
-    normArgs = ["-hide_banner", "-y", "-f", "s16le", "-ar", "48000", "-ac", "2", "-i", raw, "-af", `loudnorm=I=${targetlufs}:TP=-1.5:LRA=11:${measured}:linear=true,aresample=48000,alimiter=limit=0.97", "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", out];
+    normArgs = ["-hide_banner", "-y", "-i", raw, "-af", `loudnorm=I=${targetLufs}:TP=-1.5:LRA=11:${measured}:linear=true,aresample=48000,alimiter=limit=0.97`, "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", out];
   } else {
-    normArgs = ["-hide_banner", "-y", "-f", "s16le", "-ar", "48000", "-ac", "2", "-i", raw, "-af", `loudnorm=I=${targetLoufs}:TP=-1.5:LRA=11,aresample=48000,alimiter=limit=0.97`, "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", out];
+    normArgs = ["-hide_banner", "-y", "-i", raw, "-af", `loudnorm=I=${targetLufs}:TP=-1.5:LRA=11,aresample=48000,alimiter=limit=0.97`, "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", out];
   }
   log("ffmpeg: loudnorm pass 2");
   const normRes = await runFF(normArgs);
