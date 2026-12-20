@@ -158,9 +158,9 @@ export async function xfadeMaster({ clips, scenes, out, width, height, fps, bg =
   } else {
     let prev = "v0";
     for (let i = 1; i < n; i++) {
-      const td = scenes[i].transition.duration;
+      const td = Math.min(0.35, scenes[i].transition.duration);
       const offset = Math.max(0, scenes[i].start - td);
-      const type = XFADE[scenes[i].transition.type] || "fade";
+      const type = "fadeblack";
       const label = i === n - 1 ? "vout" : `x${i}`;
       fc.push(`[${prev}][v${i}]xfade=transition=${type}:duration=${td.toFixed(3)}:offset=${offset.toFixed(3)}[${label}]`);
       prev = label;
@@ -203,7 +203,7 @@ export async function mixAudio({ segments, musicFile, duration, workDir, out, ta
   if (musicFile && fs.existsSync(musicFile)) {
     args.push("-i", musicFile);
     const fadeOut = Math.max(0, duration - 1.6);
-    fc.push(`[${idx}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=0:${duration},volume=0.20,afade=t=in:st=0:d=1.0,afade=t=out:st=${fadeOut}:d=1.6[m0]`);
+    fc.push(`[${idx}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=0:${duration},volume=0.20,afade=t=in:st=0:d=1.0,afade=t=out:st=${fadeOut}:d=1.6,aformat=channel_layouts=stereo`);
     labels.push(`[m0]`);
     idx++;
   }
