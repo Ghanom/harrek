@@ -162,10 +162,12 @@ function pickPalette(colors, fallback) {
   const base = { bg: "#0B0908", primary: "#FF6B2C", secondary: "#E8B45A", accent: "#C24A2A", ...(fallback || {}) };
   if (!Array.isArray(colors) || !colors.length) return base;
   const dark = [...colors].sort((a, b) => luminance(a.rgb) - luminance(b.rgb))[0];
+  // Accents need real chroma: a dark, flat frame keeps the warm defaults
+  // instead of turning the whole film black.
   const vivid = [...colors]
-    .filter((c) => luminance(c.rgb) > 40 && luminance(c.rgb) < 230)
+    .filter((c) => luminance(c.rgb) > 55 && luminance(c.rgb) < 225 && saturation(c.rgb) > 0.32)
     .sort((a, b) => saturation(b.rgb) * b.share - saturation(a.rgb) * a.share);
-  const pick = vivid.length ? vivid : colors;
+  const pick = vivid.length ? vivid : [];
   const used = new Set();
   const take = () => {
     for (const c of pick) {
