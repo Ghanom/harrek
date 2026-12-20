@@ -9,7 +9,8 @@ import { loadBrand, buildMotionMd } from "./brandkit.mjs";
 import { synthesizeNarration } from "./tts.mjs";
 import { renderScenes, RenderError } from "./engine.mjs";
 import { writeHfComposition } from "./engine-hf.mjs";
-import { engineOf, TEMPLATES } from "./templates.mjs";
+import { engineOf, TEMPLATES, isAiScene } from "./templates.mjs";
+import { generateAllScenes } from "../brain/scenes.mjs";
 import * as ff from "./ffmpeg.mjs";
 import { runChecks } from "./checks.mjs";
 import { ensureJobDir, saveJob, appendLog } from "../store.mjs";
@@ -17,7 +18,7 @@ import { ensureJobDir, saveJob, appendLog } from "../store.mjs";
 const STEP_DEFS = [
   { id: "plan", label: "تحليل الطلب وكتابة الـ Storyboard", base: 4 },
   { id: "voice", label: "توليد التعليق الصوتي العربي (edge-tts)", base: 18 },
-  { id: "build", label: "كتابة كود المشاهد من القوالب", base: 22 },
+  { id: "build", label: "توليد كود المشاهد بالذكاء الاصطناعي (HTML+CSS+GSAP)", base: 22 },
   { id: "render", label: "الرندر", base: 26 },
   { id: "edit", label: "المونتاج: دمج، انتقالات، صوت، سابتايتل", base: 74 },
   { id: "check", label: "الفحص الذاتي للمخرجات", base: 91 },
@@ -258,24 +259,33 @@ export async function processJob(job) {
         }
 
         if (!failures.length) {
-          // ---------- Build (write scene code from templates) ----------
-          setStep(job, jd, "build", "active", "توليد ملفات المشاهد من مكتبة القوالب…");
+          // ---------- Build (AI scene generation: new HTML+CSS+GSAP per scene; legacy storyboards keep templates) ----------
+          setStep(job, jd, "build", "active", "توليد مشهد جديد بالذكاء الاصطناعي لكل مشهد (HTML+CSS+GSAP)…");
           const manifest = { engines: {}, scenes: [] };
           const buildDir = path.join(jd, "build");
           fs.mkdirSync(buildDir, { recursive: true });
+          await generateAllScenes({
+            storyboard,
+            options,
+            brand,
+            reference: { description: reference.description, style: storyboard.reference?.style || null, analysis: storyboard.reference?.analysis || null },
+            log,
+          });
+          fs.writeFileSync(path.join(jd, "storyboard.json"), JSON.stringify(storyboard, null, 2));
           storyboard.scenes.forEach((s, i) => {
             const engine = engineOf(s.template);
             manifest.engines[engine] = (manifest.engines[engine] || 0) + 1;
             if (engine === "hyperframes") {
               const r = writeHfComposition({ scene: s, storyboard, options, brand, jobDir: jd, index: i, total: storyboard.scenes.length });
-              manifest.scenes.push({ id: s.id, template: s.template, engine, source: path.relative(jd, path.join(r.dir, "index.html")), renderDuration: r.dur });
+              manifest.scenes.push({ id: s.id, template: s.template, generator: isAiScene(s) ? "ai" : "template", engine, source: path.relative(jd, path.join(r.dir, "index.html")), renderDuration: r.dur });
             } else {
-              manifest.scenes.push({ id: s.id, template: s.template, engine, source: "remotion/templates + remotion/Scene.tsx", renderDuration: Number((s.frames / 30 + (i === 0 ? 0 : s.transition.duration)).toFixed(3)) });
+              manifest.scenes.push({ id: s.id, template: s.template, generator: "template", engine, source: "remotion/templates + remotion/Scene.tsx", renderDuration: Number((s.frames / 30 + (i === 0 ? 0 : s.transition.duration)).toFixed(3)) });
             }
           });
           manifest.templateMap = Object.fromEntries(Object.entries(TEMPLATES).map(([k, v]) => [k, v.engine]));
           fs.writeFileSync(path.join(buildDir, "manifest.json"), JSON.stringify(manifest, null, 2));
-          setStep(job, jd, "build", "done", `محرّك الرندر: ${manifest.engines.hyperframes || 0} · وكلاء الإخراج: ${manifest.engines.remotion || 0}`);
+          const aiCount = storyboard.scenes.filter(isAiScene).length;
+          setStep(job, jd, "build", "done", `${aiCount ? `${aiCount} مشهد مولّد بالذكاء الاصطناعي` : "المشاهد من ملف Storyboard"} · رندر: ${manifest.engines.hyperframes || 0} · وكلاء الإخراج: ${manifest.engines.remotion || 0}`);
 
           // ---------- Render ----------
           setStep(job, jd, "render", "active", "رندر المشاهد…");
@@ -361,8 +371,22 @@ export async function processJob(job) {
           failures = checks.hardFailures;
         }
       } catch (err) {
+        const aiFailed = err?.code === "AI_SCENE_GENERATION_FAILED" || (err instanceof RenderError && err.meta?.aiFailure);
         failures = [err instanceof RenderError ? `render: ${err.meta?.errors?.join(" | ") || err.message}` : `pipeline: ${err.message}`];
         log(`attempt ${attempt} error: ${err.message}`);
+        if (aiFailed) {
+          // No fallback to fixed templates: fail the job with the exact reason.
+          attemptRec.status = "failed";
+          attemptRec.finishedAt = new Date().toISOString();
+          attemptRec.failures = failures;
+          job.status = "failed";
+          job.error = `فشل توليد المشاهد بالذكاء الاصطناعي: ${err.message}`;
+          job.activity = "فشل توليد المشاهد المولّدة";
+          job.checks = [{ id: "ai_scenes", label: "توليد المشاهد بالذكاء الاصطناعي", ok: false, detail: String(err.message).slice(0, 800), severity: "error" }];
+          setStep(job, jd, "build", "failed", String(err.message).slice(0, 400));
+          persist(job, jd);
+          return job;
+        }
         if (!job.checks?.length || err instanceof RenderError) {
           job.checks = [{ id: "attempt", label: "تنفيذ المحاولة", ok: false, detail: failures.join(" | "), severity: "error" }];
         }
