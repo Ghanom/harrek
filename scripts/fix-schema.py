@@ -1,0 +1,10 @@
+p = "server/brain/schema.mjs"
+s = open(p).read()
+s = s.replace("s.uration", "s.duration")
+s = s.replace("Number(@startFrame / fps).toFixed(4))", "Number((startFrame / fps).toFixed(4)),")
+s = s.replace("s.items.nap", "s.items.forEach")
+s = s.replace("if (!(Number.isFinite(s.number) && s.number > 0 && s.number <= 99999) errors.push", "if (!(Number.isFinite(s.number) && s.number > 0 && s.number <= 99999)) errors.push")
+s = s.replace("se.cta.length", "s.cta.length")
+s = s.replace(".fap(", ".map(")
+open(p, "w").write(s)
+print("done")
