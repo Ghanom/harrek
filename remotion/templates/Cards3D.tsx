@@ -10,11 +10,12 @@ export const Cards3D: React.FC<TplProps> = ({scene, colors, brand, u, width, hei
   const D = Math.max(1, Math.round(scene.duration * fps));
   const wide = width > height * 1.2;
   const short = !wide && height < width * 1.3; // square
+  const tall = !wide && !short; // portrait
   const t = Math.min(1, frame / D);
   const items = (scene.items && scene.items.length >= 3 ? scene.items : ['وصف واحد إلى Storyboard', 'Motion Graphics احترافي', 'صوت عربي وسابتايتل']).slice(0, 4);
   const n = items.length;
   const spread = 360 / n;
-  const radius = (n >= 4 ? 260 : 220) * u;
+  const radius = (tall ? 300 : (n >= 4 ? 260 : 220)) * u;
   const rot = -spread * 0.42 + t * (n - 0.16) * spread;
 
   const headSize = fitSize(scene.headline, 100, 62, 2, 900);
@@ -28,7 +29,7 @@ export const Cards3D: React.FC<TplProps> = ({scene, colors, brand, u, width, hei
         style={
           wide
             ? {position: 'absolute', top: 0, bottom: 0, right: '5%', width: '40%', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', textAlign: 'center', padding: `0 ${30 * u}px`}
-            : {position: 'absolute', top: 165 * u, left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: `0 ${76 * u}px`}
+            : {position: 'absolute', top: (tall ? 140 : 165) * u, left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: `0 ${76 * u}px`}
         }
       >
         <Chip text={scene.badge} colors={colors} u={u} delay={4} />
@@ -55,7 +56,7 @@ export const Cards3D: React.FC<TplProps> = ({scene, colors, brand, u, width, hei
         style={
           wide
             ? {position: 'absolute', top: 0, bottom: 0, left: '2%', width: '52%', perspective: 1800 * u, opacity: intro, transform: `translateY(${(1 - intro) * 120 * u}px)`}
-            : {position: 'absolute', top: (short ? 420 : 560) * u, left: 0, right: 0, height: 720 * u, perspective: 1800 * u, opacity: intro, transform: `translateY(${(1 - intro) * 120 * u}px)`}
+            : {position: 'absolute', top: (tall ? 600 : (short ? 420 : 560)) * u, left: 0, right: 0, height: (tall ? 800 : 720) * u, perspective: 1800 * u, opacity: intro, transform: `translateY(${(1 - intro) * 120 * u}px)`}
         }
       >
         <div
@@ -72,8 +73,8 @@ export const Cards3D: React.FC<TplProps> = ({scene, colors, brand, u, width, hei
           {items.map((item, i) => {
             const raw = (((i * spread - rot) % 360) + 540) % 360 - 180; // -180..180
             const front = Math.max(0, Math.cos((raw * Math.PI) / 180));
-            const wCard = 640 * u;
-            const hCard = 440 * u;
+            const wCard = (tall ? 720 : 640) * u;
+            const hCard = (tall ? 500 : 440) * u;
             // Side cards step back into soft ghosts so their text never fights the front card.
             const opacity = 0.10 + 0.90 * Math.pow(front, 1.4);
             const scale = 0.78 + 0.24 * front;
@@ -156,7 +157,7 @@ export const Cards3D: React.FC<TplProps> = ({scene, colors, brand, u, width, hei
       {/* floating code sparks */}
       {Array.from({length: 10}).map((_, i) => {
         const x = rand(i + 3) * width;
-        const y0 = 560 * u + rand(i + 11) * 760 * u;
+        const y0 = tall ? (120 * u + rand(i + 11) * (height - 240 * u)) : (560 * u + rand(i + 11) * 760 * u);
         const y = y0 + Math.sin((frame + i * 17) / 28) * 22 * u;
         const c = [colors.primary, colors.secondary, colors.accent][i % 3];
         return <div key={i} style={{position: 'absolute', left: x + Math.cos((frame + i * 13) / 40) * 16 * u, top: y, width: 12 * u, height: 12 * u, borderRadius: '50%', background: c, opacity: 0.5, boxShadow: `0 0 ${14 * u}px ${c}`}} />;
