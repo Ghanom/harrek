@@ -131,6 +131,12 @@ jobs:
           restore-keys: |
             harrek-render-cache-
 
+      - name: Restore static ffmpeg
+        uses: actions/cache@v4
+        with:
+          path: .cache/ffmpeg
+          key: static-ffmpeg-7-v1
+
       - name: Setup Node 24
         uses: actions/setup-node@v4
         with:
@@ -142,31 +148,40 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Resolve system tools (install only what the runner lacks)
+      - name: Resolve system tools (static ffmpeg from cache, no apt when possible)
         run: |
           set -euo pipefail
-          need=()
-          command -v ffmpeg >/dev/null || need+=(ffmpeg)
-          command -v ffprobe >/dev/null || need+=(ffmpeg)
+          mkdir -p .cache/ffmpeg
+          if [ ! -x .cache/ffmpeg/ffmpeg ] || [ ! -x .cache/ffmpeg/ffprobe ]; then
+            echo "fetching static ffmpeg"
+            if curl -fsSL https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz -o "$RUNNER_TEMP/ffmpeg.tar.xz" \
+              && tar -xJf "$RUNNER_TEMP/ffmpeg.tar.xz" -C "$RUNNER_TEMP" \
+              && cp "$RUNNER_TEMP"/ffmpeg-*-static/ffmpeg "$RUNNER_TEMP"/ffmpeg-*-static/ffprobe .cache/ffmpeg/; then
+              chmod +x .cache/ffmpeg/ffmpeg .cache/ffmpeg/ffprobe
+            else
+              echo "static download failed, falling back to apt"
+              sudo apt-get install -y --no-install-recommends ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg; }
+              cp "$(command -v ffmpeg)" "$(command -v ffprobe)" .cache/ffmpeg/
+            fi
+          else
+            echo "static ffmpeg restored from cache"
+          fi
+          echo "${{ github.workspace }}/.cache/ffmpeg" >> "$GITHUB_PATH"
+          echo "FFMPEG_PATH=${{ github.workspace }}/.cache/ffmpeg/ffmpeg" >> "$GITHUB_ENV"
+          echo "FFPROBE_PATH=${{ github.workspace }}/.cache/ffmpeg/ffprobe" >> "$GITHUB_ENV"
           browser=""
           for b in /usr/bin/chromium /usr/bin/chromium-browser /usr/bin/google-chrome /usr/bin/google-chrome-stable; do
             if [ -x "$b" ]; then browser="$b"; break; fi
           done
-          [ -n "$browser" ] || need+=(chromium)
-          if [ ${#need[@]} -gt 0 ]; then
-            echo "installing: ${need[*]}"
-            sudo apt-get install -y --no-install-recommends "${need[@]}" || {
-              sudo apt-get update -qq
-              sudo apt-get install -y --no-install-recommends "${need[@]}"
-            }
-          else
-            echo "all system tools already present on the runner"
+          if [ -z "$browser" ]; then
+            echo "no chromium on the runner, installing it"
+            sudo apt-get install -y --no-install-recommends chromium || { sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends chromium; }
+            browser=/usr/bin/chromium
           fi
-          [ -n "$browser" ] || browser=/usr/bin/chromium
           echo "HYPERFRAMES_BROWSER_PATH=$browser" >> "$GITHUB_ENV"
           echo "HARREK_BROWSER_PATH=$browser" >> "$GITHUB_ENV"
           echo "browser=$browser"
-          ffmpeg -version | head -1
+          .cache/ffmpeg/ffmpeg -version | head -1
 
       - name: Install Python packages (edge-tts, auto-editor only when needed)
         run: |
