@@ -113,7 +113,16 @@
     var sub = document.getElementById('subtext');
     var sweep = document.getElementById('sweep');
     if (S.badge) badge.textContent = S.badge; else chip.style.display = 'none';
-    hl.textContent = S.headline || '';
+    hl.textContent = '';
+    // *word* becomes a gradient highlight instead of printing the stars.
+    String(S.headline || '').split(/\s+/).filter(Boolean).forEach(function (tok, i, arr) {
+      var strong = /^\*.*\*$/.test(tok);
+      var span = document.createElement('span');
+      if (strong) { span.style.background = 'linear-gradient(100deg, var(--primary), var(--secondary) 55%, var(--accent))'; span.style.webkitBackgroundClip = 'text'; span.style.backgroundClip = 'text'; span.style.color = 'transparent'; }
+      span.textContent = tok.replace(/^\*|\*$/g, '').replace(/\*/g, '');
+      hl.appendChild(span);
+      if (i < arr.length - 1) hl.appendChild(document.createTextNode(' '));
+    });
     var headPx = fit(S.headline, 100, 62, 2);
     if (wide) headPx = Math.max(58, Math.min(104, Math.floor(1040 / (Math.ceil((String(S.headline || '').length || 1) / 2) * 0.56))));
     hl.style.fontSize = 'calc(' + headPx + 'px * var(--u))';

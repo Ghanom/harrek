@@ -67,6 +67,18 @@ export async function synthesizeNarration({ jobDir, storyboard, options, brand, 
   const res = await run("python3", [path.join(ROOT, "server", "pipeline", "tts_worker.py"), ttsDir, voice, rate, ...textFiles], { timeoutMs: 240000 });
   if (res.code !== 0) warnings.push(`tts worker exit ${res.code}: ${(res.stderr || "").slice(-200)}`);
 
+
+/** Captions that only repeat the scene headline add visual noise: drop them. */
+const normTxt = (v) => String(v || "").replace(/\*/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const dropEcho = (cues, headline) => {
+  const head = normTxt(headline);
+  if (!head) return cues;
+  return cues.filter((c) => {
+    const t = normTxt(c.text);
+    return Boolean(t) && !head.includes(t);
+  });
+};
+
   const segments = [];
   const allCues = [];
   const usedAutoEditor = Boolean(options.autoEditor) && Boolean(autoEditorBin());
@@ -87,7 +99,7 @@ export async function synthesizeNarration({ jobDir, storyboard, options, brand, 
       const err = meta.error || "no audio produced";
       warnings.push(`المشهد ${s.id}: فشل توليد الصوت (${String(err).slice(0, 120)})`);
       const cues = estimateCuesFromText(s.narration, { sceneStart: s.start, sceneDuration: s.duration });
-      allCues.push(...cues);
+      allCues.push(...dropEcho(cues, s.headline));
       segments.push({ sceneId: s.id, ok: false, error: String(err), words: [], start: s.start, cues });
       continue;
     }
@@ -146,7 +158,7 @@ export async function synthesizeNarration({ jobDir, storyboard, options, brand, 
     }
 
     const cues = buildCuesFromWords(sceneWords, { sceneStart: s.start, sceneDuration: s.duration });
-    allCues.push(...cues);
+    allCues.push(...dropEcho(cues, s.headline));
     segments.push({
       sceneId: s.id,
       ok: true,
