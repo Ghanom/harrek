@@ -169,7 +169,7 @@ const HeroTitle: React.FC = () => {
         </div>
         <div
           style={{
-            marginTop: 8,
+            marginTop: 22,
             opacity: sub,
             transform: `translateY(${(1 - sub) * 26}px)`,
             fontWeight: 700,

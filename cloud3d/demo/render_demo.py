@@ -167,9 +167,9 @@ print(tool("create_material", {"name": "FloorDark", "base_color": FLOOR, "metall
 print(tool("create_material", {"name": "TitleCream", "base_color": CREAM, "metallic": 0.35, "roughness": 0.30,
                                "emission_color": CREAM, "emission_strength": 0.35})[0])
 print(tool("create_material", {"name": "BeadOrange", "base_color": ORANGE, "roughness": 0.30,
-                               "emission_color": ORANGE, "emission_strength": 6.0})[0])
+                               "emission_color": ORANGE, "emission_strength": 2.2})[0])
 print(tool("create_material", {"name": "BeadGold", "base_color": GOLD, "roughness": 0.30,
-                               "emission_color": GOLD, "emission_strength": 5.0})[0])
+                               "emission_color": GOLD, "emission_strength": 2.0})[0])
 
 # floor, hero cube, two rings
 tool("add_primitive", {"kind": "plane", "name": "Floor", "location": [0, 0, -1.45], "scale": [25, 25, 1]})
@@ -183,8 +183,8 @@ tool("assign_material", {"object": "Hero", "material": "HeroOrange"})
 tool("add_primitive", {"kind": "torus", "name": "RingGold", "smooth": True, "location": [0, 0.55, 0.08],
                        "rotation_deg": [90, 0, -22], "scale": [0.8, 0.8, 0.8]})
 tool("assign_material", {"object": "RingGold", "material": "RingGold"})
-tool("add_primitive", {"kind": "torus", "name": "RingClay", "smooth": True, "location": [0, -1.65, 0.0],
-                       "rotation_deg": [52, 24, -30], "scale": [0.55, 0.55, 0.16]})
+tool("add_primitive", {"kind": "torus", "name": "RingClay", "smooth": True, "location": [-1.15, -1.9, -0.80],
+                       "rotation_deg": [52, 24, -30], "scale": [0.36, 0.36, 0.12]})
 tool("assign_material", {"object": "RingClay", "material": "RingClay"})
 
 # orbiting beads: positions are keyframed directly (reliable, no parenting)
@@ -252,7 +252,7 @@ for fr, loc in ((1, [0, 0, -0.35]), (48, [0, 0, 0.0]), (FRAMES, [0, 0, 0.06])):
     tool("keyframe", {"object": "Hero", "frame": fr, "property": "location", "value": loc})
 tool("set_interpolation", {"object": "Hero", "interpolation": "BEZIER", "easing": "EASE_OUT",
                            "property": "location"})
-for fr, rot in ((1, [12, -10, -42]), (96, [-8, 9, 28]), (FRAMES, [10, -6, 118])):
+for fr, rot in ((1, [18, -14, -58]), (96, [-10, 12, -8]), (FRAMES, [12, -8, 52])):
     tool("keyframe", {"object": "Hero", "frame": fr, "property": "rotation_euler", "value": rot})
 for fr, s in ((1, [0.88, 0.88, 0.88]), (56, [1.02, 1.02, 1.02]),
               (84, [1.0, 1.0, 1.0]), (FRAMES, [1.0, 1.0, 1.0])):
@@ -265,9 +265,9 @@ for fr, s in ((1, [0.80, 0.80, 0.80]), (44, [1.30, 1.30, 1.30]), (FRAMES, [1.36,
     tool("keyframe", {"object": "RingGold", "frame": fr, "property": "scale", "value": s})
 tool("set_interpolation", {"object": "RingGold", "interpolation": "BEZIER", "easing": "EASE_OUT",
                            "property": "scale"})
-for fr, rot in ((1, [52, 24, -30]), (96, [66, 10, 0]), (FRAMES, [44, 34, 34])):
+for fr, rot in ((1, [52, 24, -30]), (96, [72, 14, 4]), (FRAMES, [48, 36, 44])):
     tool("keyframe", {"object": "RingClay", "frame": fr, "property": "rotation_euler", "value": rot})
-for fr, s in ((1, [0.55, 0.55, 0.16]), (52, [0.88, 0.88, 0.26]), (FRAMES, [0.92, 0.92, 0.26])):
+for fr, s in ((1, [0.36, 0.36, 0.12]), (52, [0.54, 0.54, 0.16]), (FRAMES, [0.58, 0.58, 0.16])):
     tool("keyframe", {"object": "RingClay", "frame": fr, "property": "scale", "value": s})
 tool("set_interpolation", {"object": "RingClay", "interpolation": "BEZIER", "easing": "EASE_OUT",
                            "property": "scale"})
