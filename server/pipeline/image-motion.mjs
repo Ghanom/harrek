@@ -234,7 +234,7 @@ html,body{margin:0;width:var(--w);height:var(--h);overflow:hidden;background:var
 .vignette{position:absolute;inset:0;z-index:3;pointer-events:none;box-shadow:inset 0 0 180px 46px rgba(38,22,6,.26)}
 #shadow{position:absolute;z-index:3;left:${Math.round(hb.x + hb.w * 0.5 - 185)}px;top:${Math.round(hb.y + hb.h - 42)}px;width:370px;height:64px;border-radius:50%;background:radial-gradient(closest-side,rgba(70,40,10,.42),rgba(70,40,10,0));opacity:0;pointer-events:none;will-change:transform,opacity}
 #hero{position:absolute;z-index:4;left:${hb.x}px;top:${hb.y}px;width:${hb.w}px;height:${hb.h}px;transform-origin:${hox} ${hoy};will-change:transform,opacity}
-#sub{position:absolute;z-index:5;left:${sb.x}px;top:${sb.y}px;width:${sb.w}px;height:${sb.h}px;will-change:transform,opacity,clip-path}
+#sub{position:absolute;z-index:5;left:${lay.subRect ? lay.subRect.x : sb.x}px;top:${lay.subRect ? lay.subRect.y : sb.y}px;width:${lay.subRect ? lay.subRect.w : sb.w}px;height:${lay.subRect ? lay.subRect.h : sb.h}px;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 10%,#000 90%,transparent 100%),linear-gradient(to right,transparent 0,#000 4%,#000 96%,transparent 100%);-webkit-mask-composite:source-in;mask-composite:intersect}px;top:${sb.y}px;width:${sb.w}px;height:${sb.h}px;will-change:transform,opacity,clip-path}
 .dust{position:absolute;z-index:6;border-radius:50%;background:radial-gradient(circle,#ffe9b8 0%,rgba(255,214,140,.42) 42%,rgba(255,214,140,0) 72%);opacity:0;pointer-events:none;will-change:transform,opacity}
 #rulerDot{position:absolute;z-index:6;left:9px;top:300px;width:9px;height:9px;border-radius:50%;background:#ff8a3d;box-shadow:0 0 14px 5px rgba(255,138,61,.6);opacity:0;will-change:transform,opacity}
 .cap{position:absolute;z-index:7;left:100px;right:100px;bottom:190px;padding:20px 26px;border-radius:22px;background:rgba(250,242,226,.88);color:#3a2a1a;text-align:center;font-family:'Cairo',sans-serif;font-weight:700;font-size:${caption.length > 28 ? 34 : 42}px;line-height:1.35;opacity:0}
@@ -244,6 +244,7 @@ html,body{margin:0;width:var(--w);height:var(--h);overflow:hidden;background:var
 .brand{direction:ltr;position:absolute;z-index:8;left:0;right:0;top:1090px;text-align:center;font-family:'Tajawal',sans-serif;font-weight:900;font-size:52px;letter-spacing:.34em;color:#f6e7c8;opacity:0;text-shadow:0 4px 24px rgba(0,0,0,.35)}
 .brand span{display:inline-block;opacity:0;will-change:transform,opacity}
 .tagline{position:absolute;z-index:8;left:0;right:0;top:1176px;text-align:center;font-family:'Cairo',sans-serif;font-weight:700;font-size:19px;letter-spacing:.44em;color:${colors.primary};opacity:0}
+.plateau{position:absolute;z-index:2;left:96px;top:376px;width:620px;height:380px;background:radial-gradient(closest-side,${colors.bg} 0%,${colors.bg} 56%,rgba(239,227,204,0) 100%);filter:blur(12px);opacity:0.96;pointer-events:none;-webkit-mask-image:radial-gradient(closest-side,#000 62%,transparent 100%);mask-image:radial-gradient(closest-side,#000 62%,transparent 100%)}
 .veil{position:absolute;inset:0;background:${colors.accent};z-index:9;pointer-events:none}
 </style></head>
 <body><div id="root" data-composition-id="main" data-start="0" data-duration="${D}" data-width="${W}" data-height="${H}" data-fps="30">
@@ -267,12 +268,12 @@ html,body{margin:0;width:var(--w);height:var(--h);overflow:hidden;background:var
       <circle cx="82" cy="1220" r="96" stroke-width="1" stroke-dasharray="2 9" opacity=".5"/>
     </g>
   </svg>
+  <div class="plateau"></div>
   <div class="glow" id="glow"></div>
   <div class="sweep" id="sweep"></div>
   <div class="vignette"></div>
   <div id="shadow"></div>
   <img id="hero" src="hero.png" alt="">
-  <img id="sub" src="sub.png" alt="">
   <div id="rulerDot"></div>
   ${caption ? `<div class="cap" id="cap">${escapeHtml(caption)}</div>` : ""}
   <div class="endscrim" id="endscrim"></div>
@@ -378,11 +379,6 @@ html,body{margin:0;width:var(--w);height:var(--h);overflow:hidden;background:var
       tl.to(r,{attr:{r:400},strokeWidth:0.2,opacity:0,duration:1.6,ease:'power2.out'},P0+0.55+j*0.16);
     }
   }
-
-  // subline reveals with a wipe, then floats
-  tl.fromTo('#sub',{opacity:0,y:30,clipPath:'inset(0% 100% 0% 0%)'},{opacity:1,y:0,clipPath:'inset(0% 0% 0% 0%)',duration:1.0,ease:'power3.out'},1.2);
-  tl.to('#sub',{y:-6,duration:Math.max(1,(END-2.2)),ease:'sine.inOut'},2.3);
-  tl.to('#sub',{y:0,duration:0.8,ease:'sine.inOut'},Math.max(2.6,END-1.6));
 
   // light sweeps
   tl.fromTo('#sweep',{xPercent:0,opacity:0},{xPercent:330,opacity:0.85,duration:2.6,ease:'power1.inOut'},0.9);

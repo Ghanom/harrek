@@ -54,9 +54,8 @@ export async function prepareImageLayers({ imagePath, outDir }) {
   }
 
   for (let y = boxSub.y0; y < boxSub.y1; y++) for (let x = boxSub.x0; x < boxSub.x1; x++) {
-    if (y < 756 * sy) continue; // brain stem / shadow above the words
+    if ((x >= 370 * sx && x < 458 * sx && y < 758 * sy) || (x >= 378 * sx && x < 430 * sx && y < 766 * sy)) continue; // brain stem blobs above the words
     const [r, g, b] = rgb(x, y);
-    if (r - b > 22) continue; // warm stem pixels, not ink
     const sat = Math.max(r, g, b) - Math.min(r, g, b);
     const a = clamp((168 - lum(r, g, b)) / 72) * clamp((40 - sat) / 18);
     if (a > 0.02) subA[y * W + x] = a;
@@ -105,9 +104,6 @@ export async function prepareImageLayers({ imagePath, outDir }) {
   }
 
 
-  // the brain (and its stem) is not ink: never let it into the subline layer
-  for (let i = 0; i < W * H; i++) if (brainA[i] > 0.02) subA[i] = 0;
-
   // hero = brain + headline (move as one piece)
   // The dark stem hanging under the brain reads as a black blob once the piece floats,
   // and anything below the brain bottom would duplicate the subline: cut both from the hero.
@@ -128,7 +124,13 @@ export async function prepareImageLayers({ imagePath, outDir }) {
 
   // clean plate mask (uses the full brain, stem included, so the plate is inpainted where it stood)
   const clean = new Uint8Array(W * H);
-  for (let i = 0; i < W * H; i++) if (heroA[i] > 0.03 || brainA[i] > 0.03 || subA[i] > 0.03) clean[i] = 1;
+  for (let y = 0; y < H; y++) {
+    if (y >= 740 * sy) continue; // the subline and everything under it stays original on the plate
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      if (heroA[i] > 0.03 || brainA[i] > 0.03) clean[i] = 1;
+    }
+  }
   function dilate(mask, r) {
     const out = new Uint8Array(W * H);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -236,8 +238,17 @@ export async function prepareImageLayers({ imagePath, outDir }) {
   const subBox = bboxOf(subA);
   await saveLayer('hero.png', heroA, heroBox);
   await saveLayer('sub.png', subA, subBox);
+  // opaque crop of the subline band: same pixels as the plate, so it can be revealed without seams
+  let subRect = null;
+  if (subBox) {
+    const px = 8, py = 8;
+    const x0 = Math.max(0, subBox.x - px), y0 = Math.max(0, subBox.y - py);
+    const x1 = Math.min(W, subBox.x + subBox.w + px), y1 = Math.min(H, subBox.y + subBox.h + py);
+    await sharp(IN).extract({ left: x0, top: y0, width: x1 - x0, height: y1 - y0 }).jpeg({ quality: 95, chromaSubsampling: '4:4:4' }).toFile(path.join(OUT, 'sub-band.jpg'));
+    subRect = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
 
 
   if (!heroBox || heroBox.n < 5000 || !subBox || subBox.n < 200) return { ok: false };
-  return { ok: true, width: W, height: H, refW: 736, refH: 1308, layers: { base: "base.jpg", hero: "hero.png", sub: "sub.png" }, heroBox, subBox };
+  return { ok: true, width: W, height: H, refW: 736, refH: 1308, layers: { base: "base.jpg", hero: "hero.png", sub: "sub.png", band: "sub-band.jpg" }, heroBox, subBox, subRect };
 }
