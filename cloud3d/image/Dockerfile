@@ -13,6 +13,9 @@ ENV DEBIAN_FRONTEND=noninteractive \
     LC_ALL=C.UTF-8 \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
+    UV_PYTHON_INSTALL_DIR=/opt/uv-python \
+    UV_NO_MODIFY_PATH=1 \
+    UV_LINK_MODE=copy \
     NVIDIA_VISIBLE_DEVICES=all \
     NVIDIA_DRIVER_CAPABILITIES=compute,utility,graphics \
     BLENDER_BIN=/opt/blender/blender \
@@ -46,13 +49,16 @@ RUN curl -fsSL --retry 3 -o /tmp/blender.tar.xz \
     && rm /tmp/blender.tar.xz \
     && chmod -R a+rX /opt/blender
 
-# Python venv + blender-headless-mcp (MIT) from the pinned commit.
-RUN python3 -m venv /opt/venv \
-    && /opt/venv/bin/pip install --no-cache-dir --upgrade pip \
-    && /opt/venv/bin/pip install --no-cache-dir "mcp==2.4.0" \
-    && /opt/venv/bin/pip install --no-cache-dir \
+# uv + Python 3.12 venv (Ubuntu 22.04 ships Python 3.10; mcp 2.4 needs >= 3.11)
+# plus blender-headless-mcp (MIT) from the pinned commit.
+RUN curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin UV_NO_MODIFY_PATH=1 sh \
+    && uv venv --python 3.12 /opt/venv \
+    && uv pip install --python /opt/venv/bin/python "mcp==2.4.0" \
+    && uv pip install --python /opt/venv/bin/python \
        "git+https://github.com/ysrg2003/blender-headless-mcp@${BLENDER_MCP_COMMIT}" \
-    && /opt/venv/bin/pip install --no-cache-dir "uvicorn>=0.30,<1"
+    && uv pip install --python /opt/venv/bin/python "uvicorn>=0.30,<1" \
+    && /opt/venv/bin/python --version \
+    && chmod -R a+rX /opt/venv /opt/uv-python
 
 ENV PATH="/opt/venv/bin:/opt/blender:${PATH}"
 
