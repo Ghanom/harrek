@@ -1,5 +1,5 @@
-// Brain facade: plan → validate (with retries) → revise. Every scene is AI-generated; there is no
-// mock/template fallback for client jobs (failures throw a clear error).
+// Brain facade: plan → validate (with retries) → revise. Falls back to the mock provider when
+// no OpenRouter key exists or the LLM path fails, and says so in the job notes.
 import { getConfig } from "../env.mjs";
 import { callOpenRouter } from "./openrouter.mjs";
 import { mockRevise } from "./mock.mjs";
@@ -45,7 +45,7 @@ export async function createPlan({ options, brand, reference, log = () => {} }) 
   for (let attempt = 0; attempt <= MAX_SCHEMA_RETRIES; attempt++) {
     try {
       log(`brain: calling OpenRouter (attempt ${attempt + 1}/${MAX_SCHEMA_RETRIES + 1})`);
-      const res = await callOpenRouter(messages, { temperature: attempt === 0 ? 0.6 : 0.35, maxTokens: 9000 });
+      const res = await callOpenRouter(messages, { temperature: attempt === 0 ? 0.6 : 0.35, maxTokens: 9000, timeoutMs: 90000, reasoningEffort: "off" });
       messages.push({ role: "assistant", content: JSON.stringify(res.data) });
       let storyboard;
       let errors;
@@ -88,7 +88,7 @@ export async function revisePlan({ storyboard, failures, options, brand, referen
     ];
     for (let attempt = 0; attempt <= 1; attempt++) {
       try {
-        const res = await callOpenRouter(messages, { temperature: 0.4, maxTokens: 9000 });
+        const res = await callOpenRouter(messages, { temperature: 0.4, maxTokens: 9000, timeoutMs: 90000, reasoningEffort: "off" });
         messages.push({ role: "assistant", content: JSON.stringify(res.data) });
         const next = scrubStoryboard(normalizeStoryboard(res.data, options));
         const errors = validateStoryboard(next, options);

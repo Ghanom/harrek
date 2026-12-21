@@ -40,7 +40,8 @@ async function callModel(model, messages, { temperature = 0.55, maxTokens = 8000
     response_format: { type: "json_object" },
   };
   // Free reasoning models otherwise burn a lot of tokens (and time) thinking before writing HTML.
-  if (reasoningEffort) body.reasoning = { effort: reasoningEffort };
+  if (reasoningEffort === "off" || reasoningEffort === false) body.reasoning = { enabled: false };
+  else if (reasoningEffort) body.reasoning = { effort: reasoningEffort };
   let res;
   try {
     res = await fetch(`${cfg.baseUrl}/chat/completions`, {
@@ -83,8 +84,14 @@ async function callModel(model, messages, { temperature = 0.55, maxTokens = 8000
 export async function callOpenRouter(messages, opts = {}) {
   const cfg = getConfig();
   if (!cfg.openrouterKey) throw new OpenRouterError("OPENROUTER_API_KEY is not set");
-  // Built-in last resort: a free model that was available when the defaults were rate-limited.
-  const BUILTIN_EXTRA = ["nvidia/nemotron-3-ultra-550b-a55b:free"];
+  // Built-in last resort: free models that stayed available when the configured ones were degraded/rate-limited.
+  const BUILTIN_EXTRA = [
+    "nvidia/nemotron-3.5-lightning:free",
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "nvidia/nemotron-3.5-super-vl:free",
+    "prime-intellect/intellect-4:free",
+    "~recursive/flint-latest:free",
+  ];
   const models = [cfg.model, cfg.fallbackModel, ...(cfg.extraModels || []), ...BUILTIN_EXTRA].filter((m, i, a) => m && a.indexOf(m) === i);
   const errors = [];
   for (const model of models) {
