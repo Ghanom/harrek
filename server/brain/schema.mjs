@@ -159,6 +159,19 @@ export function normalizeStoryboard(raw, opts) {
   // Final correction on the last scene.
   if (diff !== 0) frames[frames.length - 1] += diff;
 
+  const trimNarration = (text, max) => {
+    const t = String(text || "").trim();
+    if (t.length <= max) return t;
+    const words = t.split(" ");
+    let out = "";
+    for (const w of words) {
+      const next = out ? `${out} ${w}` : w;
+      if (next.length > max - 1) break;
+      out = next;
+    }
+    return out ? `${out}…` : t.slice(0, max);
+  };
+
   let cursor = 0;
   const scenes = scenes0.map((s, i) => {
     const startFrame = cursor;
@@ -167,6 +180,7 @@ export function normalizeStoryboard(raw, opts) {
     const td = Math.min(Math.max(0.25, Math.min(0.6, s.transition.duration)), duration / 3);
     return {
       ...s,
+      narration: trimNarration(s.narration, Math.max(8, narrationLimit(duration))),
       duration: Number(duration.toFixed(4)),
       start: Number((startFrame / fps).toFixed(4)),
       frames: frames[i],
