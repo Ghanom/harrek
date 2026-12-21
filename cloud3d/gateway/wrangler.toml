@@ -1,0 +1,28 @@
+name = "harrek-cloud3d-gateway"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Cron watchdog: every 5 minutes terminate pods past max_minutes or idle with no job.
+[triggers]
+crons = ["*/5 * * * *"]
+
+[vars]
+# "1" = mock RunPod (no API calls, no money). Set to "0" in production.
+RUNPOD_MOCK = "1"
+CLOUD3D_IMAGE = "ghcr.io/ghanom/harrek-cloud3d:latest"
+RUNPOD_API_BASE = "https://api.runpod.io"
+# A pod with no running job and no activity for this many minutes is terminated by cron.
+IDLE_POD_MINUTES = "10"
+
+# KV: tracks the active pod (pod:<id>), jobs (job:<id>) and mock pods (mock:pod:<id>).
+# Replace the placeholder ids with the output of:
+#   wrangler kv namespace create CLOUD3D_STATE
+[[kv_namespaces]]
+binding = "STATE"
+id = "00000000000000000000000000000000"
+preview_id = "00000000000000000000000000000000"
+
+# Secrets (set with `wrangler secret put`, never in this file):
+#   GATEWAY_TOKEN   Bearer token required on /mcp
+#   RUNPOD_API_KEY  RunPod API key (needed only when RUNPOD_MOCK="0")

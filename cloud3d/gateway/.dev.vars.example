@@ -1,0 +1,3 @@
+# Copy to .dev.vars for `wrangler dev` (never commit .dev.vars).
+GATEWAY_TOKEN=dev-gateway-token
+RUNPOD_API_KEY=mock-only-not-used-when-RUNPOD_MOCK=1
