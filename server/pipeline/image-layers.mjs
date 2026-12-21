@@ -34,7 +34,8 @@ export async function prepareImageLayers({ imagePath, outDir }) {
       const t = (x - tL) / (tR - tL);
       const bg = [L[0] + (Rr[0] - L[0]) * t, L[1] + (Rr[1] - L[1]) * t, L[2] + (Rr[2] - L[2]) * t];
       const dist = Math.hypot(r - bg[0], g - bg[1], b - bg[2]);
-      const a = clamp((dist - 26) / 34);
+      const sat = Math.max(r, g, b) - Math.min(r, g, b);
+      const a = clamp((dist - 24) / 30) * clamp((sat - 26) / 22);
       if (a > 0.02) titleA[y * W + x] = a;
     }
   }

@@ -375,7 +375,8 @@ export async function runImageMotionJob({ job, jd, options, brand, img, motion, 
   img.height = probe.height || 1920;
   const avg = await imageAverageColor(img.localPath, jd);
   const bg = rgbHex(avg.r * 0.96, avg.g * 0.94, avg.b * 0.9);
-  const colors = { ...options.colors, bg };
+  const cream = rgbHex(Math.min(255, avg.r * 0.99 + 10), Math.min(255, avg.g * 0.99 + 10), Math.min(255, avg.b * 0.99 + 12));
+  const colors = { ...options.colors, bg, primary: "#D9A24A", secondary: "#3A2A1A", accent: cream };
   options.colors = colors;
   const m = analyzeBrief(options.brief, options, img);
   Object.assign(motion, m);
