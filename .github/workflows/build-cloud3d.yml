@@ -1,0 +1,95 @@
+name: Build Cloud3D Image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "cloud3d/image/**"
+      - ".github/workflows/build-cloud3d.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: build-cloud3d-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE: ghcr.io/ghanom/harrek-cloud3d
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=latest
+            type=sha,prefix=sha-,format=short
+
+      - name: Build and push (linux/amd64)
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: cloud3d/image
+          file: cloud3d/image/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:sha-${{ github.sha }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=cloud3d
+          cache-to: type=gha,mode=max,scope=cloud3d
+
+      - name: Smoke test image (CPU, no GPU)
+        run: |
+          set -euo pipefail
+          docker run --rm "${{ env.IMAGE }}:latest" blender -b --version | head -3
+          docker run -d --name cloud3d-smoke -p 21849:21849 -e MCP_TOKEN=smoke "${{ env.IMAGE }}:latest"
+          trap 'docker logs cloud3d-smoke || true; docker rm -f cloud3d-smoke || true' EXIT
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:21849/health >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:21849/health
+          echo
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:21849/mcp \
+            -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"smoke","version":"0"}}}')
+          echo "POST /mcp without token -> HTTP $code"
+          test "$code" = "401"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:21849/mcp \
+            -H 'Authorization: Bearer smoke' \
+            -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"smoke","version":"0"}}}')
+          echo "POST /mcp with token -> HTTP $code"
+          test "$code" = "200"
+
+      - name: Summary
+        run: |
+          {
+            echo "### Cloud3D image"
+            echo "- Image: \`${{ env.IMAGE }}:latest\`"
+            echo "- Digest: \`${{ steps.build.outputs.digest }}\`"
+            echo "- Tags: \`${{ env.IMAGE }}:sha-${{ github.sha }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

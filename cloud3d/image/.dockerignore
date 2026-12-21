@@ -1,0 +1,5 @@
+# Build context is cloud3d/image/. Only the files the image needs go in.
+*
+!Dockerfile
+!server.py
+!stop_self.sh
