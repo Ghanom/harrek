@@ -238,13 +238,22 @@
     const steps = Array.isArray(job.steps) ? job.steps : [];
     const byId = new Map(steps.map((s) => [s.id, s]));
     if (!steps.length) {
-      // no per-step info (3D runner): first row active until done
+      // no per-step info: follow overall progress (4 = plan, 18 voice, 22 build, 26 render, 74 edit, 91 check, 97 deliver)
+      const bases = { plan: 4, voice: 18, build: 22, render: 26, edit: 74, check: 91, deliver: 97 };
+      const p = Number(job.progress) || 0;
+      const doneAll = job.status === "done";
+      const list = defs.map(([id]) => bases[id] ?? 0);
       defs.forEach(([id], idx) => {
         const li = ui.rows.get(id);
         if (!li) return;
-        li.className = "step" + (job.status === "done" ? " done" : idx === 0 && job.status === "running" ? " active" : "");
-        const dot = li.querySelector(".dot");
-        dot.textContent = li.classList.contains("done") ? "✓" : "";
+        const base = list[idx];
+        const next = list[idx + 1] ?? 101;
+        let cls = "step";
+        if (doneAll || p >= next || (job.status === "queued" && idx === 0 && p === 0)) cls += " active";
+        else if (p >= base) cls += " active";
+        if (doneAll || p >= next) cls = "step done";
+        li.className = cls;
+        li.querySelector(".dot").textContent = li.classList.contains("done") ? "✓" : "";
       });
       return;
     }
@@ -316,6 +325,10 @@
     if (!state.touched.voice && parsed.voice === false) o.voice = false;
     if (!state.touched.subtitles && parsed.subtitles === false) o.subtitles = false;
     if (!state.touched.music && parsed.music === false) o.music = false;
+
+    // reflect the effective settings used for this send in the pill
+    state.opts = { ...o };
+    renderOpts();
 
     const threeD = parsed.mode === "3d";
     const reverse = !threeD && hasVideo;
