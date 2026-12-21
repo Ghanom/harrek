@@ -69,6 +69,14 @@ export function validateSceneHtml(html, { options, duration }) {
   return errors;
 }
 
+/** Remove expensive blur/drop-shadow filters the model keeps adding; glows use gradients instead. */
+export function sanitizeSceneHtml(html) {
+  if (typeof html !== "string") return html;
+  return html
+    .replace(/(^|[;{\s"'])((?:-webkit-)?backdrop-filter)\s*:\s*[^;}"']*;?/gi, "$1")
+    .replace(/(^|[;{\s"'])((?:-webkit-)?filter)\s*:\s*[^;}"']*(?:blur|drop-shadow)[^;}"']*;?/gi, "$1$2:none;");
+}
+
 function extractHtml(data) {
   if (typeof data === "string") return data;
   if (!data || typeof data !== "object") return "";
@@ -89,7 +97,7 @@ async function requestScene({ scene, storyboard, options, brand, reference, dura
     try {
       // Reasoning models (the free fallback) need room for reasoning + HTML, and time.
       const res = await callOpenRouter(messages, { temperature: attempt === 1 ? 0.75 : 0.45, maxTokens: 12000, timeoutMs: 180000, reasoningEffort: process.env.HARREK_SCENE_REASONING || "off" });
-      const html = extractHtml(res.data);
+      const html = sanitizeSceneHtml(extractHtml(res.data));
       messages.push({ role: "assistant", content: JSON.stringify({ html }) });
       errors = validateSceneHtml(html, { options, duration });
       if (!errors.length) {

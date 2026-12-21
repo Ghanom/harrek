@@ -36,7 +36,7 @@ Return ONE JSON object only (no markdown fences, no commentary) with this exact 
 }
 
 Hard rules (a validator rejects your answer and asks again if you break them):
-1. Use 4 to 8 scenes. Durations add up EXACTLY to the requested total duration.
+1. Use 4 to 6 scenes (5 is ideal for 15s). Durations add up EXACTLY to the requested total duration. Prefer longer scenes (3-4s) over many 2s scenes.
 2. First scene role is hook; last scene role is cta. Give the last scene the cta text from the request.
 3. Do NOT name or describe any pre-made template or code library: every scene gets its own layout and motion idea. Make the "motion" of each scene clearly different from the other scenes (vary composition: split, diagonal, side band, circle, stack, grid...) and tied to the brief.
 4. Respect every character limit. Count Arabic characters WITHOUT the * markers. Choose short, punchy copy that fits.
