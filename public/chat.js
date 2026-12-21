@@ -23,7 +23,7 @@
       "opts.size": "حجم الفيديو", "opts.r720": "720p · أخفّ وأسرع", "opts.r1080": "1080p · أوضح",
       "opts.sound": "الصوت والصورة", "opts.voice": "تعليق صوتي", "opts.subtitles": "سابتايتل", "opts.music": "موسيقى",
       "opts.note": "إذا ما بدّلتش شي، نحترمو واش كتبت في البرومبت (مثلاً «15 ثانية» ولا «أفقي»).",
-      "skills.title": "سلك المهارات",
+      "skills.title": "سلك المهارات", "skills.imp.name": "Impeccable — تصميم وواجهات", "skills.imp.desc": "مهارة تصميم الواجهات من impeccable.style: تايبوغرافي، تباين، حركة هادفة، بلا شكل AI مكرر.",
       "skills.note": "المهارات قواعد تصميم وتفكير يتبعها الاستوديو في كل فيديو. وصّل مهارة جديدة بملف <code>SKILL.md</code> ولا بالتعليمات مباشرة.",
       "skills.plug": "وصّل مهارة", "skills.namePh": "اسم المهارة (مثلاً: هوية دافية)", "skills.pick": "اختر ملف SKILL.md", "skills.none": "ما اخترت شي",
       "skills.contentPh": "أو الصق التعليمات هنا…", "skills.add": "اربط المهارة", "skills.builtin": "· أساسية", "skills.added": "مهارة مضافة",
@@ -61,7 +61,7 @@
       "opts.size": "Taille de la vidéo", "opts.r720": "720p · plus léger et rapide", "opts.r1080": "1080p · plus net",
       "opts.sound": "Son et image", "opts.voice": "Voix off", "opts.subtitles": "Sous-titres", "opts.music": "Musique",
       "opts.note": "Si tu ne touches à rien, on suit ce que tu écris dans le prompt (par ex. « 15 secondes » ou « horizontal »).",
-      "skills.title": "Skills",
+      "skills.title": "Skills", "skills.imp.name": "Impeccable — design et interface", "skills.imp.desc": "Règles de design d'interface d'impeccable.style : typographie, contraste, mouvement utile, sans look IA générique.",
       "skills.note": "Les skills sont des règles de design et de réflexion que le studio suit pour chaque vidéo. Branche-en un nouveau avec un fichier <code>SKILL.md</code> ou en collant tes consignes.",
       "skills.plug": "Brancher un skill", "skills.namePh": "Nom du skill (ex. : palette chaude)", "skills.pick": "Choisir un fichier SKILL.md", "skills.none": "Aucun fichier choisi",
       "skills.contentPh": "Ou colle les consignes ici…", "skills.add": "Brancher le skill", "skills.builtin": "· inclus", "skills.added": "Skill ajouté",
@@ -99,7 +99,7 @@
       "opts.size": "Video size", "opts.r720": "720p · lighter and faster", "opts.r1080": "1080p · sharper",
       "opts.sound": "Sound and picture", "opts.voice": "Voice-over", "opts.subtitles": "Subtitles", "opts.music": "Music",
       "opts.note": "Leave them alone and we follow what you write in the prompt (e.g. “15 seconds” or “horizontal”).",
-      "skills.title": "Skills",
+      "skills.title": "Skills", "skills.imp.name": "Impeccable — design and interface", "skills.imp.desc": "Interface design rules from impeccable.style: typography, contrast, purposeful motion, no generic AI look.",
       "skills.note": "Skills are design and thinking rules the studio follows for every video. Plug in a new one with a <code>SKILL.md</code> file or by pasting your instructions.",
       "skills.plug": "Plug in a skill", "skills.namePh": "Skill name (e.g. warm palette)", "skills.pick": "Choose a SKILL.md file", "skills.none": "No file chosen",
       "skills.contentPh": "Or paste the instructions here…", "skills.add": "Plug in the skill", "skills.builtin": "· built in", "skills.added": "Added skill",
@@ -639,13 +639,16 @@
       const plug = el("span", "skill-plug");
       plug.innerHTML = ICON_PLUG;
       const body = el("div", "skill-body");
-      body.append(el("span", "skill-name", s.name + (s.builtin ? " " + t("skills.builtin") : "")));
-      body.append(el("span", "skill-desc", s.description || t("skills.added")));
+      const isImp = s.builtin && s.id === "impeccable";
+      const dispName = isImp ? t("skills.imp.name") : s.name;
+      const dispDesc = isImp ? t("skills.imp.desc") : (s.description || t("skills.added"));
+      body.append(el("span", "skill-name", dispName + (s.builtin ? " " + t("skills.builtin") : "")));
+      body.append(el("span", "skill-desc", dispDesc));
       const sw = el("button", "switch");
       sw.type = "button";
       sw.setAttribute("role", "switch");
       sw.setAttribute("aria-checked", s.enabled !== false ? "true" : "false");
-      sw.setAttribute("aria-label", t("skills.toggle") + ": " + s.name);
+      sw.setAttribute("aria-label", t("skills.toggle") + ": " + dispName);
       sw.addEventListener("click", async () => {
         sw.disabled = true;
         try {
