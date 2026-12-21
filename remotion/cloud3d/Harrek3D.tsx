@@ -206,7 +206,7 @@ const BottomOverlay: React.FC<{c: Harrek3DPalette; caption: string; cta: string;
   const ctaStart = INTRO_FRAMES + Math.round(clipFrames * 0.71);
   const cap = interpolate(frame, [capStart, capStart + 20], [0, 1], clamp);
   const bar = interpolate(frame, [capStart - 16, capStart - 16 + clipFrames], [0, 1], clamp);
-  const cta = spring({frame: frame - ctaStart, fps, config: {damping: 13, stiffness: 140, mass: 0.7}});
+  const ctaPop = spring({frame: frame - ctaStart, fps, config: {damping: 13, stiffness: 140, mass: 0.7}});
   const glow = interpolate(frame, [ctaStart, ctaStart + 30, INTRO_FRAMES + clipFrames], [0, 1, 0.75], clamp);
   if (frame < capStart) return null;
 
@@ -245,7 +245,7 @@ const BottomOverlay: React.FC<{c: Harrek3DPalette; caption: string; cta: string;
           }}
         >
           <div style={{fontWeight: 900, fontSize: 52, color: c.cream, lineHeight: 1.25}}>
-            ثلاثي الأبعاد والعناوين والحركة في مشهد واحد
+            {caption}
           </div>
           <div
             style={{
@@ -270,8 +270,8 @@ const BottomOverlay: React.FC<{c: Harrek3DPalette; caption: string; cta: string;
         {frame >= ctaStart ? (
           <div
             style={{
-              opacity: Math.min(1, cta * 1.4),
-              transform: `scale(${0.7 + cta * 0.3})`,
+              opacity: Math.min(1, ctaPop * 1.4),
+              transform: `scale(${0.7 + ctaPop * 0.3})`,
               padding: '24px 60px 30px',
               borderRadius: 999,
               background: `linear-gradient(135deg, ${c.hero} 0%, ${c.accent} 70%, #8f3219 100%)`,
