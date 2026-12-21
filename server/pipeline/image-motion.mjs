@@ -239,9 +239,9 @@ html,body{margin:0;width:var(--w);height:var(--h);overflow:hidden;background:var
 #rulerDot{position:absolute;z-index:6;left:9px;top:300px;width:9px;height:9px;border-radius:50%;background:#ff8a3d;box-shadow:0 0 14px 5px rgba(255,138,61,.6);opacity:0;will-change:transform,opacity}
 .cap{position:absolute;z-index:7;left:100px;right:100px;bottom:190px;padding:20px 26px;border-radius:22px;background:rgba(250,242,226,.88);color:#3a2a1a;text-align:center;font-family:'Cairo',sans-serif;font-weight:700;font-size:${caption.length > 28 ? 34 : 42}px;line-height:1.35;opacity:0}
 .cta{position:absolute;z-index:8;left:50%;bottom:104px;transform:translateX(-50%) translateY(18px);padding:16px 40px;border-radius:999px;background:#3a2a1a;color:#f8ecd2;font-family:'Cairo',sans-serif;font-weight:700;font-size:30px;opacity:0;white-space:nowrap}
-.endscrim{position:absolute;left:0;right:0;bottom:0;height:430px;z-index:7;background:linear-gradient(to top,${colors.secondary}f2 0%,${colors.secondary}b8 36%,${colors.secondary}00 100%);opacity:0;pointer-events:none}
+.endscrim{position:absolute;left:0;right:0;bottom:0;height:430px;z-index:7;background:linear-gradient(to top,rgba(58,42,26,.95) 0%,rgba(58,42,26,.72) 36%,rgba(58,42,26,0) 100%);opacity:0;pointer-events:none}
 .rule{position:absolute;z-index:8;left:50%;top:1052px;width:96px;height:3px;margin-left:-48px;background:${colors.primary};opacity:0;transform-origin:50% 50%;border-radius:2px}
-.brand{position:absolute;z-index:8;left:0;right:0;top:1090px;text-align:center;font-family:'Tajawal',sans-serif;font-weight:900;font-size:52px;letter-spacing:.34em;color:#f6e7c8;opacity:0;text-shadow:0 4px 24px rgba(0,0,0,.35)}
+.brand{direction:ltr;position:absolute;z-index:8;left:0;right:0;top:1090px;text-align:center;font-family:'Tajawal',sans-serif;font-weight:900;font-size:52px;letter-spacing:.34em;color:#f6e7c8;opacity:0;text-shadow:0 4px 24px rgba(0,0,0,.35)}
 .brand span{display:inline-block;opacity:0;will-change:transform,opacity}
 .tagline{position:absolute;z-index:8;left:0;right:0;top:1176px;text-align:center;font-family:'Cairo',sans-serif;font-weight:700;font-size:19px;letter-spacing:.44em;color:${colors.primary};opacity:0}
 .veil{position:absolute;inset:0;background:${colors.accent};z-index:9;pointer-events:none}

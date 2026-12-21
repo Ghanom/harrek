@@ -54,8 +54,9 @@ export async function prepareImageLayers({ imagePath, outDir }) {
   }
 
   for (let y = boxSub.y0; y < boxSub.y1; y++) for (let x = boxSub.x0; x < boxSub.x1; x++) {
-    if ((x >= 370 * sx && x < 458 * sx && y < 758 * sy) || (x >= 378 * sx && x < 430 * sx && y < 766 * sy)) continue; // brain stem blobs above the words
+    if (y < 756 * sy) continue; // brain stem / shadow above the words
     const [r, g, b] = rgb(x, y);
+    if (r - b > 22) continue; // warm stem pixels, not ink
     const sat = Math.max(r, g, b) - Math.min(r, g, b);
     const a = clamp((168 - lum(r, g, b)) / 72) * clamp((40 - sat) / 18);
     if (a > 0.02) subA[y * W + x] = a;
@@ -103,13 +104,31 @@ export async function prepareImageLayers({ imagePath, outDir }) {
     }
   }
 
-  // hero = brain + headline (move as one piece)
-  const heroA = new Float32Array(W * H);
-  for (let i = 0; i < W * H; i++) heroA[i] = Math.max(brainA[i], titleA[i]);
 
-  // clean plate mask
+  // the brain (and its stem) is not ink: never let it into the subline layer
+  for (let i = 0; i < W * H; i++) if (brainA[i] > 0.02) subA[i] = 0;
+
+  // hero = brain + headline (move as one piece)
+  // The dark stem hanging under the brain reads as a black blob once the piece floats,
+  // and anything below the brain bottom would duplicate the subline: cut both from the hero.
+  const heroA = new Float32Array(W * H);
+  const stemTop = 688 * sy, subTop = 736 * sy;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      let a = Math.max(brainA[i], titleA[i]);
+      if (a > 0 && y >= subTop) a = 0;
+      else if (a > 0 && y >= stemTop) {
+        const [r, g, b] = rgb(x, y);
+        if (lum(r, g, b) < 74) a = 0;
+      }
+      heroA[i] = a;
+    }
+  }
+
+  // clean plate mask (uses the full brain, stem included, so the plate is inpainted where it stood)
   const clean = new Uint8Array(W * H);
-  for (let i = 0; i < W * H; i++) if (heroA[i] > 0.03 || subA[i] > 0.03) clean[i] = 1;
+  for (let i = 0; i < W * H; i++) if (heroA[i] > 0.03 || brainA[i] > 0.03 || subA[i] > 0.03) clean[i] = 1;
   function dilate(mask, r) {
     const out = new Uint8Array(W * H);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
