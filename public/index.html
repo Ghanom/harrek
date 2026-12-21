@@ -2,401 +2,159 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>حرّك — استوديو Motion Graphics بالكود</title>
-  <meta name="description" content="حرّك يحوّل وصفك إلى فيديو Motion Graphics عربي جاهز للنشر — في دقائق. Storyboard، صوت عربي، رندر، دمج وفحص." />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>حرّك — استوديو موشن جرافيك بالشات</title>
+  <meta name="description" content="اكتب واش تحب تشوف، وحرّك يخرجلك فيديو موشن جرافيك عربي جاهز للنشر: يكتب المشاهد، يحضّر الصوت، يرندر، ويدمج." />
+  <meta name="theme-color" content="#FAF6EF" />
   <link rel="icon" href="/brand/avatar.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=3d1" />
+  <link rel="stylesheet" href="/chat.css?v=1" />
 </head>
 <body>
-  <canvas id="particles" aria-hidden="true"></canvas>
-  <div class="glow g-a" aria-hidden="true"></div>
-  <div class="glow g-b" aria-hidden="true"></div>
+  <div class="atmos" aria-hidden="true">
+    <span class="orb orb-a"></span>
+    <span class="orb orb-b"></span>
+    <span class="orb orb-c"></span>
+    <span class="grain"></span>
+  </div>
 
-  <header class="topbar">
-    <a class="brand" href="#top" aria-label="حرّك">
-      <img src="/brand/avatar.svg" alt="" class="logo" width="28" height="28" />
-      <div>
-        <h1>حرّك <span class="en">Harrek</span></h1>
-        <p>استوديو Motion Graphics بالكود</p>
-      </div>
+  <header class="bar">
+    <a class="brand" href="/" aria-label="حرّك">
+      <img src="/brand/avatar.svg" alt="" class="logo" width="26" height="26" />
+      <span class="brand-name">حرّك</span>
     </a>
-    <nav class="tabs" id="tabs" aria-label="أقسام">
-      <button data-tab="studio" class="active">الاستوديو</button>
-      <button data-tab="library">المكتبة</button>
-      <button data-tab="brand">العلامة</button>
+    <nav class="bar-actions" aria-label="أدوات">
+      <button type="button" class="bar-btn" id="openShowcase">أعمال سابقة</button>
+      <button type="button" class="bar-btn bar-btn-accent" id="openSkills">
+        المهارات
+        <span class="socket-dot" id="skillsDot" aria-hidden="true"></span>
+      </button>
     </nav>
-    <div class="provider" id="providerBadge" aria-live="polite">جارٍ الفحص…</div>
   </header>
 
-  <div id="providerNotice" class="notice hidden" role="status"></div>
-
-  <main id="top">
-    <!-- ============ HERO ============ -->
-    <section class="hero" aria-labelledby="heroTitle">
-      <div class="hero-copy reveal">
-        <h2 id="heroTitle">حوّل وصفك إلى <span class="grad-text">فيديو موشن جرافيك عربي</span> — في دقائق</h2>
-        <p class="hero-lead">للصناع، الوكالات، وفرق التسويق. حرّك يكتب Storyboard، يولّد الصوت العربي، يرندر المشاهد، ثم يدمجها ويفحصها — ويلسّم MP4 جاهزاً للنشر.</p>
-        <div class="hero-cta">
-          <a class="btn-primary" href="#tab-studio">أنشئ فيديوك الآن</a>
-          <a class="btn-ghost" href="#showcase">شوف مثال</a>
-        </div>
-        <ul class="hero-stats">
-          <li><b>15–45</b><span>ثانية</span></li>
-          <li><b>3</b><span>محركات</span></li>
-          <li><b>100%</b><span>عربي</span></li>
-        </ul>
-        <p class="hero-trust">خصوصيتك محفوظة · حقوق الفيديو لك · بلا بطاقة للبدء</p>
-      </div>
-
-      <div class="hero-scene reveal" id="heroScene" aria-label="معاينة توليد فيديو">
-        <div class="prompt-scene">
-          <div class="prompt-scene-head">
-            <span class="prompt-dot" aria-hidden="true"></span>
-            <span>برومبت</span>
-            <button type="button" class="prompt-replay" id="promptReplay" aria-label="إعادة التشغيل">↻</button>
-          </div>
-          <div class="prompt-line">
-            <span id="promptText" class="prompt-text"></span>
-            <span class="prompt-caret" id="promptCaret" aria-hidden="true"></span>
-          </div>
-          <div class="gen-track" id="genTrack" aria-hidden="true">
-            <span id="genBar"></span>
-            <em id="genLabel">جاري التوليد…</em>
-          </div>
-          <div class="video-preview" id="videoPreview">
-            <div class="video-preview-frame">
-              <video id="heroVideo" muted loop playsinline preload="none"></video>
-              <div class="video-preview-fallback" id="videoPreviewFallback" aria-hidden="true"></div>
-              <button type="button" class="play-btn" id="playBtn" aria-label="تشغيل المعاينة">▶</button>
-            </div>
-            <div class="video-preview-meta">
-              <strong>harrek-demo.mp4</strong>
-              <span>9:16 · 30 ث</span>
-            </div>
-          </div>
-        </div>
+  <main class="stage">
+    <section class="intro" id="intro" aria-labelledby="introTitle">
+      <p class="intro-kicker">استوديو موشن جرافيك بالشات</p>
+      <h1 id="introTitle">قولنا واش تحب <span class="mark">تشوف</span> في الفيديو،<br />ونخدموه عليك.</h1>
+      <p class="intro-lead">بلا فورمات، بلا إعدادات معقدة. اكتب فكرتك بالدارجة ولا بالفصحى، وحطّ الملفات اللي عندك. الباقي يتولّد.</p>
+      <div class="starter-row" id="starterRow">
+        <button type="button" class="starter" data-prompt="إشهار 15 ثانية لمقهى مختص في البليدة، ألوان كراميل دافية، دارجة بيضاء.">إشهار قهوة 15 ثانية</button>
+        <button type="button" class="starter" data-prompt="ريل 30 ثانية لتطبيق توصيل أكل، نبرة شبابية، ألوان دافية.">ريل لتطبيق توصيل</button>
+        <button type="button" class="starter" data-prompt="إشهار 3D لمحل قهوة في البليدة.">فيديو 3D بالبليندر</button>
       </div>
     </section>
 
-    <!-- ============ SHOWCASE ============ -->
-    <section id="showcase" class="section reveal">
-      <div class="section-head">
-        <h2 class="section-title">أمثلة</h2>
-        <p class="section-lead">أمثلة من محرّك حرّك — نماذج توضيحية</p>
-      </div>
-      <div id="showcaseGrid" class="showcase-grid"></div>
-      <div id="showcaseEmpty" class="showcase-empty hidden">أمثلة قريباً — أضف ملفات في /media/showcase/</div>
-    </section>
-
-    <!-- ============ HOW IT WORKS ============ -->
-    <section id="how" class="section reveal">
-      <h2 class="section-title">كيف يخدم</h2>
-      <p class="section-lead">ثلاث خطوات، بلا تعقيد.</p>
-      <div class="steps-grid">
-        <article class="step-card">
-          <div class="step-num">01</div>
-          <h3>صف الفكرة</h3>
-          <p>اكتب وصفاً قصيراً. اختر المدة، المقاس، الأسلوب، الألوان.</p>
-        </article>
-        <article class="step-card">
-          <div class="step-num">02</div>
-          <h3>المنصة تنتج</h3>
-          <p>Storyboard، تعليق صوتي عربي، رندر، دمج وفحص.</p>
-        </article>
-        <article class="step-card">
-          <div class="step-num">03</div>
-          <h3>حمّل وانشر</h3>
-          <p>MP4 عمودي + سابتايتل + contact sheet للمراجعة. جاهز للريلز/تيك توك.</p>
-        </article>
-      </div>
-    </section>
-
-    <!-- ============ STUDIO ============ -->
-    <section id="tab-studio" class="section tab-panel active">
-      <div class="studio-grid">
-        <form id="jobForm" class="card form-card" autocomplete="off">
-          <h2>وصف الفيديو</h2>
-          <div class="field">
-            <span>وضع الإنتاج</span>
-            <div class="segmented" id="modeSeg">
-              <label><input type="radio" name="mode" value="brief" checked /><span>وصف → فيديو</span></label>
-              <label><input type="radio" name="mode" value="reverse" /><span>اعكس فيديو</span></label>
-              <label><input type="radio" name="mode" value="3d" /><span>فيديو 3D (Blender)</span></label>
-            </div>
-          </div>
-          <label class="field" id="reverseVideoField" style="display:none">
-            <span>فيديو للعكس (mp4/mov/webm، حتى ~50MB)</span>
-            <input type="file" id="reverseVideo" accept="video/mp4,video/quicktime,video/webm" />
-          </label>
-          <label class="field">
-            <span id="briefLabel">اكتب ما تريد صناعته</span>
-            <textarea id="brief" name="brief" rows="4" maxlength="1500" placeholder="مثال: إعلان ريل 30 ثانية لـ «حرّك» بالدارجة البيضاء، يبيّن كيف يتحوّل الوصف إلى فيديو Motion Graphics جاهز للنشر."></textarea>
-          </label>
-          <button type="button" class="link" id="fillExample">املأ مثالاً</button>
-
-          <div class="row">
-            <div class="field">
-              <span>المدة</span>
-              <div class="segmented" id="durationSeg">
-                <label><input type="radio" name="duration" value="15" /><span>15 ث</span></label>
-                <label><input type="radio" name="duration" value="30" checked /><span>30 ث</span></label>
-                <label><input type="radio" name="duration" value="45" /><span>45 ث</span></label>
-              </div>
-            </div>
-            <label class="field">
-              <span>المقاس</span>
-              <select id="aspect" name="aspect">
-                <option value="portrait" selected>عمودي 1080×1920</option>
-                <option value="square">مربع 1080×1080</option>
-                <option value="landscape">أفقي 1920×1080</option>
-              </select>
-            </label>
-            <label class="field">
-              <span>الأسلوب</span>
-              <select id="style" name="style">
-                <option value="tech-neon" selected>نيون تقني</option>
-                <option value="cinema">سينمائي</option>
-                <option value="playful">مرح وملوّن</option>
-                <option value="corporate">مؤسسي هادئ</option>
-              </select>
-            </label>
-          </div>
-
-          <div class="field">
-            <span>ألوان العلامة</span>
-            <div class="colors">
-              <label class="color"><input type="color" id="bg" name="bg" value="#0A0908" /><span>خلفية <b id="bgHex">#0A0908</b></span></label>
-              <label class="color"><input type="color" id="primary" name="primary" value="#FF6B2C" /><span>جمر <b id="primaryHex">#FF6B2C</b></span></label>
-              <label class="color"><input type="color" id="secondary" name="secondary" value="#E8B45A" /><span>نحاسي <b id="secondaryHex">#E8B45A</b></span></label>
-              <label class="color"><input type="color" id="accent" name="accent" value="#3B0D12" /><span>نبيذي <b id="accentHex">#3B0D12</b></span></label>
-            </div>
-            <button type="button" class="link" id="resetColors">استرجاع ألوان حرّك</button>
-          </div>
-
-          <div class="toggles">
-            <label class="toggle"><input type="checkbox" id="voice" name="voice" checked /><span>تعليق صوتي عربي</span></label>
-            <label class="toggle"><input type="checkbox" id="subtitles" name="subtitles" checked /><span>سابتايتل + SRT</span></label>
-            <label class="toggle"><input type="checkbox" id="music" name="music" checked /><span>موسيقى خلفية</span></label>
-            <label class="toggle"><input type="checkbox" id="autoEditor" name="autoEditor" /><span>قصّ الصمت</span></label>
-          </div>
-
-          <label class="field">
-            <span>نص الخاتمة</span>
-            <input type="text" id="cta" name="cta" maxlength="26" value="جرّب حرّك دكا" />
-          </label>
-
-          <details class="ref-box">
-            <summary>مرجع أسلوب (اختياري)</summary>
-            <label class="field">
-              <span>وصف الأسلوب</span>
-              <textarea id="reference" name="reference" rows="2" maxlength="500"></textarea>
-            </label>
-            <label class="field">
-              <span>أو ارفع فيديو مرجعي</span>
-              <input type="file" id="referenceVideo" name="referenceVideo" accept="video/*" />
-            </label>
-          </details>
-
-          <div class="field">
-            <span>مرفقات (صور، فيديو، ملفات)</span>
-            <div class="upload-zone" id="uploadZone" tabindex="0" role="button" aria-label="رفع ملفات">
-              <input type="file" id="uploadInput" multiple accept="image/*,video/*,audio/*,.pdf,.txt,.md,.json,.csv" />
-              <div>اسحب وأفلت ملفات هنا أو انقر للاختيار</div>
-              <div class="upload-hint">صور، فيديو، صوت، PDF، نصوص — حتى 20 ملف، 25MB لكل ملف</div>
-            </div>
-            <div id="uploadList" class="upload-list"></div>
-            <div id="uploadError" class="upload-error" role="alert"></div>
-          </div>
-
-          <button type="submit" class="btn-primary full" id="submitBtn">
-            <svg class="spark" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z"/></svg>
-            أنشئ الفيديو
-          </button>
-          <p class="hint">الرندر 2–4 دقائق. لا تغلق الصفحة.</p>
-        </form>
-
-        <div class="card job-card" id="jobCard">
-          <div class="job-empty" id="jobEmpty">
-            <div class="cube-art">&lt;/&gt;</div>
-            <h2>جاهز نبدؤوا؟</h2>
-            <p>اكتب وصف الفيديو واضغط «أنشئ الفيديو». المنصة تكتب Storyboard، تولّد الصوت، ترندر المشاهد، ثم تفحصها.</p>
-            <ul class="engine-list">
-              <li><b>محرّك الرندر</b> هوك 3D · تايبوغرافي · كارت نتيجة</li>
-              <li><b>وكلاء الإخراج</b> كاروسيل 3D · شبكة ميزات · عداد · CTA</li>
-              <li><b>الدمج والفحص</b> دمج · صوت -15 LUFS · سابتايتل</li>
-            </ul>
-          </div>
-          <div id="jobView" class="hidden"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ LIBRARY ============ -->
-    <section id="tab-library" class="tab-panel">
-      <div class="section-head">
-        <h2>المكتبة</h2>
-        <button class="btn-ghost small" id="refreshLibrary">تحديث</button>
-      </div>
-      <div id="libraryGrid" class="library-grid"></div>
-    </section>
-
-    <!-- ============ BRAND ============ -->
-    <section id="tab-brand" class="tab-panel">
-      <div class="studio-grid">
-        <form class="card" id="brandForm">
-          <h2>بروفايل العلامة</h2>
-          <div class="row">
-            <label class="field"><span>الاسم</span><input type="text" id="brandName" value="حرّك" /></label>
-            <label class="field"><span>الاسم اللاتيني</span><input type="text" id="brandNameEn" value="Harrek" /></label>
-          </div>
-          <div class="row">
-            <label class="field"><span>المعرّف</span><input type="text" id="brandHandle" value="@harrek.motion" dir="ltr" /></label>
-            <label class="field"><span>الشعار النصي</span><input type="text" id="brandTagline" value="Motion Graphics بالكود" /></label>
-          </div>
-          <div class="field">
-            <span>الألوان</span>
-            <div class="colors">
-              <label class="color"><input type="color" id="bBg" /><span>خلفية</span></label>
-              <label class="color"><input type="color" id="bPrimary" /><span>جمر</span></label>
-              <label class="color"><input type="color" id="bSecondary" /><span>نحاسي</span></label>
-              <label class="color"><input type="color" id="bAccent" /><span>نبيذي</span></label>
-            </div>
-          </div>
-          <label class="field"><span>نبرة المحتوى</span><textarea id="brandTone" rows="2"></textarea></label>
-          <div class="row">
-            <label class="field"><span>صوت التعليق</span>
-              <select id="brandVoice">
-                <option value="ar-DZ-IsmaelNeural">ar-DZ-IsmaelNeural (ذكر)</option>
-                <option value="ar-DZ-AminaNeural">ar-DZ-AminaNeural (أنثى)</option>
-              </select>
-            </label>
-            <label class="field"><span>سرعة الكلام</span>
-              <select id="brandRate"><option value="+0%">عادية</option><option value="+8%">أسرع</option><option value="-6%">هدأ</option></select>
-            </label>
-          </div>
-          <label class="field"><span>قواعد العلامة</span><textarea id="brandRules" rows="4"></textarea></label>
-          <div class="row actions">
-            <button type="submit" class="btn-primary">حفظ</button>
-            <button type="button" class="btn-ghost" id="brandReset">استرجاع</button>
-          </div>
-          <p class="hint" id="brandStatus"></p>
-        </form>
-
-        <div class="card">
-          <h2>الهوية والمخرجات</h2>
-          <div class="brand-preview">
-            <img src="/brand/logo.svg" alt="شعار حرّك" />
-            <img src="/brand/avatar.svg" alt="" class="avatar" />
-          </div>
-          <p class="hint">ملف Motion.md يُولَّد مع كل مهمة.</p>
-          <h3>مراجع الأسلوب</h3>
-          <div id="refList" class="ref-list"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ FEATURES ============ -->
-    <section class="section reveal">
-      <h2 class="section-title">الميزات</h2>
-      <div class="features">
-        <div class="feature"><h3>صوت عربي</h3><p>تعليق عربي + سابتايتل.</p></div>
-        <div class="feature"><h3>رندر احترافي</h3><p>مشاهد 3D · شبكة ميزات · عداد · CTA.</p></div>
-        <div class="feature"><h3>فحص تلقائي</h3><p>15+ فحص: مدة، fps، صوت، تباين.</p></div>
-        <div class="feature"><h3>خصوصية</h3><p>كل مستخدم يرى مهامه فقط.</p></div>
-      </div>
-    </section>
-
-    <!-- ============ PRICING ============ -->
-    <section id="pricing" class="section reveal">
-      <h2 class="section-title">الخطط</h2>
-      <p class="section-lead">اختر ما يناسبك. أسعار مقترحة، قابلة للتعديل.</p>
-      <div class="pricing-grid">
-        <div class="price-card">
-          <h3>تجريبي</h3>
-          <div class="price"><b>0</b><span>د.ع / شهرياً</span></div>
-          <ul>
-            <li>3 videos / شهر</li>
-            <li>حتى 15 ثانية</li>
-            <li>علامة مائية</li>
-            <li>دعم مجتمعي</li>
-          </ul>
-          <a class="btn-ghost full" href="#tab-studio">ابدأ مجاناً</a>
-        </div>
-        <div class="price-card featured">
-          <div class="price-badge">الأكثر طلباً</div>
-          <h3>Pro</h3>
-          <div class="price"><b>15,000</b><span>د.ع / شهرياً</span></div>
-          <ul>
-            <li>30 videos / شهر</li>
-            <li>حتى 45 ثانية</li>
-            <li>بلا علامة مائية</li>
-            <li>SRT + contact sheet</li>
-            <li>دعم بريد</li>
-          </ul>
-          <button class="btn-primary full" type="button" data-waitlist="pro">انضم لقائمة الانتظار</button>
-        </div>
-        <div class="price-card">
-          <h3>أعمال</h3>
-          <div class="price"><b>تجاري</b><span>حسب الطلب</span></div>
-          <ul>
-            <li>videos غير محدودة</li>
-            <li>API + webhooks</li>
-            <li>بروفايل علامة مخصص</li>
-            <li>SLA + دعم مخصص</li>
-          </ul>
-          <button class="btn-ghost full" type="button" data-waitlist="business">قريباً — انضم</button>
-        </div>
-      </div>
-
-      <div class="waitlist-box" id="waitlistBox">
-        <h3>قائمة الانتظار</h3>
-        <p>سجّل إيميلك وسنوافيك عند إطلاق Pro/أعمال.</p>
-        <form id="waitlistForm" class="waitlist-form">
-          <input type="email" id="waitlistEmail" placeholder="you@example.com" required dir="ltr" />
-          <button type="submit" class="btn-primary">سجّل</button>
-        </form>
-        <p class="hint" id="waitlistStatus"></p>
-      </div>
-    </section>
-
-    <!-- ============ FAQ ============ -->
-    <section class="section reveal" id="faq">
-      <h2 class="section-title">أسئلة شائعة</h2>
-      <div class="faq">
-        <details><summary>كم يستغرق الرندر؟</summary><p>2–4 دقائق عادة، بحسب المدة والتعقيد.</p></details>
-        <details><summary>هل أحتاج بطاقة؟</summary><p>لا. النشر على Cloudflare + GitHub Actions (free tier). التجريبي يعمل بدون بطاقة.</p></details>
-        <details><summary>ما الصيغ المدعومة؟</summary><p>MP4 عمودي/مربع/أفقي + SRT + contact sheet.</p></details>
-        <details><summary>هل يمكن إعادة استخدام مهمة؟</summary><p>نعم، من المكتبة → إعادة الاستخدام.</p></details>
-        <details><summary>من يملك الفيديو؟</summary><p>أنت. راجع <a href="/terms.html">الشروط</a>.</p></details>
-      </div>
-    </section>
+    <section class="thread" id="thread" aria-live="polite" aria-label="المحادثة"></section>
   </main>
 
-  <footer class="foot">
-    <span>حرّك (Harrek) — استوديو Motion Graphics بالكود</span>
-    <nav class="foot-links">
-      <a href="/privacy.html">الخصوصية</a>
-      <a href="/terms.html">الشروط</a>
-      <a href="mailto:hello@harrek.studio">تواصل</a>
-    </nav>
-  </footer>
+  <div class="dock">
+    <form class="composer" id="composer" autocomplete="off">
+      <div class="chips" id="chips" hidden></div>
+      <label class="sr-only" for="prompt">واش تحب تصنع؟</label>
+      <textarea id="prompt" rows="1" maxlength="1500" placeholder="اكتب فكرتك هنا… مثلاً: إشهار 20 ثانية لمحل حلويات في البليدة، ألوان دافية."></textarea>
+      <div class="composer-row">
+        <button type="button" class="round-btn" id="plusBtn" aria-label="أضف ملفات" title="أضف ملفات">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <input type="file" id="fileInput" hidden multiple accept="image/*,video/*,audio/*,.pdf,.txt,.md,.json,.csv" />
+        <button type="button" class="opt-pill" id="optsBtn" aria-haspopup="dialog" aria-expanded="false">
+          <span id="optsLabel">عمودي · 30 ث · 720p</span>
+        </button>
+        <span class="grow"></span>
+        <button type="submit" class="send-btn" id="sendBtn" aria-label="أرسل">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+        </button>
+      </div>
+    </form>
+    <p class="dock-hint">الرندر ياخذ من 2 حتى 10 دقايق. تنجم تسكّر الصفحة وترجع، نلقاو طلبك.</p>
+  </div>
 
-  <div id="videoLightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="عرض فيديو">
-    <div class="lightbox-backdrop" data-close></div>
-    <div class="lightbox-panel">
-      <button type="button" class="lightbox-close" data-close aria-label="إغلاق">×</button>
-      <video id="lightboxVideo" controls playsinline preload="metadata"></video>
-      <div class="lightbox-caption">
-        <h3 id="lightboxTitle"></h3>
-        <p id="lightboxSubtitle"></p>
+  <!-- ===== sheet: video options ===== -->
+  <div class="sheet" id="optsSheet" role="dialog" aria-modal="true" aria-labelledby="optsTitle" hidden>
+    <div class="sheet-backdrop" data-close-sheet></div>
+    <div class="sheet-panel">
+      <div class="sheet-head">
+        <h2 id="optsTitle">إعدادات الفيديو</h2>
+        <button type="button" class="sheet-close" data-close-sheet aria-label="إغلاق">×</button>
+      </div>
+      <div class="opt-group">
+        <span class="opt-label">المقاس</span>
+        <div class="opt-row" data-group="aspect">
+          <button type="button" class="opt" data-value="portrait">عمودي 9:16</button>
+          <button type="button" class="opt" data-value="square">مربع 1:1</button>
+          <button type="button" class="opt" data-value="landscape">أفقي 16:9</button>
+        </div>
+      </div>
+      <div class="opt-group">
+        <span class="opt-label">المدة</span>
+        <div class="opt-row" data-group="duration">
+          <button type="button" class="opt" data-value="15">15 ثانية</button>
+          <button type="button" class="opt" data-value="30">30 ثانية</button>
+          <button type="button" class="opt" data-value="45">45 ثانية</button>
+        </div>
+      </div>
+      <div class="opt-group">
+        <span class="opt-label">حجم الفيديو</span>
+        <div class="opt-row" data-group="resolution">
+          <button type="button" class="opt" data-value="720">720p · أخفّ وأسرع</button>
+          <button type="button" class="opt" data-value="1080">1080p · أوضح</button>
+        </div>
+      </div>
+      <div class="opt-group">
+        <span class="opt-label">الصوت والصورة</span>
+        <div class="opt-row">
+          <button type="button" class="opt toggle" data-toggle="voice" aria-pressed="true">تعليق صوتي</button>
+          <button type="button" class="opt toggle" data-toggle="subtitles" aria-pressed="true">سابتايتل</button>
+          <button type="button" class="opt toggle" data-toggle="music" aria-pressed="true">موسيقى</button>
+        </div>
+      </div>
+      <p class="sheet-note">إذا ما بدّلتش شي، نحترمو واش كتبت في البرومبت (مثلاً «15 ثانية» ولا «أفقي»).</p>
+    </div>
+  </div>
+
+  <!-- ===== sheet: skills socket ===== -->
+  <div class="sheet" id="skillsSheet" role="dialog" aria-modal="true" aria-labelledby="skillsTitle" hidden>
+    <div class="sheet-backdrop" data-close-sheet></div>
+    <div class="sheet-panel">
+      <div class="sheet-head">
+        <h2 id="skillsTitle">سلك المهارات</h2>
+        <button type="button" class="sheet-close" data-close-sheet aria-label="إغلاق">×</button>
+      </div>
+      <p class="sheet-note">المهارات قواعد تصميم وتفكير يتبعها الاستوديو في كل فيديو. وصّل مهارة جديدة بملف <code>SKILL.md</code> ولا بالتعليمات مباشرة.</p>
+      <ul class="skills-list" id="skillsList"></ul>
+      <div class="plug">
+        <div class="plug-head">
+          <span class="plug-title">وصّل مهارة</span>
+          <span class="plug-mini">SKILL.md · .md · .txt</span>
+        </div>
+        <input type="text" id="skillName" class="inp" maxlength="60" placeholder="اسم المهارة (مثلاً: هوية دافية)" />
+        <div class="plug-filerow">
+          <input type="file" id="skillFile" accept=".md,.txt,.json,text/plain,text/markdown" hidden />
+          <button type="button" class="ghost-btn" id="skillPick">اختر ملف SKILL.md</button>
+          <span class="plug-file" id="skillFileName">ما اخترت شي</span>
+        </div>
+        <textarea id="skillContent" class="inp area" rows="3" maxlength="20000" placeholder="أو الصق التعليمات هنا…"></textarea>
+        <button type="button" class="solid-btn" id="skillAdd">اربط المهارة</button>
+        <p class="plug-status" id="skillStatus" role="status"></p>
       </div>
     </div>
   </div>
 
-  <script src="/app.js?v=3d1" defer></script>
+  <!-- ===== sheet: showcase ===== -->
+  <div class="sheet" id="showcaseSheet" role="dialog" aria-modal="true" aria-labelledby="showcaseTitle" hidden>
+    <div class="sheet-backdrop" data-close-sheet></div>
+    <div class="sheet-panel sheet-panel-wide">
+      <div class="sheet-head">
+        <h2 id="showcaseTitle">أعمال سابقة</h2>
+        <button type="button" class="sheet-close" data-close-sheet aria-label="إغلاق">×</button>
+      </div>
+      <div class="gallery" id="gallery"></div>
+      <p class="sheet-note" id="galleryEmpty" hidden>الأعمال راهم يتجهزو.</p>
+    </div>
+  </div>
+
+  <script src="/chat.js?v=1" defer></script>
 </body>
 </html>

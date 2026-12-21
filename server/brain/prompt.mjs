@@ -54,7 +54,8 @@ export function userPrompt({ options, brand, reference }) {
   lines.push("");
   lines.push("DELIVERY:");
   lines.push(`- total duration: ${options.duration} seconds`);
-  lines.push(`- size: ${options.width}x${options.height} @ ${options.fps}fps`);
+      lines.push(`- size: ${options.width}x${options.height} @ ${options.fps}fps`);
+    lines.push(`- output resolution: ${options.resolution || "1080"}p class`);
   lines.push(`- voice-over: ${options.voice ? "ON (Arabic, edge-tts)" : "OFF"}`);
   lines.push(`- burned subtitles: ${options.subtitles ? "ON" : "OFF"}`);
   lines.push(`- background music: ${options.music ? "ON" : "OFF"}`);
@@ -67,6 +68,11 @@ export function userPrompt({ options, brand, reference }) {
   lines.push(`- tagline: ${brand?.tagline || "Motion Graphics بالكود"}`);
   lines.push(`- voice: ${brand?.voice?.tone || "دارجة جزائرية بيضاء في الهوك والنتيجة، وفصحى مبسطة في الشرح"}`);
   for (const rule of brand?.rules || []) lines.push(`- rule: ${rule}`);
+  if (options.skills) {
+    lines.push("");
+    lines.push("ACTIVE CREATIVE SKILLS (design instructions the client plugged in — follow them for composition, typography, colour and motion):");
+    lines.push(String(options.skills).slice(0, 4000));
+  }
   if (reference?.description) {
     lines.push("");
     lines.push("REFERENCE STYLE TO RECREATE (structure and pacing only, never copy text or assets):");

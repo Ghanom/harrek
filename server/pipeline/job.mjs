@@ -73,6 +73,9 @@ export function createJobRecord(input) {
       brief: input.brief,
       duration: input.duration,
       aspect: input.aspect,
+      resolution: input.resolution || "1080",
+      quality: input.quality || "fast",
+      skills: input.skills || "",
       colors: input.colors,
       style: input.style,
       voice: input.voice,
@@ -145,6 +148,7 @@ export async function processJob(job) {
       brief: options.brief,
       duration: options.duration,
       aspect: options.aspect,
+      resolution: options.resolution,
       width: options.width,
       height: options.height,
       fps: options.fps,
@@ -157,6 +161,7 @@ export async function processJob(job) {
       reverse: options.reverse,
       cta: options.cta,
       reference: options.reference,
+      skills: options.skills,
       attachments: options.attachments || [],
     };
     // Fonts for libass burning, relative to the job dir.

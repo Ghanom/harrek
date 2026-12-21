@@ -60,6 +60,11 @@ export function normalizeOptions(body, brand) {
   const pickColor = (v, fb) => (HEX.test(String(v || "")) ? String(v).toUpperCase() : fb);
   const aspectKey = ASPECTS[b.aspect] ? b.aspect : "portrait";
   const aspect = ASPECTS[aspectKey];
+  // Output size: 1080 keeps the aspect's native size, 720 shrinks the short side to 720 (lighter file, faster edit).
+  const resolution = String(b.resolution || "1080") === "720" ? "720" : "1080";
+  const resScale = resolution === "720" ? 720 / Math.min(aspect.width, aspect.height) : 1;
+  const width = Math.round((aspect.width * resScale) / 2) * 2;
+  const height = Math.round((aspect.height * resScale) / 2) * 2;
   const duration = DURATIONS.includes(Number(b.duration)) ? Number(b.duration) : 30;
   const style = STYLES.includes(b.style) ? b.style : "tech-neon";
   const bool = (v, fb) => (v === undefined || v === null || v === "" ? fb : !(v === false || v === "false" || v === "0" || v === 0 || v === "off"));
@@ -67,8 +72,9 @@ export function normalizeOptions(body, brand) {
     brief: cleanText(b.brief, 1500),
     duration,
     aspect: aspectKey,
-    width: aspect.width,
-    height: aspect.height,
+    resolution,
+    width,
+    height,
     fps: 30,
     colors: {
       bg: pickColor(reqColors.bg, colors.bg || "#060913"),
@@ -85,6 +91,7 @@ export function normalizeOptions(body, brand) {
     cta: cleanText(b.cta, 26) || "جرّب حرّك دكا",
     voiceName: brand?.voice?.ttsVoice || undefined,
     reference: cleanText(b.reference, 500),
+    skills: typeof b.skills === "string" ? b.skills.slice(0, 4000) : "",
     referenceFile: b.referenceFile || null,
     attachments: Array.isArray(b.attachments) ? b.attachments : [],
   };

@@ -1,6 +1,8 @@
 /styles.css
   Cache-Control: public, max-age=0, must-revalidate
-/app.js
+/chat.css
+  Cache-Control: public, max-age=0, must-revalidate
+/chat.js
   Cache-Control: public, max-age=0, must-revalidate
 /index.html
   Cache-Control: public, max-age=0, must-revalidate

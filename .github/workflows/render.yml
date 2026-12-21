@@ -76,6 +76,21 @@ on:
         required: false
         default: "false"
         type: string
+      resolution:
+        description: "Output resolution: 1080 or 720"
+        required: false
+        default: "1080"
+        type: string
+      quality:
+        description: "Render quality: fast (0.75 scale) or high (full scale)"
+        required: false
+        default: "fast"
+        type: string
+      skills:
+        description: "Active design skills text (from the skills socket)"
+        required: false
+        default: ""
+        type: string
 
 # Serialize renders: one at a time on the small runner.
 concurrency:
@@ -112,7 +127,7 @@ jobs:
       HARREK_REMOTION_BUNDLE_DIR: ${{ github.workspace }}/.cache/remotion-bundle
       HARREK_REMOTION_BUNDLE_CACHE: "1"
       HYPERFRAMES_CONFIG_DIR: ${{ github.workspace }}/.cache/hf-config
-      HARREK_RENDER_SCALE: "0.75"
+      HARREK_RENDER_SCALE: ${{ inputs.quality == 'high' && '1' || '0.75' }}
       HARREK_HF_WORKERS: "1"
       HARREK_HF_PARALLEL: "3"
       HARREK_REMOTION_CONCURRENCY: "2"
@@ -214,7 +229,10 @@ jobs:
             "reference": ${{ toJSON(inputs.reference) }},
             "storyboardPath": ${{ toJSON(inputs.storyboardPath) }},
             "attachments": ${{ inputs.attachments }},
-            "reverse": ${{ inputs.reverse == 'true' }}
+            "reverse": ${{ inputs.reverse == 'true' }},
+            "resolution": ${{ toJSON(inputs.resolution) }},
+            "quality": ${{ toJSON(inputs.quality) }},
+            "skills": ${{ toJSON(inputs.skills) }}
           }
           EOF
           echo "Job input:"; cat /tmp/job-input.json

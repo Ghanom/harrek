@@ -76,6 +76,116 @@ async function rateLimit(ip) {
   return { ok: true };
 }
 
+// ---------- skills (the "socket": add / remove / toggle design skills) ----------
+const BUILTIN_SKILLS = [
+  {
+    id: "impeccable",
+    name: "Impeccable — تصميم وواجهات",
+    description: "مهارة تصميم الواجهات من impeccable.style: تايبوغرافي، تباين، حركة هادفة، بلا شكل AI مكرر.",
+    builtin: true,
+    enabled: true,
+    content:
+      "Impeccable design principles: one clear focal point per scene; strong typographic hierarchy (one display scale + short body, readable on a phone in one glance); generous spacing; warm restrained palette with high contrast; hairline borders and crisp translucency instead of heavy shadows; no generic AI look (no blue/purple gradients, no neon glow clichés, no stock gradient buttons); purposeful motion (ease-out, 0.4-0.8s, staggered reveal, nothing decorative that hides the message); consistent alignment grid; every element earns its place.",
+  },
+];
+
+async function readUserSkills() {
+  try {
+    const raw = await JOBS.get("skills");
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch { return []; }
+}
+
+async function listSkills() {
+  const user = await readUserSkills();
+  const builtin = [];
+  for (const b of BUILTIN_SKILLS) {
+    const flag = await JOBS.get(`builtin-skill:${b.id}`);
+    builtin.push({ ...b, enabled: flag !== "0" });
+  }
+  return [...builtin, ...user];
+}
+
+async function activeSkillsText() {
+  const skills = await listSkills();
+  const parts = [];
+  for (const s of skills) {
+    if (!s || s.enabled === false) continue;
+    const content = String(s.content || "").trim();
+    if (!content) continue;
+    parts.push(`[${s.name}] ${content.slice(0, 1200)}`);
+  }
+  return parts.join("\n").slice(0, 4000);
+}
+
+async function handleSkills(request, url) {
+  const parts = url.pathname.split("/"); // ["", "api", "skills", id?]
+  const id = parts[3] ? decodeURIComponent(parts[3]) : "";
+  if (request.method === "GET") {
+    return json({ skills: await listSkills() });
+  }
+  if (request.method === "POST" && !id) {
+    let body = {};
+    const ct = request.headers.get("content-type") || "";
+    try {
+      if (ct.includes("multipart/form-data")) {
+        const fd = await request.formData();
+        for (const [k, v] of fd.entries()) {
+          if (v instanceof File) {
+            if (!body.content) body.content = await v.text();
+            if (!body.name) body.name = v.name.replace(/^.*[\\/]/, "").replace(/\.(md|txt|json)$/i, "");
+          } else body[k] = v;
+        }
+      } else {
+        body = await request.json();
+      }
+    } catch { return json({ error: "صيغة غير صالحة" }, 400); }
+    const name = String(body.name || "").replace(/\s+/g, " ").trim().slice(0, 60);
+    const content = String(body.content || "").trim().slice(0, 20000);
+    const description = String(body.description || "").replace(/\s+/g, " ").trim().slice(0, 160);
+    if (name.length < 2) return json({ error: "سمّ المهارة (حرفان على الأقل)." }, 400);
+    if (content.length < 20) return json({ error: "المحتوى قصير بزاف. ارفع ملف SKILL.md أو الصق التعليمات." }, 400);
+    if (/^impeccable$/i.test(name)) return json({ error: "هذا الاسم محجوز للمهارة الأساسية." }, 400);
+    const user = await readUserSkills();
+    if (user.length >= 20) return json({ error: "وصلت للحد الأقصى (20 مهارة)." }, 400);
+    const skill = { id: `${Date.now().toString(36)}${crypto.randomUUID().slice(0, 4)}`, name, description, content, enabled: true, createdAt: new Date().toISOString() };
+    user.push(skill);
+    await JOBS.put("skills", JSON.stringify(user));
+    return json({ skill, skills: await listSkills() }, 201);
+  }
+  if (!id) return json({ error: "not found" }, 404);
+  if (BUILTIN_SKILLS.some((s) => s.id === id)) {
+    if (request.method === "PUT") {
+      // built-in toggle is kept per-visitor in KV under builtin-skill:<id>
+      const body = await request.json().catch(() => ({}));
+      const state = body.enabled === false ? "0" : "1";
+      await JOBS.put(`builtin-skill:${id}`, state);
+      const skills = await listSkills();
+      const b = skills.find((s) => s.id === id);
+      if (b) b.enabled = state === "1";
+      return json({ skills });
+    }
+    return json({ error: "المهارة الأساسية ما تتغيرش." }, 400);
+  }
+  const user = await readUserSkills();
+  const idx = user.findIndex((s) => s.id === id);
+  if (idx === -1) return json({ error: "المهارة غير موجودة" }, 404);
+  if (request.method === "PUT") {
+    const body = await request.json().catch(() => ({}));
+    if (typeof body.enabled === "boolean") user[idx].enabled = body.enabled;
+    if (typeof body.name === "string" && body.name.trim().length >= 2) user[idx].name = body.name.trim().slice(0, 60);
+    await JOBS.put("skills", JSON.stringify(user));
+    return json({ skill: user[idx], skills: await listSkills() });
+  }
+  if (request.method === "DELETE") {
+    user.splice(idx, 1);
+    await JOBS.put("skills", JSON.stringify(user));
+    return json({ skills: await listSkills() });
+  }
+  return json({ error: "method not allowed" }, 405);
+}
+
 // ---------- handlers ----------
 async function handleHealth() {
   return json({
@@ -201,6 +311,9 @@ async function handleCreateJob(request) {
 
   const ownerToken = ownerTokenFromRequest(request, body);
   const ownerHash = await hashOwner(ownerToken);
+  const skillsText = threeD ? "" : await activeSkillsText();
+  const resolution = String(body.resolution || "1080") === "720" ? "720" : "1080";
+  const quality = String(body.quality || "fast") === "high" ? "high" : "fast";
 
   const id = newJobId();
 
@@ -252,7 +365,7 @@ async function handleCreateJob(request) {
     steps: [],
     wf: threeD ? WF3D() : WF(),
     engine: threeD ? "blender-3d" : "hyperframes+remotion",
-    request: { brief, duration: Number(body.duration) || 30, aspect: body.aspect || "portrait", style: body.style || "tech-neon", attachments, reverse: reverseMode, mode: threeD ? "3d" : reverseMode ? "reverse" : "brief" },
+    request: { brief, duration: Number(body.duration) || 30, aspect: body.aspect || "portrait", resolution, quality, style: body.style || "tech-neon", skills: skillsText, attachments, reverse: reverseMode, mode: threeD ? "3d" : reverseMode ? "reverse" : "brief" },
     attachments,
     provider: null,
     model: null,
@@ -273,6 +386,9 @@ async function handleCreateJob(request) {
     brief,
     duration: String(body.duration || 30),
     aspect: body.aspect || "portrait",
+    resolution,
+    quality,
+    skills: skillsText,
     style: body.style || "tech-neon",
     colors: JSON.stringify(body.colors || { bg: body.bg || "#060913", primary: body.primary || "#22D3EE", secondary: body.secondary || "#8B5CF6", accent: body.accent || "#FB923C" }),
     voice: (body.voice === false || body.voice === "false") ? "false" : "true",
@@ -473,6 +589,8 @@ export default {
       const id = parts[2];
       const file = decodeURIComponent(parts.slice(3).join("/"));
       res = await handleMedia(id, file);
+    } else if (path === "/api/skills" || path.startsWith("/api/skills/")) {
+      res = await handleSkills(request, url);
     } else if (path === "/api/brand" || path.startsWith("/api/brand")) {
       res = await handleBrand(request);
     } else if (path === "/api/references" && request.method === "POST") {
