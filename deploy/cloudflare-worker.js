@@ -23,6 +23,7 @@
 const OWNER = () => (globalThis.GITHUB_OWNER || "");
 const REPO = () => (globalThis.GITHUB_REPO || "");
 const WF = () => (globalThis.WORKFLOW_FILE || "render.yml");
+const WF3D = () => (globalThis.WORKFLOW_FILE_3D || "render3d.yml");
 const TOKEN = () => (globalThis.GITHUB_TOKEN || "");
 const SECRET = () => (globalThis.CALLBACK_SECRET || "");
 
@@ -82,7 +83,7 @@ async function handleHealth() {
     app: "Harrek",
     mode: "serverless",
     provider: { mode: "openrouter", hasKey: true, model: globalThis.OPENROUTER_MODEL || "meta/muse-ember-1.1:free", fallbackModel: globalThis.OPENROUTER_FALLBACK_MODEL || "z-ai/glm-5.3:free" },
-    tools: { hyperframes: true, remotion: true, ffmpeg: true, edgeTts: true, autoEditor: false, whisperx: false },
+    tools: { hyperframes: true, remotion: true, blender3d: true, ffmpeg: true, edgeTts: true, autoEditor: false, whisperx: false },
     limits: {
       renderMinutesPerMonth: 50000,
       maxJobMinutes: 30,
@@ -188,6 +189,8 @@ async function handleCreateJob(request) {
 
   const brief = String(body?.brief || "").replace(/\s+/g, " ").trim();
   const reverseMode = body?.reverse === true || body?.reverse === "true" || body?.mode === "reverse" || body?.mode === "reverse-video";
+  // 3D mode: the brief goes to Blender (render3d.yml) instead of the 2D HyperFrames/Remotion pipeline.
+  const threeD = body?.mode === "3d" || body?.mode === "3d-scene" || body?.engine === "blender";
   if (!reverseMode && brief.length < 4) return json({ error: "اكتب وصفاً قصيراً للفيديو (4 أحرف على الأقل)." }, 400);
 
   if (files.length > 20) return json({ error: "الحد الأقصى 20 ملفاً." }, 400);
@@ -247,7 +250,9 @@ async function handleCreateJob(request) {
     currentStep: "plan",
     activity: "في الانتظار…",
     steps: [],
-    request: { brief, duration: Number(body.duration) || 30, aspect: body.aspect || "portrait", style: body.style || "tech-neon", attachments, reverse: reverseMode, mode: reverseMode ? "reverse" : "brief" },
+    wf: threeD ? WF3D() : WF(),
+    engine: threeD ? "blender-3d" : "hyperframes+remotion",
+    request: { brief, duration: Number(body.duration) || 30, aspect: body.aspect || "portrait", style: body.style || "tech-neon", attachments, reverse: reverseMode, mode: threeD ? "3d" : reverseMode ? "reverse" : "brief" },
     attachments,
     provider: null,
     model: null,
@@ -280,9 +285,13 @@ async function handleCreateJob(request) {
     reverse: reverseMode ? "true" : "false",
   };
 
-  const trig = await gh(`/repos/${OWNER()}/${REPO()}/actions/workflows/${WF()}/dispatches`, {
+  const dispatchInputs = threeD
+    ? { jobId: id, brief, seconds: String(Math.min(10, Math.max(4, Number(body.seconds) || 6))) }
+    : inputs;
+  const wfFile = threeD ? WF3D() : WF();
+  const trig = await gh(`/repos/${OWNER()}/${REPO()}/actions/workflows/${wfFile}/dispatches`, {
     method: "POST",
-    body: JSON.stringify({ ref: "main", inputs }),
+    body: JSON.stringify({ ref: "main", inputs: dispatchInputs }),
   });
   if (!trig.ok && trig.status !== 204) {
     const t = await trig.text();
@@ -312,7 +321,7 @@ async function handleGetJob(request, id) {
   // If still queued/running, try to enrich from GitHub Actions run status.
   if (job.status === "queued" || job.status === "running") {
     try {
-      const runsRes = await gh(`/repos/${OWNER()}/${REPO()}/actions/workflows/${WF()}/runs?event=workflow_dispatch&per_page=5`);
+      const runsRes = await gh(`/repos/${OWNER()}/${REPO()}/actions/workflows/${job.wf || WF()}/runs?event=workflow_dispatch&per_page=5`);
       if (runsRes.ok) {
         const data = await runsRes.json();
         // find the run whose created_at is after triggeredAt and inputs match (best-effort: newest run)
@@ -438,6 +447,7 @@ export default {
     globalThis.GITHUB_OWNER = env.GITHUB_OWNER;
     globalThis.GITHUB_REPO = env.GITHUB_REPO;
     globalThis.WORKFLOW_FILE = env.WORKFLOW_FILE;
+    globalThis.WORKFLOW_FILE_3D = env.WORKFLOW_FILE_3D || "render3d.yml";
     globalThis.CALLBACK_SECRET = env.CALLBACK_SECRET;
     globalThis.OPENROUTER_MODEL = env.OPENROUTER_MODEL;
     globalThis.OPENROUTER_FALLBACK_MODEL = env.OPENROUTER_FALLBACK_MODEL;

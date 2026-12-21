@@ -26,7 +26,18 @@ async function main() {
   const t0 = Date.now();
   const serveUrl = await bundle({ entryPoint: entry, publicDir });
   console.log(`bundle done in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
-  const inputProps = { intro: "hf-intro.mp4", clip: "blender-clip.mp4" };
+  const specPath = process.env.SPEC_PATH || path.join(OUT, "spec.json");
+  const spec = fs.existsSync(specPath) ? JSON.parse(fs.readFileSync(specPath, "utf8")) : {};
+  const inputProps = {
+    intro: "hf-intro.mp4",
+    clip: "blender-clip.mp4",
+    clipSeconds: Number(spec.seconds) || 8,
+    title: spec.title || "إشهار 3D",
+    kicker: spec.kicker || "يتولّد من البرومبت",
+    caption: spec.caption || "ثلاثي الأبعاد والعناوين والحركة في مشهد واحد",
+    cta: spec.cta || "جرّب حرّك دكا",
+    palette: spec.palette || {bg: "#0B0908", hero: "#FF6B2C", accent: "#C24A2A", cream: "#F4EDE1", gold: "#E8B45A"},
+  };
   const composition = await selectComposition({
     serveUrl,
     id: "Harrek3D",
@@ -48,7 +59,7 @@ async function main() {
     return;
   }
 
-  const outputLocation = path.join(OUT, "harrek-3d-final.mp4");
+  const outputLocation = path.join(OUT, process.env.OUT_NAME || "harrek-3d-final.mp4");
   fs.mkdirSync(OUT, { recursive: true });
   let lastPct = -1;
   await renderMedia({

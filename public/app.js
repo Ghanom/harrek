@@ -110,7 +110,9 @@
   $("#jobForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const brief = $("#brief").value.trim();
-    const reverseMode = document.querySelector('input[name="mode"]:checked')?.value === "reverse";
+    const modeSel = document.querySelector('input[name="mode"]:checked')?.value || "brief";
+    const reverseMode = modeSel === "reverse";
+    const threeDMode = modeSel === "3d";
     if (!reverseMode && brief.length < 4) {
       $("#brief").focus();
       $("#brief").style.borderColor = "#F87171";
@@ -146,6 +148,10 @@
       fd.append("brief", brief || "اعكس فيديو");
       fd.append("reverse", "true");
       fd.append("mode", "reverse");
+    } else if (threeDMode) {
+      fd.append("brief", brief);
+      fd.append("mode", "3d");
+      fd.append("seconds", "6");
     } else {
       fd.append("brief", brief);
       (state.attachments || []).forEach((f) => fd.append("attachments", f));

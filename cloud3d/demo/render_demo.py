@@ -5,12 +5,18 @@ TOKEN = os.environ["MCP_TOKEN"]
 OUT = os.environ["OUT_DIR"]
 STILLS_ONLY = os.environ.get("STILLS_ONLY", "0") == "1"
 SESSION = "demo"
-FPS, SECONDS = 24, 8
+SPEC = {}
+if os.environ.get("SPEC_PATH") and os.path.exists(os.environ["SPEC_PATH"]):
+    with open(os.environ["SPEC_PATH"]) as fh:
+        SPEC = json.load(fh)
+BL = SPEC.get("blender") or {}
+FPS = int(SPEC.get("clipFps") or 24)
+SECONDS = int(SPEC.get("seconds") or 8)
 FRAMES = FPS * SECONDS
-TARGET_W, TARGET_H = 1080, 1920
-FALLBACK_W, FALLBACK_H = 720, 1280
-SAMPLES = 24
-FRAME_BUDGET = 2400  # seconds for the whole animation (40 min)
+TARGET_W, TARGET_H = int(BL.get("width") or 1080), int(BL.get("height") or 1920)
+FALLBACK_W, FALLBACK_H = TARGET_W, TARGET_H
+SAMPLES = int(BL.get("samples") or 24)
+FRAME_BUDGET = int(BL.get("frameBudget") or 2400)  # seconds for the whole animation
 FONT = "/usr/share/fonts/truetype/cairo/Cairo.ttf"
 title_body = "typography overlay (HyperFrames intro + Remotion)"
 JOB_T0 = time.monotonic()
@@ -29,6 +35,19 @@ def hexlin(h):
 
 HEX = {"bg": "#0B0908", "orange": "#FF6B2C", "gold": "#E8B45A",
        "clay": "#C24A2A", "cream": "#F4EDE1", "floor": "#1B1411"}
+PAL = SPEC.get("palette") or {}
+HEX = {
+    "bg": PAL.get("bg", HEX["bg"]),
+    "orange": PAL.get("hero", HEX["orange"]),
+    "gold": PAL.get("ring", HEX["gold"]),
+    "clay": PAL.get("accent", HEX["clay"]),
+    "cream": PAL.get("cream", HEX["cream"]),
+    "floor": PAL.get("floor", HEX["floor"]),
+}
+HERO_KIND = SPEC.get("shape") or "cube"
+SPIN_DIR = 1 if int(SPEC.get("spinDir") or 1) >= 0 else -1
+VARIANT = int(SPEC.get("variant") or 0)
+BEAD_COUNT = int(SPEC.get("beads") or 6)
 BG, ORANGE, GOLD = hexlin(HEX["bg"]), hexlin(HEX["orange"]), hexlin(HEX["gold"])
 CLAY, CREAM, FLOOR = hexlin(HEX["clay"]), hexlin(HEX["cream"]), hexlin(HEX["floor"])
 # Linear values used for light colours (warm key/fill, orange rim, gold rim).
@@ -174,11 +193,21 @@ print(tool("create_material", {"name": "BeadGold", "base_color": GOLD, "roughnes
 # floor, hero cube, two rings
 tool("add_primitive", {"kind": "plane", "name": "Floor", "location": [0, 0, -1.45], "scale": [25, 25, 1]})
 tool("assign_material", {"object": "Floor", "material": "FloorDark"})
-hero, _ = tool("add_primitive", {"kind": "cube", "name": "Hero", "location": [0, 0, -0.35],
-                                 "rotation_deg": [12, -10, -42], "scale": [0.88, 0.88, 0.88]})
+HERO_SCALE = {"cube": [0.88, 0.88, 0.88], "ico_sphere": [0.95, 0.95, 0.95], "torus": [1.05, 1.05, 1.05]}.get(HERO_KIND, [0.88, 0.88, 0.88])
+if VARIANT == 1 and HERO_KIND == "cube":
+    HERO_SCALE = [1.05, 0.72, 0.72]
+elif VARIANT == 2 and HERO_KIND == "cube":
+    HERO_SCALE = [0.78, 0.78, 1.05]
+hero_args = {"kind": HERO_KIND, "name": "Hero", "location": [0, 0, -0.35],
+             "rotation_deg": [12, -10, -42], "scale": HERO_SCALE}
+if HERO_KIND == "torus":
+    hero_args["smooth"] = True
+    hero_args["rotation_deg"] = [90, 0, -22]
+hero, _ = tool("add_primitive", hero_args)
 print("Hero ->", json.dumps(hero)[:160])
-print("bevel ->", tool("add_modifier", {"object": "Hero", "type": "bevel",
-                                          "properties": {"width": 0.10, "segments": 4}})[0])
+if HERO_KIND in ("cube", "torus"):
+    print("bevel ->", tool("add_modifier", {"object": "Hero", "type": "bevel",
+                                              "properties": {"width": 0.10, "segments": 4}})[0])
 tool("assign_material", {"object": "Hero", "material": "HeroOrange"})
 tool("add_primitive", {"kind": "torus", "name": "RingGold", "smooth": True, "location": [0, 0.55, 0.08],
                        "rotation_deg": [90, 0, -22], "scale": [0.8, 0.8, 0.8]})
@@ -194,6 +223,7 @@ BEADS = [("Bead1", 1.85, 0.0, 0.95, 0.35, 0.26, "BeadOrange"),
          ("Bead4", 1.70, 5.3, -0.95, 0.25, 0.24, "BeadOrange"),
          ("Bead5", 2.05, 1.1, 1.25, 0.20, 0.18, "BeadGold"),
          ("Bead6", 1.50, 3.1, 0.05, 0.40, 0.20, "BeadOrange")]
+BEADS = BEADS[:max(2, min(len(BEADS), BEAD_COUNT))]
 for nm, rad, phase, zc, zamp, size, mat in BEADS:
     tool("add_primitive", {"kind": "ico_sphere", "name": nm, "location": [rad, -0.4, zc], "size": size, "smooth": True})
     tool("assign_material", {"object": nm, "material": mat})
@@ -252,10 +282,12 @@ for fr, loc in ((1, [0, 0, -0.35]), (48, [0, 0, 0.0]), (FRAMES, [0, 0, 0.06])):
     tool("keyframe", {"object": "Hero", "frame": fr, "property": "location", "value": loc})
 tool("set_interpolation", {"object": "Hero", "interpolation": "BEZIER", "easing": "EASE_OUT",
                            "property": "location"})
-for fr, rot in ((1, [18, -14, -58]), (96, [-10, 12, -8]), (FRAMES, [12, -8, 52])):
+mid = max(24, FRAMES // 2)
+for fr, rot in ((1, [18, -14, -58 * SPIN_DIR]), (mid, [-10, 12, -8 * SPIN_DIR]), (FRAMES, [12, -8, 52 * SPIN_DIR])):
     tool("keyframe", {"object": "Hero", "frame": fr, "property": "rotation_euler", "value": rot})
-for fr, s in ((1, [0.88, 0.88, 0.88]), (56, [1.02, 1.02, 1.02]),
-              (84, [1.0, 1.0, 1.0]), (FRAMES, [1.0, 1.0, 1.0])):
+hs = HERO_SCALE
+for fr, s in ((1, hs), (min(56, FRAMES // 3), [v * 1.14 for v in hs]),
+              (min(84, FRAMES // 2), [v * 1.12 for v in hs]), (FRAMES, [v * 1.12 for v in hs])):
     tool("keyframe", {"object": "Hero", "frame": fr, "property": "scale", "value": s})
 
 # rings: grow in and tumble around the hero without hiding it or clipping the floor

@@ -11,18 +11,28 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
-import {CLIP_FRAMES, FPS, INTRO_FRAMES} from './Root';
+import {FPS, INTRO_FRAMES} from './Root';
+
+export type Harrek3DPalette = {
+  bg: string;
+  hero: string;
+  accent: string;
+  cream: string;
+  gold: string;
+};
 
 export type Harrek3DProps = {
   intro: string;
   clip: string;
+  clipSeconds: number;
+  title: string;
+  kicker: string;
+  caption: string;
+  cta: string;
+  palette: Harrek3DPalette;
 };
 
-const BG = '#0B0908';
-const ORANGE = '#FF6B2C';
-const GOLD = '#E8B45A';
-const CLAY = '#C24A2A';
-const CREAM = '#F4EDE1';
+const FALLBACK: Harrek3DPalette = {bg: '#0B0908', hero: '#FF6B2C', accent: '#C24A2A', cream: '#F4EDE1', gold: '#E8B45A'};
 
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 
@@ -53,7 +63,7 @@ const useCairo = () => {
 };
 
 /** Warm light that wipes the cut between the HyperFrames intro and the Blender clip. */
-const CutFlash: React.FC = () => {
+const CutFlash: React.FC<{c: Harrek3DPalette}> = ({c}) => {
   const frame = useCurrentFrame();
   const t = frame - (INTRO_FRAMES - 8);
   if (t < 0 || t > 26) return null;
@@ -63,7 +73,7 @@ const CutFlash: React.FC = () => {
     <AbsoluteFill
       style={{
         opacity,
-        background: `radial-gradient(900px 1100px at 50% 48%, rgba(255,214,170,0.95), ${ORANGE} 38%, rgba(194,74,42,0.55) 62%, rgba(11,9,8,0) 82%)`,
+        background: `radial-gradient(900px 1100px at 50% 48%, rgba(255,214,170,0.95), ${c.hero} 38%, ${c.accent}88 62%, rgba(11,9,8,0) 82%)`,
         mixBlendMode: 'screen',
       }}
     />
@@ -71,7 +81,7 @@ const CutFlash: React.FC = () => {
 };
 
 /** Small brand chip in the top bar over the 3D scene. */
-const TopBrand: React.FC = () => {
+const TopBrand: React.FC<{c: Harrek3DPalette}> = ({c}) => {
   const frame = useCurrentFrame();
   const start = INTRO_FRAMES + 6;
   const p = interpolate(frame, [start, start + 18], [0, 1], clamp);
@@ -94,7 +104,7 @@ const TopBrand: React.FC = () => {
           fontWeight: 900,
           fontSize: 40,
           lineHeight: 1,
-          color: CREAM,
+          color: c.cream,
           boxShadow: '0 12px 44px rgba(0,0,0,0.45)',
         }}
       >
@@ -103,8 +113,8 @@ const TopBrand: React.FC = () => {
             width: 15,
             height: 15,
             borderRadius: 999,
-            background: ORANGE,
-            boxShadow: `0 0 20px ${ORANGE}`,
+            background: c.hero,
+            boxShadow: `0 0 20px ${c.hero}`,
           }}
         />
         <span style={{paddingBottom: 6}}>حرّك</span>
@@ -112,7 +122,7 @@ const TopBrand: React.FC = () => {
           style={{
             fontSize: 22,
             letterSpacing: 4,
-            color: GOLD,
+            color: c.gold,
             fontFamily: 'Cairo, sans-serif',
             direction: 'ltr',
             paddingBottom: 2,
@@ -126,7 +136,7 @@ const TopBrand: React.FC = () => {
 };
 
 /** Big animated Arabic headline over the 3D scene (Remotion shapes Arabic natively). */
-const HeroTitle: React.FC = () => {
+const HeroTitle: React.FC<{c: Harrek3DPalette; title: string; kicker: string}> = ({c, title, kicker}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const start = INTRO_FRAMES + 14;
@@ -157,7 +167,7 @@ const HeroTitle: React.FC = () => {
             letterSpacing: -2,
             opacity: Math.min(1, pop * 1.3),
             transform: `translateY(${(1 - pop) * 90}px) scale(${0.86 + pop * 0.14})`,
-            background: `linear-gradient(180deg, ${CREAM} 30%, ${GOLD} 100%)`,
+            background: `linear-gradient(180deg, ${c.cream} 30%, ${c.gold} 100%)`,
             WebkitBackgroundClip: 'text',
             backgroundClip: 'text',
             color: 'transparent',
@@ -165,7 +175,7 @@ const HeroTitle: React.FC = () => {
             paddingBottom: 24,
           }}
         >
-          إشهار 3D
+          {title}
         </div>
         <div
           style={{
@@ -181,7 +191,7 @@ const HeroTitle: React.FC = () => {
             border: '2px solid rgba(255,107,44,0.35)',
           }}
         >
-          يتولّد من البرومبت
+          {kicker}
         </div>
       </div>
     </AbsoluteFill>
@@ -189,15 +199,15 @@ const HeroTitle: React.FC = () => {
 };
 
 /** Bottom caption + progress line + CTA that land while the 3D scene settles. */
-const BottomOverlay: React.FC = () => {
+const BottomOverlay: React.FC<{c: Harrek3DPalette; caption: string; cta: string; clipFrames: number}> = ({c, caption, cta, clipFrames}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const capStart = INTRO_FRAMES + 66;
-  const ctaStart = INTRO_FRAMES + 136;
+  const capStart = INTRO_FRAMES + Math.round(clipFrames * 0.34);
+  const ctaStart = INTRO_FRAMES + Math.round(clipFrames * 0.71);
   const cap = interpolate(frame, [capStart, capStart + 20], [0, 1], clamp);
-  const bar = interpolate(frame, [capStart - 16, capStart - 16 + CLIP_FRAMES], [0, 1], clamp);
+  const bar = interpolate(frame, [capStart - 16, capStart - 16 + clipFrames], [0, 1], clamp);
   const cta = spring({frame: frame - ctaStart, fps, config: {damping: 13, stiffness: 140, mass: 0.7}});
-  const glow = interpolate(frame, [ctaStart, ctaStart + 30, INTRO_FRAMES + CLIP_FRAMES], [0, 1, 0.75], clamp);
+  const glow = interpolate(frame, [ctaStart, ctaStart + 30, INTRO_FRAMES + clipFrames], [0, 1, 0.75], clamp);
   if (frame < capStart) return null;
 
   return (
@@ -234,7 +244,7 @@ const BottomOverlay: React.FC = () => {
             fontFamily: 'HarrekCairo, Tajawal, sans-serif',
           }}
         >
-          <div style={{fontWeight: 900, fontSize: 52, color: CREAM, lineHeight: 1.25}}>
+          <div style={{fontWeight: 900, fontSize: 52, color: c.cream, lineHeight: 1.25}}>
             ثلاثي الأبعاد والعناوين والحركة في مشهد واحد
           </div>
           <div
@@ -252,7 +262,7 @@ const BottomOverlay: React.FC = () => {
                 height: '100%',
                 width: `${bar * 100}%`,
                 borderRadius: 99,
-                background: `linear-gradient(90deg, ${ORANGE}, ${GOLD})`,
+                background: `linear-gradient(90deg, ${c.hero}, ${c.gold})`,
               }}
             />
           </div>
@@ -264,16 +274,16 @@ const BottomOverlay: React.FC = () => {
               transform: `scale(${0.7 + cta * 0.3})`,
               padding: '24px 60px 30px',
               borderRadius: 999,
-              background: `linear-gradient(135deg, ${ORANGE} 0%, ${CLAY} 70%, #8f3219 100%)`,
+              background: `linear-gradient(135deg, ${c.hero} 0%, ${c.accent} 70%, #8f3219 100%)`,
               color: '#160C07',
               fontFamily: 'HarrekCairo, Tajawal, sans-serif',
               fontWeight: 900,
               fontSize: 50,
               lineHeight: 1,
-              boxShadow: `0 0 ${50 * glow}px rgba(255,107,44,${0.55 * glow}), 0 18px 40px rgba(0,0,0,0.5)`,
+              boxShadow: `0 0 ${50 * glow}px ${c.hero}8c, 0 18px 40px rgba(0,0,0,0.5)`,
             }}
           >
-            جرّب حرّك دكا
+            {cta}
           </div>
         ) : null}
       </div>
@@ -281,25 +291,27 @@ const BottomOverlay: React.FC = () => {
   );
 };
 
-export const Harrek3D: React.FC<Harrek3DProps> = ({intro, clip}) => {
+export const Harrek3D: React.FC<Harrek3DProps> = ({intro, clip, clipSeconds, title, kicker, caption, cta, palette}) => {
   useCairo();
+  const c = {...FALLBACK, ...(palette || {})};
+  const clipFrames = Math.round((Number(clipSeconds) || 8) * FPS);
   return (
-    <AbsoluteFill style={{backgroundColor: BG}}>
+    <AbsoluteFill style={{backgroundColor: c.bg}}>
       {/* Layer 1: HyperFrames intro (title card built in HTML + GSAP) */}
       <Sequence from={0} durationInFrames={INTRO_FRAMES} premountFor={INTRO_FRAMES}>
         <OffthreadVideo src={staticFile(intro)} muted style={{width: '100%', height: '100%'}} />
       </Sequence>
 
       {/* Layer 2: Blender 3D clip rendered on the CPU runner */}
-      <Sequence from={INTRO_FRAMES} durationInFrames={CLIP_FRAMES} premountFor={FPS}>
+      <Sequence from={INTRO_FRAMES} durationInFrames={clipFrames} premountFor={FPS}>
         <OffthreadVideo src={staticFile(clip)} muted style={{width: '100%', height: '100%'}} />
       </Sequence>
 
       {/* Layer 3: Remotion overlays + transition */}
-      <CutFlash />
-      <TopBrand />
-      <HeroTitle />
-      <BottomOverlay />
+      <CutFlash c={c} />
+      <TopBrand c={c} />
+      <HeroTitle c={c} title={title} kicker={kicker} />
+      <BottomOverlay c={c} caption={caption} cta={cta} clipFrames={clipFrames} />
     </AbsoluteFill>
   );
 };

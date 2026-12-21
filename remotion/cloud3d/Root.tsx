@@ -4,11 +4,22 @@ import {Harrek3D, Harrek3DProps} from './Harrek3D';
 
 export const FPS = 24;
 export const INTRO_FRAMES = 48; // 2 s HyperFrames intro
-export const CLIP_FRAMES = 192; // 8 s Blender clip
 
-const defaultProps: Harrek3DProps = {
+export const default3DProps: Harrek3DProps = {
   intro: 'hf-intro.mp4',
   clip: 'blender-clip.mp4',
+  clipSeconds: 8,
+  title: 'إشهار 3D',
+  kicker: 'يتولّد من البرومبت',
+  caption: 'ثلاثي الأبعاد والعناوين والحركة في مشهد واحد',
+  cta: 'جرّب حرّك دكا',
+  palette: {
+    bg: '#0B0908',
+    hero: '#FF6B2C',
+    accent: '#C24A2A',
+    cream: '#F4EDE1',
+    gold: '#E8B45A',
+  },
 };
 
 export const Harrek3DRoot: React.FC = () => {
@@ -16,11 +27,15 @@ export const Harrek3DRoot: React.FC = () => {
     <Composition
       id="Harrek3D"
       component={Harrek3D}
-      durationInFrames={INTRO_FRAMES + CLIP_FRAMES}
+      durationInFrames={INTRO_FRAMES + 192}
       fps={FPS}
       width={1080}
       height={1920}
-      defaultProps={defaultProps}
+      defaultProps={default3DProps}
+      calculateMetadata={({props}) => {
+        const cs = Math.max(3, Math.min(10, Number(props.clipSeconds) || 8));
+        return {durationInFrames: INTRO_FRAMES + Math.round(cs * FPS)};
+      }}
     />
   );
 };
