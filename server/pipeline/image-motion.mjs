@@ -244,7 +244,7 @@ html,body{margin:0;width:var(--w);height:var(--h);overflow:hidden;background:var
 .brand{direction:ltr;position:absolute;z-index:8;left:0;right:0;top:1090px;text-align:center;font-family:'Tajawal',sans-serif;font-weight:900;font-size:52px;letter-spacing:.34em;color:#f6e7c8;opacity:0;text-shadow:0 4px 24px rgba(0,0,0,.35)}
 .brand span{display:inline-block;opacity:0;will-change:transform,opacity}
 .tagline{position:absolute;z-index:8;left:0;right:0;top:1176px;text-align:center;font-family:'Cairo',sans-serif;font-weight:700;font-size:19px;letter-spacing:.44em;color:${colors.primary};opacity:0}
-.plateau{position:absolute;z-index:2;left:96px;top:376px;width:620px;height:380px;background:radial-gradient(closest-side,${colors.bg} 0%,${colors.bg} 56%,rgba(239,227,204,0) 100%);filter:blur(12px);opacity:0.96;pointer-events:none;-webkit-mask-image:radial-gradient(closest-side,#000 62%,transparent 100%);mask-image:radial-gradient(closest-side,#000 62%,transparent 100%)}
+.plateau{position:absolute;z-index:2;left:96px;top:376px;width:620px;height:380px;background:radial-gradient(closest-side,${colors.bg} 0%,${colors.bg} 56%,rgba(239,227,204,0) 100%);filter:blur(22px);opacity:1;pointer-events:none;-webkit-mask-image:radial-gradient(closest-side,#000 58%,transparent 100%);mask-image:radial-gradient(closest-side,#000 62%,transparent 100%)}
 .veil{position:absolute;inset:0;background:${colors.accent};z-index:9;pointer-events:none}
 </style></head>
 <body><div id="root" data-composition-id="main" data-start="0" data-duration="${D}" data-width="${W}" data-height="${H}" data-fps="30">

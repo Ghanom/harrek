@@ -108,16 +108,12 @@ export async function prepareImageLayers({ imagePath, outDir }) {
   // The dark stem hanging under the brain reads as a black blob once the piece floats,
   // and anything below the brain bottom would duplicate the subline: cut both from the hero.
   const heroA = new Float32Array(W * H);
-  const stemTop = 688 * sy, subTop = 736 * sy;
+  const subTop = 752 * sy;
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const i = y * W + x;
       let a = Math.max(brainA[i], titleA[i]);
-      if (a > 0 && y >= subTop) a = 0;
-      else if (a > 0 && y >= stemTop) {
-        const [r, g, b] = rgb(x, y);
-        if (lum(r, g, b) < 74) a = 0;
-      }
+      if (a > 0 && y >= subTop) a = 0; // never duplicate the subline
       heroA[i] = a;
     }
   }
