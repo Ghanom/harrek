@@ -20,8 +20,8 @@ IDLE_POD_MINUTES = "10"
 #   wrangler kv namespace create CLOUD3D_STATE
 [[kv_namespaces]]
 binding = "STATE"
-id = "00000000000000000000000000000000"
-preview_id = "00000000000000000000000000000000"
+id = "89b04872683e43c38e997e85468996ed"
+preview_id = "89b04872683e43c38e997e85468996ed"
 
 # Secrets (set with `wrangler secret put`, never in this file):
 #   GATEWAY_TOKEN   Bearer token required on /mcp

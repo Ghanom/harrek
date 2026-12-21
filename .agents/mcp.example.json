@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "harrek-cloud3d": {
+      "type": "http",
+      "url": "https://harrek-cloud3d-gateway.chalbirobert88.workers.dev/mcp",
+      "headers": {
+        "Authorization": "Bearer <GATEWAY_TOKEN>"
+      }
+    }
+  }
+}
