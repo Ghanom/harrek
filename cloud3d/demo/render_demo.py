@@ -179,35 +179,41 @@ print("Hero ->", json.dumps(hero)[:160])
 print("bevel ->", tool("add_modifier", {"object": "Hero", "type": "bevel",
                                           "properties": {"width": 0.10, "segments": 4}})[0])
 tool("assign_material", {"object": "Hero", "material": "HeroOrange"})
-tool("add_primitive", {"kind": "torus", "name": "RingGold", "smooth": True, "location": [0, 0, 0],
-                       "rotation_deg": [58, -14, -55], "scale": [0.9, 0.9, 0.9]})
+tool("add_primitive", {"kind": "torus", "name": "RingGold", "smooth": True, "location": [0, 0.9, 0.02],
+                       "rotation_deg": [78, -8, -30], "scale": [0.8, 0.8, 0.8]})
 tool("assign_material", {"object": "RingGold", "material": "RingGold"})
-tool("add_primitive", {"kind": "torus", "name": "RingClay", "smooth": True, "location": [0, 0, 0],
-                       "rotation_deg": [30, 52, -35], "scale": [0.8, 0.8, 0.3]})
+tool("add_primitive", {"kind": "torus", "name": "RingClay", "smooth": True, "location": [0, -0.35, 0.12],
+                       "rotation_deg": [30, 52, -35], "scale": [0.5, 0.5, 0.16]})
 tool("assign_material", {"object": "RingClay", "material": "RingClay"})
 
-# 3D title: Arabic title with the Cairo font baked into the image; HARREK if Arabic fails.
+# 3D title: Arabic title shaped for Blender (it does no OpenType shaping on its own),
+# with the Cairo font baked into the image; HARREK if Arabic fails.
 title_body = "\u062d\u0631\u0651\u0643"
-title_kw = {"body": title_body, "name": "Title", "location": [0, 0.75, 2.55], "size": 1.15,
-            "extrude": 0.14, "bevel": 0.022, "align": "CENTER", "rotation_deg": [82, 0, 0]}
+title_kw = {"body": title_body, "name": "Title", "location": [0, -0.6, 2.15], "size": 1.0,
+            "extrude": 0.12, "bevel": 0.02, "align": "CENTER", "rotation_deg": [84, 0, 0]}
 try:
+    import arabic_reshaper
+    from bidi.algorithm import get_display
+    shaped = get_display(arabic_reshaper.reshape(title_body))
+    title_kw["body"] = shaped
+    print("title shaped ->", " ".join("U+%04X" % ord(ch) for ch in shaped), flush=True)
     title, _ = tool("add_text", dict(title_kw, font_path=FONT))
 except Exception as exc:
     print("Arabic title failed (%s); using HARREK" % str(exc)[:200], flush=True)
     title_body = "HARREK"
-    title_kw.update({"body": title_body, "size": 1.0})
+    title_kw.update({"body": title_body, "size": 0.92})
     title, _ = tool("add_text", title_kw)
 print("Title (%s) ->" % title_body, json.dumps(title)[:200])
 tool("assign_material", {"object": "Title", "material": "TitleCream"})
 
 # orbiting beads on an empty pivot
 tool("add_empty", {"name": "Orbit", "location": [0, 0, 0]})
-beads = [("Bead1", [1.95, 0.0, 1.45], 0.34, "BeadOrange"),
-         ("Bead2", [-1.75, 0.35, -0.85], 0.26, "BeadGold"),
-         ("Bead3", [0.55, 1.15, 1.95], 0.22, "BeadGold"),
-         ("Bead4", [-0.90, -1.25, -0.55], 0.30, "BeadOrange"),
-         ("Bead5", [1.55, -1.30, 0.75], 0.20, "BeadGold"),
-         ("Bead6", [-1.45, 1.00, 0.35], 0.24, "BeadOrange")]
+beads = [("Bead1", [1.60, -0.30, 1.10], 0.26, "BeadOrange"),
+         ("Bead2", [-1.52, -0.25, -0.50], 0.22, "BeadGold"),
+         ("Bead3", [0.80, 0.15, -1.05], 0.18, "BeadGold"),
+         ("Bead4", [-1.10, -0.20, 1.20], 0.24, "BeadOrange"),
+         ("Bead5", [1.30, 0.10, -0.95], 0.20, "BeadGold"),
+         ("Bead6", [-1.70, 0.20, 0.50], 0.18, "BeadOrange")]
 for nm, loc, size, mat in beads:
     tool("add_primitive", {"kind": "ico_sphere", "name": nm, "location": loc, "size": size, "smooth": True})
     tool("assign_material", {"object": nm, "material": mat})
@@ -231,8 +237,8 @@ tool("add_light", {"name": "Rim", "type": "AREA", "location": [0.5, 5.5, 3.5], "
                    "color": L_RIM, "size": 3.0, "look_at": [0, 0, 0.2]})
 tool("add_light", {"name": "RimGold", "type": "AREA", "location": [-4.5, 3.5, 2.0], "energy": 900,
                    "color": L_RIMGOLD, "size": 3.0, "look_at": [0, 0, 0.2]})
-tool("add_light", {"name": "Top", "type": "SPOT", "location": [0, -1.5, 6.5], "energy": 600,
-                   "color": L_TOP, "size": 1.5, "look_at": [0, 0.75, 2.4]})
+tool("add_light", {"name": "Top", "type": "SPOT", "location": [0, -2.0, 6.2], "energy": 600,
+                   "color": L_TOP, "size": 1.5, "look_at": [0, -0.6, 1.7]})
 # lights come up from near-dark -> "appears out of the dark". Energy lives on the light
 # data block, so the object-level keyframe tool cannot reach it (path spans ID blocks);
 # exec_python keyframes the light data directly.
@@ -260,16 +266,16 @@ for fr, s in ((1, [0.88, 0.88, 0.88]), (56, [1.02, 1.02, 1.02]),
               (84, [1.0, 1.0, 1.0]), (FRAMES, [1.0, 1.0, 1.0])):
     tool("keyframe", {"object": "Hero", "frame": fr, "property": "scale", "value": s})
 
-# rings: grow in and tumble
-for fr, rot in ((1, [58, -14, -55]), (96, [78, 6, -5]), (FRAMES, [64, 18, 50])):
+# rings: grow in and tumble around the hero without hiding it or clipping the floor
+for fr, rot in ((1, [78, -8, -30]), (96, [92, 8, 4]), (FRAMES, [84, 14, 34])):
     tool("keyframe", {"object": "RingGold", "frame": fr, "property": "rotation_euler", "value": rot})
-for fr, s in ((1, [0.90, 0.90, 0.90]), (44, [1.65, 1.65, 1.65]), (FRAMES, [1.72, 1.72, 1.72])):
+for fr, s in ((1, [0.80, 0.80, 0.80]), (44, [1.02, 1.02, 1.02]), (FRAMES, [1.06, 1.06, 1.06])):
     tool("keyframe", {"object": "RingGold", "frame": fr, "property": "scale", "value": s})
 tool("set_interpolation", {"object": "RingGold", "interpolation": "BEZIER", "easing": "EASE_OUT",
                            "property": "scale"})
-for fr, rot in ((1, [30, 52, -35]), (96, [14, 66, 0]), (FRAMES, [4, 58, 40])):
+for fr, rot in ((1, [30, 52, -35]), (96, [46, 40, 0]), (FRAMES, [28, 62, 38])):
     tool("keyframe", {"object": "RingClay", "frame": fr, "property": "rotation_euler", "value": rot})
-for fr, s in ((1, [0.80, 0.80, 0.30]), (52, [1.85, 1.85, 0.62]), (FRAMES, [1.95, 1.95, 0.62])):
+for fr, s in ((1, [0.50, 0.50, 0.16]), (52, [0.94, 0.94, 0.30]), (FRAMES, [0.98, 0.98, 0.30])):
     tool("keyframe", {"object": "RingClay", "frame": fr, "property": "scale", "value": s})
 tool("set_interpolation", {"object": "RingClay", "interpolation": "BEZIER", "easing": "EASE_OUT",
                            "property": "scale"})
@@ -280,8 +286,8 @@ tool("keyframe", {"object": "Orbit", "frame": FRAMES, "property": "rotation_eule
 tool("set_interpolation", {"object": "Orbit", "interpolation": "LINEAR", "easing": "AUTO",
                            "property": "rotation_euler"})
 
-# title: pops down with overshoot at ~1 s
-for fr, loc in ((22, [0, 0.75, 2.55]), (50, [0, 0.75, 2.12]), (FRAMES, [0, 0.75, 2.12])):
+# title: pops down with overshoot at ~1 s, above the ring and in front of it
+for fr, loc in ((22, [0, -0.6, 2.15]), (50, [0, -0.6, 1.72]), (FRAMES, [0, -0.6, 1.72])):
     tool("keyframe", {"object": "Title", "frame": fr, "property": "location", "value": loc})
 tool("set_interpolation", {"object": "Title", "interpolation": "BEZIER", "easing": "EASE_OUT",
                            "property": "location"})
