@@ -22,7 +22,7 @@ Return ONE JSON object only (no markdown fences, no commentary) with this exact 
       "id": "s1",
       "role": "hook|problem|feature|solution|proof|result|statement|cta",
       "tool": "hyperframes",
-      "duration": seconds (number, 2..12),
+      "duration": seconds (number, 1.5..15),
       "headline": "main on-screen Arabic text (<= 56 chars, may use *word* for a highlight)",
       "subtext": "secondary Arabic text (<= 76 chars, may be empty)",
       "badge": "small chip label (<= 22 chars, may be empty)",
@@ -36,7 +36,7 @@ Return ONE JSON object only (no markdown fences, no commentary) with this exact 
 }
 
 Hard rules (a validator rejects your answer and asks again if you break them):
-1. Use 4 to 6 scenes (5 is ideal for 15s). Durations add up EXACTLY to the requested total duration. Prefer longer scenes (3-4s) over many 2s scenes.
+1. Use 3 to 6 scenes depending on the total duration (about one scene every 2 to 4 seconds; e.g. 3-4 scenes for 10s, 4-5 for 15s, 5-8 for 30-45s). Durations add up EXACTLY to the requested total duration. Each scene lasts 1.5 to 15 seconds.
 2. First scene role is hook; last scene role is cta. Give the last scene the cta text from the request.
 3. Do NOT name or describe any pre-made template or code library: every scene gets its own layout and motion idea. Make the "motion" of each scene clearly different from the other scenes (vary composition: split, diagonal, side band, circle, stack, grid...) and tied to the brief.
 4. Respect every character limit. Count Arabic characters WITHOUT the * markers. Choose short, punchy copy that fits.

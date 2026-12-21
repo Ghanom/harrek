@@ -19,7 +19,7 @@
       "composer.add": "أضف ملفات", "composer.send": "أرسل",
       "dock.hint": "الرندر ياخذ من 2 حتى 10 دقايق. تنجم تسكّر الصفحة وترجع، نلقاو طلبك.", "close": "إغلاق",
       "opts.title": "إعدادات الفيديو", "opts.aspect": "المقاس", "opts.portrait": "عمودي 9:16", "opts.square": "مربع 1:1", "opts.landscape": "أفقي 16:9",
-      "opts.duration": "المدة", "opts.d15": "15 ثانية", "opts.d30": "30 ثانية", "opts.d45": "45 ثانية",
+      "opts.duration": "المدة", "opts.d10": "10 ثواني", "opts.d15": "15 ثانية", "opts.d30": "30 ثانية", "opts.d45": "45 ثانية",
       "opts.size": "حجم الفيديو", "opts.r720": "720p · أخفّ وأسرع", "opts.r1080": "1080p · أوضح",
       "opts.sound": "الصوت والصورة", "opts.voice": "تعليق صوتي", "opts.subtitles": "سابتايتل", "opts.music": "موسيقى",
       "opts.note": "إذا ما بدّلتش شي، نحترمو واش كتبت في البرومبت (مثلاً «15 ثانية» ولا «أفقي»).",
@@ -57,7 +57,7 @@
       "composer.add": "Ajouter des fichiers", "composer.send": "Envoyer",
       "dock.hint": "Le rendu prend 2 à 10 minutes. Tu peux fermer la page et revenir, on retrouve ta demande.", "close": "Fermer",
       "opts.title": "Réglages de la vidéo", "opts.aspect": "Format", "opts.portrait": "Vertical 9:16", "opts.square": "Carré 1:1", "opts.landscape": "Horizontal 16:9",
-      "opts.duration": "Durée", "opts.d15": "15 secondes", "opts.d30": "30 secondes", "opts.d45": "45 secondes",
+      "opts.duration": "Durée", "opts.d10": "10 secondes", "opts.d15": "15 secondes", "opts.d30": "30 secondes", "opts.d45": "45 secondes",
       "opts.size": "Taille de la vidéo", "opts.r720": "720p · plus léger et rapide", "opts.r1080": "1080p · plus net",
       "opts.sound": "Son et image", "opts.voice": "Voix off", "opts.subtitles": "Sous-titres", "opts.music": "Musique",
       "opts.note": "Si tu ne touches à rien, on suit ce que tu écris dans le prompt (par ex. « 15 secondes » ou « horizontal »).",
@@ -95,7 +95,7 @@
       "composer.add": "Add files", "composer.send": "Send",
       "dock.hint": "Rendering takes 2 to 10 minutes. You can close the page and come back, we keep your request.", "close": "Close",
       "opts.title": "Video settings", "opts.aspect": "Format", "opts.portrait": "Vertical 9:16", "opts.square": "Square 1:1", "opts.landscape": "Horizontal 16:9",
-      "opts.duration": "Duration", "opts.d15": "15 seconds", "opts.d30": "30 seconds", "opts.d45": "45 seconds",
+      "opts.duration": "Duration", "opts.d10": "10 seconds", "opts.d15": "15 seconds", "opts.d30": "30 seconds", "opts.d45": "45 seconds",
       "opts.size": "Video size", "opts.r720": "720p · lighter and faster", "opts.r1080": "1080p · sharper",
       "opts.sound": "Sound and picture", "opts.voice": "Voice-over", "opts.subtitles": "Subtitles", "opts.music": "Music",
       "opts.note": "Leave them alone and we follow what you write in the prompt (e.g. “15 seconds” or “horizontal”).",
@@ -329,10 +329,10 @@
   function parsePrompt(text) {
     const s = String(text || "");
     const out = {};
-    const d = s.match(/(\d{1,2})\s*(ثانية|ثواني|ث\b|secondes?|sec|s\b)/i);
+    const d = s.match(/(\d{1,2}(?:[.,]\d)?)\s*(ثانية|ثواني|ث\b|secondes?|sec|s\b)/i);
     if (d) {
-      const n = Number(d[1]);
-      if (n > 0) out.duration = n <= 20 ? 15 : n <= 38 ? 30 : 45;
+      const n = Math.round(Number(d[1].replace(",", ".")));
+      if (n >= 3 && n <= 90) out.duration = n;
     }
     if (/مربع|1\s*[:：]\s*1|square|carré/i.test(s)) out.aspect = "square";
     else if (/أفقي|افقي|16\s*[:：]\s*9|landscape|horizontal|paysage|يوتيوب|youtube/i.test(s)) out.aspect = "landscape";

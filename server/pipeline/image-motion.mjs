@@ -1,0 +1,344 @@
+// Image-to-motion: animates a still image the client uploaded (10s reel, product shot, poster...).
+// No LLM call is needed: the brief is parsed locally (motion style, duration, caption, language) and
+// the uploaded image stays the hero asset, scaled uniformly so it is never stretched or cropped mid-text.
+import fs from "node:fs";
+import path from "node:path";
+import { ROOT, toolEnv, FFMPEG, FFPROBE } from "../env.mjs";
+import * as ff from "./ffmpeg.mjs";
+import { AI_TEMPLATE } from "./templates.mjs";
+import { writeHfComposition } from "./engine-hf.mjs";
+
+const HF_BIN = path.join(ROOT, "node_modules", ".bin", "hyperframes");
+
+export function isImageAttachment(a) {
+  const name = String(a?.fileName || a?.name || "");
+  const type = String(a?.type || "");
+  return type.startsWith("image/") || /\.(jpe?g|png|webp|avif|gif|bmp)$/i.test(name);
+}
+
+export function wantsImageMotion(brief) {
+  const s = String(brief || "").toLowerCase();
+  if (!s.trim()) return false;
+  if (/(^|[^a-z0-9])(video|فيديو|فيلم|إشهار|اشهار|إعلان|اعلان|pub|spot|promo)([^a-z0-9]|$)/.test(s) && /(مقهى|مطعم|محل|متجر|تطبيق|شركة|علامة|marque|café|restaurant|boutique|app)/.test(s)) return false;
+  return /(حرّ?ك|حرّ?كه|حرّ?كها|تحريك|أنيمي|انيمي|رسّم|رسم|حيا[ةه]|visit|حيّي|animate|animation|motion|mouvement|bouge|anime|اصنع|اعمل|دير|حول|حوّل|حوّلها)/i.test(s) && !/(3\s*d|ثلاثي|بلندر|blender)/i.test(s);
+}
+
+export function findMotionImage(options) {
+  const atts = Array.isArray(options?.attachments) ? options.attachments : [];
+  const img = atts.find((a) => isImageAttachment(a) && a.localPath && fs.existsSync(a.localPath));
+  if (!img) return null;
+  const brief = String(options.brief || "");
+  if (!wantsImageMotion(brief)) return null;
+  return img;
+}
+
+function escapeHtml(s) {
+  return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function hashSeed(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function clamp(n, a, b) {
+  return Math.max(a, Math.min(b, n));
+}
+
+function rgbHex(r, g, b) {
+  const c = (v) => clamp(Math.round(v), 0, 255).toString(16).padStart(2, "0");
+  return `#${c(r)}${c(g)}${c(b)}`;
+}
+
+/** Average colour of the image (used behind the image when formats differ, and for UI accents). */
+async function imageAverageColor(file, workDir) {
+  const out = path.join(workDir, "avg.rgb");
+  const res = await ff.runFF(["-hide_banner", "-y", "-loglevel", "error", "-i", file, "-vf", "scale=1:1", "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", out]);
+  if (res.code !== 0 || !fs.existsSync(out)) return { r: 244, g: 236, b: 216 };
+  const b = fs.readFileSync(out);
+  return { r: b[0] ?? 244, g: b[1] ?? 236, b: b[2] ?? 216 };
+}
+
+/** Read the client request: duration-aware, bilingual, picks a camera/motion treatment. */
+export function analyzeBrief(brief, options, img) {
+  const s = String(brief || "").toLowerCase();
+  const calm = /(هادئ|هادى|بطيء|ببطء|سينمائي|calm|slow|cinema|cinématique|doux|posé)/i.test(s);
+  const fast = /(سريع|حماس|طاقة|ديناميكي|energetic|rapide|fast|dynamique|punchy)/i.test(s);
+  const zoomOut = /(تبعيد|ابعد|بعد|زووم\s*اوت|zoom\s*out|dézoom|dezoom|eloign|éloign)/i.test(s);
+  const zoomIn = /(تقريب|قرب|زوم|تكبير|push|zoom\s*in|approche|grossir)/i.test(s);
+  const pan = /(يمين|يسار|pan|glisse|défile|defile|parallaxe|parallax|عمق)/i.test(s);
+  const pulse = /(نبض|إيقاع|ايقاع|بوم|beat|pulse|rythme|bass)/i.test(s);
+  const noDust = /(بلا غبار|بدون غبار|بلا جزيئات|no particles|sans poussière|sans poussiere)/i.test(s);
+
+  let caption = "";
+  const capMatch =
+    s.match(/(?:اكتب|أكتب|كتب|نص|عنوان|caption|texte|titre|write|text|title)\s*[:：]?\s*[«"“']([^»"”']{2,90})[»"”']/i) ||
+    s.match(/(?:اكتب|أكتب|كتب|نعنون|عنوان)\s+([^،,.\n]{2,70})/i);
+  if (capMatch) {
+    // Use the original casing from the brief when possible.
+    const raw = capMatch[1].trim();
+    caption = raw;
+  }
+  const wantsCta = /(زر|زرّ|button|bouton|cta|appel\s*à|دعوة)/i.test(s);
+  const voiceWanted = /(صوت|تعليق|voice|voix|narration|commentaire)/i.test(s);
+
+  const startScale = zoomOut ? (fast ? 1.16 : 1.12) : 1.015;
+  const endScale = zoomOut ? 1.02 : zoomIn ? (fast ? 1.16 : 1.11) : 1.085;
+  const panX = pan ? (/(يسار|left|gauche)/i.test(s) ? 1.6 : -1.6) : (zoomOut ? 0 : (fast ? -0.9 : 0));
+  const panY = pan ? -1.8 : (zoomOut ? 0.6 : -1.2);
+  const bpm = calm ? 78 : fast ? 118 : 96;
+  const mood = calm ? "calm" : fast ? "energetic" : "inspiring";
+  const pulseEvery = pulse ? 60 / bpm : (60 / bpm) * 2;
+  const dust = noDust ? 0 : (calm ? 10 : 16);
+
+  const ar = img.width / img.height;
+  const target = options.width / options.height;
+  const fit = Math.abs(ar - target) / target <= 0.02 ? "cover" : "contain";
+
+  if (options.voice && !voiceWanted) options.voice = false;
+  if (options.subtitles) options.subtitles = false;
+
+  return { caption, wantsCta, voiceWanted, startScale, endScale, panX, panY, bpm, mood, pulseEvery, dust, fit, calm, fast, zoomOut, pan, pulse, seed: hashSeed(brief + img.width + img.height) };
+}
+
+export function buildImageMotionHtml({ options, img, brief, colors, motion }) {
+  const D = options.duration;
+  const W = options.width;
+  const H = options.height;
+  const rndSeed = motion.seed;
+  const ctaText = options.cta || "";
+  const caption = motion.caption || "";
+  const showCta = motion.wantsCta && ctaText;
+  const capTail = caption ? `Math.min(D - 2.8, 7.5)` : `0`;
+
+  // deterministic dust styles are generated in the page with a seeded PRNG
+  return `<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>image motion</title>
+<script src="gsap.min.js"></script>
+<style>
+@font-face{font-family:'Tajawal';src:url('fonts/Tajawal-Black.ttf');font-weight:900;font-display:block}
+@font-face{font-family:'Tajawal';src:url('fonts/Tajawal-Bold.ttf');font-weight:700;font-display:block}
+@font-face{font-family:'Tajawal';src:url('fonts/Tajawal-Regular.ttf');font-weight:400;font-display:block}
+@font-face{font-family:'Cairo';src:url('fonts/Cairo.ttf');font-weight:400 900;font-display:block}
+:root{--bg:${colors.bg};--primary:${colors.primary};--secondary:${colors.secondary};--accent:${colors.accent};--w:${W}px;--h:${H}px}
+*{box-sizing:border-box}
+html,body{margin:0;width:var(--w);height:var(--h);overflow:hidden;background:var(--bg);font-family:'Tajawal','Cairo',sans-serif}
+#root{position:relative;width:var(--w);height:var(--h);overflow:hidden;background:var(--bg)}
+.fit{position:absolute;inset:0;overflow:hidden;background:radial-gradient(120% 90% at 50% 45%, color-mix(in srgb,var(--accent) 55%,var(--bg)), var(--bg))}
+.cam{position:absolute;inset:0;transform-origin:50% ${motion.fit === "cover" ? "47%" : "50%"};will-change:transform}
+#photo{position:absolute;inset:0;width:100%;height:100%;object-fit:${motion.fit};object-position:50% 50%;display:block;will-change:transform}
+.glow{position:absolute;z-index:2;width:78%;height:58%;left:11%;top:26%;background:radial-gradient(closest-side,rgba(255,206,120,.42),rgba(255,206,120,0));opacity:0;pointer-events:none}
+.sweep{position:absolute;top:-30%;left:-70%;width:68%;height:160%;background:linear-gradient(100deg,rgba(255,248,228,0) 0%,rgba(255,244,214,.55) 48%,rgba(255,248,228,0) 100%);opacity:0;z-index:3;pointer-events:none;will-change:transform,opacity}
+.vignette{position:absolute;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 170px 48px rgba(38,22,6,.30)}
+.dust{position:absolute;z-index:5;border-radius:50%;background:radial-gradient(circle,#ffe9b8 0%,rgba(255,214,140,.42) 42%,rgba(255,214,140,0) 72%);opacity:0;pointer-events:none;will-change:transform,opacity}
+.veil{position:absolute;inset:0;background:var(--accent);z-index:6;pointer-events:none}
+.cap{position:absolute;z-index:7;left:9%;right:9%;bottom:17%;padding:20px 26px;border-radius:22px;background:rgba(250,242,226,.86);color:#3a2a1a;text-align:center;font-family:'Cairo',sans-serif;font-weight:700;font-size:${caption.length > 28 ? 40 : 48}px;line-height:1.35;opacity:0;will-change:transform,opacity}
+.cta{position:absolute;z-index:7;left:50%;bottom:16%;transform:translateX(-50%) translateY(18px);padding:18px 42px;border-radius:999px;background:#3a2a1a;color:#f8ecd2;font-family:'Cairo',sans-serif;font-weight:700;font-size:34px;opacity:0;white-space:nowrap;will-change:transform,opacity}
+.rule{position:absolute;z-index:7;left:50%;bottom:10.2%;width:64px;height:2px;margin-left:-32px;background:var(--primary);opacity:0;transform-origin:50% 50%}
+.brand{position:absolute;z-index:7;left:0;right:0;bottom:5.4%;text-align:center;font-family:'Tajawal',sans-serif;font-weight:700;font-size:19px;letter-spacing:.52em;color:#4a3320;opacity:0}
+.brand span{display:inline-block;padding-inline-start:.52em}
+</style></head>
+<body><div id="root" data-composition-id="main" data-start="0" data-duration="${D}" data-width="${W}" data-height="${H}" data-fps="30">
+  <div class="fit"><div class="glow" id="glow"></div><div class="cam" id="cam"><img id="photo" src="client-image.jpg" alt=""></div></div>
+  <div class="sweep" id="sweep"></div><div class="vignette"></div>
+  ${caption ? `<div class="cap" id="cap">${escapeHtml(caption)}</div>` : ""}
+  ${showCta ? `<div class="cta" id="cta">${escapeHtml(ctaText)}</div>` : ""}
+  <div class="rule" id="rule"></div>
+  <div class="brand" id="brand"><span>HARREK</span></div>
+  <div class="veil" id="veil"></div>
+</div>
+<script>(function(){
+  var D=${D}, START=${motion.startScale}, END=${motion.endScale}, PANX=${motion.panX}, PANY=${motion.panY};
+  function rng(seed){var s=seed>>>0;return function(){s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};}
+  var rnd=rng(${rndSeed});
+  var root=document.getElementById('root');
+  var dusts=[];
+  for(var i=0;i<${motion.dust};i++){
+    var d=document.createElement('span');d.className='dust';
+    var sz=8+rnd()*26;d.style.width=sz+'px';d.style.height=sz+'px';
+    d.style.left=(3+rnd()*94)+'%';d.style.top=(26+rnd()*74)+'%';
+    root.appendChild(d);dusts.push(d);
+  }
+  var tl=gsap.timeline({paused:true});
+  tl.to('#veil',{opacity:0,duration:0.9,ease:'power2.out'},0);
+  tl.fromTo('#cam',{scale:0.985},{scale:1,duration:1.4,ease:'expo.out'},0);
+  tl.fromTo('#photo',{scale:START,xPercent:0,yPercent:0},{scale:END,xPercent:PANX,yPercent:PANY,duration:D,ease:'sine.inOut'},0);
+  tl.fromTo('#glow',{opacity:0},{opacity:0.55,duration:2.2,ease:'sine.inOut'},0.4);
+  tl.to('#glow',{opacity:0.22,duration:Math.max(0.5,D-2.8),ease:'sine.inOut'},2.6);
+  tl.fromTo('#sweep',{xPercent:0,opacity:0},{xPercent:330,opacity:0.85,duration:3.0,ease:'power1.inOut'},1.1);
+  tl.to('#sweep',{opacity:0,duration:0.7,ease:'power1.out'},3.5);
+  tl.fromTo('#sweep',{xPercent:-15,opacity:0},{xPercent:330,opacity:0.65,duration:3.0,ease:'power1.inOut'},Math.max(4.4,D*0.52));
+  tl.to('#sweep',{opacity:0,duration:0.8,ease:'power1.out'},Math.max(7.0,D*0.82));
+  ${motion.pulse ? `for(var p=${Math.max(2.0, 60 / motion.bpm * 2)};p<D-2.2;p+=${motion.pulseEvery.toFixed(3)}){
+    tl.to('#cam',{scale:1.018,duration:0.34,ease:'power2.out'},p);
+    tl.to('#cam',{scale:1,duration:0.68,ease:'sine.inOut'},p+0.34);
+  }` : ""}
+  dusts.forEach(function(d,i){
+    var y=-(70+rnd()*180), x=(rnd()-0.5)*90;
+    tl.fromTo(d,{opacity:0,y:0},{opacity:0.55+rnd()*0.35,duration:1.4,ease:'sine.out'},0.5+i*0.09);
+    tl.to(d,{y:y,x:x,duration:Math.max(1,D-0.8),ease:'sine.inOut'},0.5+i*0.09);
+    tl.to(d,{opacity:0,duration:1.1,ease:'sine.inOut'},Math.max(0.8,D-1.4));
+  });
+  ${caption ? `tl.fromTo('#cap',{opacity:0,y:26},{opacity:1,y:0,duration:0.8,ease:'expo.out'},0.9);\n  tl.to('#cap',{opacity:0,y:-14,duration:0.6,ease:'power2.in'},Math.max(2.2,D-3.4));` : ""}
+  ${showCta ? `tl.fromTo('#cta',{opacity:0,y:18},{opacity:1,y:0,duration:0.7,ease:'expo.out'},Math.max(1.4,D-3.0));` : ""}
+  tl.fromTo('#rule',{opacity:0,scaleX:0},{opacity:1,scaleX:1,duration:0.7,ease:'expo.out'},Math.max(0.8,D-2.6));
+  tl.fromTo('#brand',{opacity:0,y:12},{opacity:0.88,y:0,duration:0.8,ease:'expo.out'},Math.max(1.0,D-2.3));
+  tl.to('#cam',{scale:1.01,duration:1.2,ease:'sine.inOut'},Math.max(0.5,D-1.2));
+  window.__timelines=window.__timelines||{};
+  window.__timelines['main']=tl;
+})();</script>
+</body></html>
+`;
+}
+
+async function renderImageClip({ jobDir, scene, storyboard, options, brand, log }) {
+  const { dir, dur } = writeHfComposition({ scene, storyboard, options, brand, jobDir, index: 0, total: 1 });
+  const outName = "clip.mp4";
+  const outAbs = path.join(dir, outName);
+  log(`image-motion: rendering ${dur}s clip with HyperFrames`);
+  const env = { ...toolEnv(), HYPERFRAMES_NO_ORPHAN_CLEANUP: "1", HYPERFRAMES_FFMPEG_PATH: FFMPEG, HYPERFRAMES_FFPROBE_PATH: FFPROBE };
+  const res = await ff.run(HF_BIN, ["render", "-o", outName, "--fps", "30", "--crf", "20", "--workers", String(process.env.HARREK_HF_WORKERS || 2), "--quiet"], { cwd: dir, env, timeoutMs: 420000 });
+  const ok = res.code === 0 && fs.existsSync(outAbs);
+  if (!ok) fs.writeFileSync(path.join(jobDir, "build", "hf", `${scene.id}.error.log`), `${res.stdout}\n${res.stderr}`, "utf8");
+  return { ok, dir, outAbs, dur, error: ok ? "" : (res.stderr || res.stdout).slice(-500) };
+}
+
+/** Full job flow for an uploaded still image: plan → HTML → render → music → checks → publish. */
+export async function runImageMotionJob({ job, jd, options, brand, img, motion, log, setStep, persist, deliverArtifacts }) {
+  const D = options.duration;
+  job.provider = "image-motion";
+  job.model = "procedural photo animation";
+  job.notice = "";
+  persist(job, jd);
+
+  // 1. Plan
+  setStep(job, jd, "plan", "active", "قراءة الصورة وتحليل الطلب…");
+  const probe = await ff.probe(img.localPath);
+  img.width = probe.width || 1080;
+  img.height = probe.height || 1920;
+  const avg = await imageAverageColor(img.localPath, jd);
+  const bg = rgbHex(avg.r * 0.96, avg.g * 0.94, avg.b * 0.9);
+  const colors = { ...options.colors, bg };
+  options.colors = colors;
+  const m = analyzeBrief(options.brief, options, img);
+  Object.assign(motion, m);
+  const briefBits = [
+    `${D} ثانية`,
+    options.aspect === "portrait" ? "عمودي 9:16" : options.aspect === "square" ? "مربع 1:1" : "أفقي 16:9",
+    motion.zoomOut ? "تبعيد تدريجي" : "اقتراب بطيء",
+    motion.pan ? "تحرك أفقي مع عمق" : "كاميرا ثابتة الحركة",
+    motion.fast ? "إيقاع سريع" : motion.calm ? "إيقاع هادئ سينمائي" : "إيقاع متوسط",
+    motion.fit === "cover" ? "الصورة تملأ الإطار بلا تشويه" : "الصورة كاملة داخل الإطار بلا قص",
+  ];
+  const title = `تحريك صورة · ${D}s`;
+  const html = buildImageMotionHtml({ options, img, brief: options.brief, colors, motion });
+  const scene = {
+    id: "s1", role: "hook", template: AI_TEMPLATE, tool: "hyperframes",
+    headline: motion.caption || title, subtext: "", badge: "", items: [], narration: "", cta: motion.wantsCta ? options.cta : "",
+    motion: briefBits.join(" · "), duration: D, start: 0, frames: Math.round(D * 30), startFrame: 0,
+    transition: { type: "fade", duration: 0 }, html, colors,
+  };
+  const storyboard = { title, totalDuration: D, fps: options.fps, width: options.width, height: options.height, style: options.style, music: { enabled: options.music, mood: motion.mood, bpm: motion.bpm }, scenes: [scene], reference: null };
+  fs.writeFileSync(path.join(jd, "storyboard.json"), JSON.stringify({ ...storyboard, scenes: [{ ...scene, html: "[inline]" }] }, null, 2));
+  fs.writeFileSync(path.join(jd, "image-analysis.json"), JSON.stringify({ source: { width: img.width, height: img.height }, fit: motion.fit, palette: avg, brief: options.brief, motion }, null, 2));
+  fs.writeFileSync(path.join(jd, "motion.md"), `# ${title}\n\n${briefBits.map((b) => `- ${b}`).join("\n")}\n`);
+  job.scenes = [{ index: 0, id: "s1", template: AI_TEMPLATE, templateLabel: "تحريك صورة", engine: "hyperframes", role: "hook", start: 0, duration: D, status: "pending" }];
+  setStep(job, jd, "plan", "done", `صورة ${img.width}×${img.height} · ${briefBits.join(" · ")}`);
+
+  // 2. Voice (off unless explicitly asked; image reels are music only)
+  setStep(job, jd, "voice", "done", options.voice ? "الصوت المطلوب غير مدعوم في وضع تحريك الصورة" : "معطّل (تحريك صورة بلا تعليق)");
+  options.voice = false;
+  options.subtitles = false;
+
+  // 3. Build
+  setStep(job, jd, "build", "active", "تجهيز تكوين الحركة على الصورة…");
+  const buildDir = path.join(jd, "build");
+  fs.mkdirSync(buildDir, { recursive: true });
+  const { dir } = writeHfComposition({ scene, storyboard, options, brand, jobDir: jd, index: 0, total: 1 });
+  const ext = path.extname(img.localPath).toLowerCase() || ".jpg";
+  fs.copyFileSync(img.localPath, path.join(dir, `client-image${ext === ".jpg" ? ".jpg" : ext}`));
+  // Always write a canonical .jpg name used in the HTML when needed
+  if (ext !== ".jpg") fs.copyFileSync(img.localPath, path.join(dir, "client-image.jpg"));
+  fs.writeFileSync(path.join(buildDir, "manifest.json"), JSON.stringify({ engines: { hyperframes: 1 }, scenes: [{ id: "s1", generator: "image-motion", engine: "hyperframes", source: path.relative(jd, path.join(dir, "index.html")), renderDuration: D }] }, null, 2));
+  setStep(job, jd, "build", "done", "مشهد واحد مستمر: الصورة + حركة كاميرا + إضاءة وجزيئات");
+
+  // 4. Render
+  setStep(job, jd, "render", "active", "رندر الحركة…");
+  scene.html = scene.html; // keep
+  const rr = await renderImageClip({ jobDir: jd, scene, storyboard, options, brand, log });
+  if (!rr.ok) {
+    setStep(job, jd, "render", "failed", rr.error.slice(0, 300));
+    job.status = "failed";
+    job.error = `فشل رندر تحريك الصورة: ${rr.error}`;
+    persist(job, jd);
+    return job;
+  }
+  job.scenes[0].status = "done";
+  setStep(job, jd, "render", "done", "تم رندر الحركة");
+
+  // 5. Edit (music + mux)
+  setStep(job, jd, "edit", "active", "توليد الموسيقى ودمج الصوت…");
+  const workDir = path.join(buildDir, "work");
+  fs.mkdirSync(workDir, { recursive: true });
+  let musicFile = null;
+  if (options.music) {
+    musicFile = path.join(workDir, "music.wav");
+    const mu = await ff.makeMusicBed({ out: musicFile, duration: D, bpm: motion.bpm, mood: motion.mood });
+    if (!mu.ok) {
+      job.warnings.push(`تعذّر توليد موسيقى الخلفية: ${mu.error}`);
+      musicFile = null;
+    }
+  }
+  const mixOut = path.join(workDir, "mix.wav");
+  const mix = await ff.mixAudio({ segments: [], musicFile, duration: D, workDir, out: mixOut, targetLufs: options.loudnessTarget, log });
+  if (!mix.ok) throw new Error(`audio mix failed: ${mix.error}`);
+  const finalPath = path.join(jd, "final.mp4");
+  const mux = await ff.muxFinal({ video: rr.outAbs, audio: mixOut, out: finalPath, duration: D, width: options.width, height: options.height, fps: options.fps, log });
+  if (!mux.ok) throw new Error(`mux failed: ${mux.error}`);
+  await deliverArtifacts({ job, jd, options, storyboard, tts: null, log });
+  setStep(job, jd, "edit", "done", `موسيقى ${motion.bpm} BPM + ضبط الصوت ${options.loudnessTarget} LUFS`);
+
+  // 6. Checks
+  setStep(job, jd, "check", "active", "فحص المدة، المقاس، الصوت، الإطارات…");
+  const info = await ff.probe(finalPath);
+  const checks = [];
+  const add = (id, label, ok, detail) => checks.push({ id, label, ok: Boolean(ok), detail: String(detail), severity: "error" });
+  add("duration", "المدة", Math.abs(info.duration - D) <= 0.45, `${info.duration.toFixed(2)}s والمطلوب ${D}s`);
+  add("resolution", "المقاس", info.width === options.width && info.height === options.height, `${info.width}×${info.height}`);
+  add("fps", "معدل الإطارات", Math.abs(info.fps - options.fps) < 0.05, `${info.fps.toFixed(2)} fps`);
+  add("codec", "الترميز", info.vcodec === "h264" && info.pixFmt === "yuv420p", `${info.vcodec} / ${info.pixFmt}`);
+  const wantAudio = options.music;
+  if (wantAudio) {
+    add("audio_stream", "مسار الصوت", info.hasAudio && info.audioDuration >= D - 0.6, info.hasAudio ? `aac ${info.audioDuration.toFixed(2)}s` : "لا يوجد صوت");
+    const loud = await ff.measureLoudness(finalPath, options.loudnessTarget);
+    if (loud.ok) add("loudness", "مستوى الصوت", Math.abs(loud.inputI - options.loudnessTarget) <= 2.5, `${loud.inputI.toFixed(1)} LUFS`);
+  }
+  const black = await ff.blackDetect(finalPath, { minDuration: 0.3, pixTh: 0.08 });
+  const longBlack = black.filter((b) => b.duration >= 0.5);
+  add("black_frames", "إطارات سوداء", longBlack.length === 0, longBlack.length ? `${longBlack.length} مقطع أسود` : "لا شيء");
+  add("source_image", "الصورة الأصلية مستعملة", fs.existsSync(path.join(dir, "client-image.jpg")), "الصورة الأصلية داخل المشهد بلا تمديد");
+  job.checks = checks;
+  job.metrics = { duration: info.duration, width: info.width, height: info.height, fps: info.fps, engines: ["hyperframes"] };
+  const failed = checks.filter((c) => !c.ok);
+  fs.writeFileSync(path.join(jd, "checks.json"), JSON.stringify({ ok: failed.length === 0, checks, metrics: job.metrics }, null, 2));
+  if (failed.length) {
+    setStep(job, jd, "check", "failed", failed.map((c) => `${c.label}: ${c.detail}`).join(" | ").slice(0, 300));
+    job.status = "failed";
+    job.error = `فشل الفحص: ${failed.map((c) => `${c.label}: ${c.detail}`).join(" | ")}`;
+    persist(job, jd);
+    return job;
+  }
+  setStep(job, jd, "check", "done", `${checks.length}/${checks.length} فحص ناجح`);
+  setStep(job, jd, "deliver", "active", "حفظ المخرجات…");
+  setStep(job, jd, "deliver", "done", `MP4 ${info.duration.toFixed(2)}s · ${info.width}×${info.height} · ${info.fps.toFixed(0)}fps`);
+  job.status = "done";
+  job.progress = 100;
+  job.activity = "الفيديو جاهز ✅";
+  persist(job, jd);
+  log(`image-motion job done in ${info.duration.toFixed(2)}s`);
+  return job;
+}

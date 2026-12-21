@@ -5,6 +5,7 @@ import { getConfig, ROOT } from "../env.mjs";
 import { normalizeOptions, normalizeStoryboard } from "../brain/schema.mjs";
 import { createPlan, revisePlan } from "../brain/index.mjs";
 import { buildReversePlan } from "./reverse.mjs";
+import { findMotionImage, runImageMotionJob } from "./image-motion.mjs";
 import { loadBrand, buildMotionMd } from "./brandkit.mjs";
 import { synthesizeNarration } from "./tts.mjs";
 import { renderScenes, RenderError } from "./engine.mjs";
@@ -176,6 +177,13 @@ export async function processJob(job) {
 
     if (Array.isArray(options.attachments) && options.attachments.length) {
       fs.writeFileSync(path.join(jd, "attachments.json"), JSON.stringify(options.attachments, null, 2));
+    }
+
+    // ---------- Uploaded still image + "animate it": dedicated photo-motion path (no LLM quota needed) ----------
+    const motionImg = findMotionImage(options);
+    if (motionImg) {
+      log("image-motion: uploaded image detected, animating the photo");
+      return await runImageMotionJob({ job, jd, options, brand, img: motionImg, motion: {}, log, setStep, persist, deliverArtifacts });
     }
 
     // ---------- Plan ----------

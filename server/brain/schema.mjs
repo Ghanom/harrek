@@ -4,7 +4,7 @@ import { TEMPLATES, engineOf, AI_TEMPLATE } from "../pipeline/templates.mjs";
 
 export const ROLES = ["hook", "problem", "feature", "solution", "proof", "result", "statement", "cta"];
 export const TRANSITIONS = ["fade", "slide", "zoom", "wipe"];
-export const DURATIONS = [15, 30, 45];
+export const DURATIONS = [10, 15, 30, 45];
 export const STYLES = ["tech-neon", "cinema", "playful", "corporate"];
 export const ASPECTS = {
   portrait: { width: 1080, height: 1920, label: "عمودي 1080×1920 (ريلز/تيك توك)" },
@@ -65,7 +65,7 @@ export function normalizeOptions(body, brand) {
   const resScale = resolution === "720" ? 720 / Math.min(aspect.width, aspect.height) : 1;
   const width = Math.round((aspect.width * resScale) / 2) * 2;
   const height = Math.round((aspect.height * resScale) / 2) * 2;
-  const duration = DURATIONS.includes(Number(b.duration)) ? Number(b.duration) : 30;
+  const duration = Number.isFinite(Number(b.duration)) && Number(b.duration) >= 3 && Number(b.duration) <= 90 ? Math.round(Number(b.duration)) : 30;
   const style = STYLES.includes(b.style) ? b.style : "tech-neon";
   const bool = (v, fb) => (v === undefined || v === null || v === "" ? fb : !(v === false || v === "false" || v === "0" || v === 0 || v === "off"));
   return {
@@ -255,7 +255,7 @@ export function validateStoryboard(sb, opts) {
     if (hl > lim.headline) errors.push(`${tag}: headline is ${hl} characters after removing * markers; max for ${s.template} is ${lim.headline}. Shorten it.`);
     if (s.subtext.length > lim.subtext) errors.push(`${tag}: subtext is ${s.subtext.length} characters; max is ${lim.subtext}`);
     if (s.badge.length > 24) errors.push(`${tag}: badge must be <= 24 characters`);
-    if (!(s.duration >= 2 && s.duration <= 12)) errors.push(`${tag}: duration must be between 2 and 12 seconds`);
+    if (!(s.duration >= 1.2 && s.duration <= 20)) errors.push(`${tag}: duration must be between 1.2 and 20 seconds`);
 
     if (s.template === "cards_3d") {
       if (s.items.length < 3 || s.items.length > 4) errors.push(`${tag}: cards_3d needs 3 or 4 items (got ${s.items.length})`);
