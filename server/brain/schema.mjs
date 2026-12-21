@@ -56,6 +56,7 @@ function cleanText(value, max = 400) {
 export function normalizeOptions(body, brand) {
   const b = body || {};
   const colors = brand?.colors || {};
+  const reqColors = b.colors && typeof b.colors === "object" ? b.colors : b;
   const pickColor = (v, fb) => (HEX.test(String(v || "")) ? String(v).toUpperCase() : fb);
   const aspectKey = ASPECTS[b.aspect] ? b.aspect : "portrait";
   const aspect = ASPECTS[aspectKey];
@@ -70,10 +71,10 @@ export function normalizeOptions(body, brand) {
     height: aspect.height,
     fps: 30,
     colors: {
-      bg: pickColor(b.bg, colors.bg || "#060913"),
-      primary: pickColor(b.primary, colors.primary || "#22D3EE"),
-      secondary: pickColor(b.secondary, colors.secondary || "#8B5CF6"),
-      accent: pickColor(b.accent, colors.accent || "#FB923C"),
+      bg: pickColor(reqColors.bg, colors.bg || "#060913"),
+      primary: pickColor(reqColors.primary, colors.primary || "#22D3EE"),
+      secondary: pickColor(reqColors.secondary, colors.secondary || "#8B5CF6"),
+      accent: pickColor(reqColors.accent, colors.accent || "#FB923C"),
     },
     style,
     voice: bool(b.voice, true),
