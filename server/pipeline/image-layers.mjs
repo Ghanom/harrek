@@ -53,7 +53,7 @@ export async function prepareImageLayers({ imagePath, outDir }) {
   }
 
   for (let y = boxSub.y0; y < boxSub.y1; y++) for (let x = boxSub.x0; x < boxSub.x1; x++) {
-    if ((x > 368 * sx && x < 432 * sx && y < 780 * sy) || (x >= 432 * sx && x < 456 * sx && y < 770 * sy)) continue; // brain stem tip
+    if ((x >= 370 * sx && x < 458 * sx && y < 758 * sy) || (x >= 378 * sx && x < 430 * sx && y < 766 * sy)) continue; // brain stem blobs above the words
     const [r, g, b] = rgb(x, y);
     const sat = Math.max(r, g, b) - Math.min(r, g, b);
     const a = clamp((168 - lum(r, g, b)) / 72) * clamp((40 - sat) / 18);
@@ -81,6 +81,26 @@ export async function prepareImageLayers({ imagePath, outDir }) {
   }
   despeckle(titleA, 14);
   despeckle(subA, 14);
+  // drop brain-stem fragments in the sub box: every real letter reaches the text baseline
+  {
+    const seen = new Uint8Array(W * H);
+    const baseline = 794 * sy;
+    for (let y = boxSub.y0; y < boxSub.y1; y++) for (let x = boxSub.x0; x < boxSub.x1; x++) {
+      const i = y * W + x;
+      if (seen[i] || subA[i] < 0.1) continue;
+      const st = [i]; seen[i] = 1; const comp = []; let maxY = 0;
+      while (st.length) {
+        const q = st.pop(); comp.push(q); const qx = q % W, qy = (q - qx) / W; if (qy > maxY) maxY = qy;
+        for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+          const xx = qx + dx, yy = qy + dy;
+          if (xx < 0 || xx >= W || yy < 0 || yy >= H) continue;
+          const j = yy * W + xx;
+          if (!seen[j] && subA[j] >= 0.1) { seen[j] = 1; st.push(j); }
+        }
+      }
+      if (maxY < baseline) for (const q of comp) subA[q] = 0;
+    }
+  }
 
   // hero = brain + headline (move as one piece)
   const heroA = new Float32Array(W * H);
