@@ -70,7 +70,7 @@ const CutFlash: React.FC = () => {
   );
 };
 
-/** Small brand chip that sits in the top bar over the 3D scene. */
+/** Small brand chip in the top bar over the 3D scene. */
 const TopBrand: React.FC = () => {
   const frame = useCurrentFrame();
   const start = INTRO_FRAMES + 6;
@@ -80,11 +80,11 @@ const TopBrand: React.FC = () => {
     <AbsoluteFill style={{alignItems: 'center'}}>
       <div
         style={{
-          marginTop: 96,
+          marginTop: 84,
           display: 'flex',
           alignItems: 'center',
-          gap: 18,
-          padding: '14px 34px 18px',
+          gap: 16,
+          padding: '12px 30px 16px',
           borderRadius: 999,
           background: 'rgba(17,13,11,0.55)',
           border: '2px solid rgba(232,180,90,0.35)',
@@ -92,7 +92,7 @@ const TopBrand: React.FC = () => {
           transform: `translateY(${(1 - p) * -36}px)`,
           fontFamily: 'HarrekCairo, Tajawal, sans-serif',
           fontWeight: 900,
-          fontSize: 44,
+          fontSize: 40,
           lineHeight: 1,
           color: CREAM,
           boxShadow: '0 12px 44px rgba(0,0,0,0.45)',
@@ -100,8 +100,8 @@ const TopBrand: React.FC = () => {
       >
         <span
           style={{
-            width: 16,
-            height: 16,
+            width: 15,
+            height: 15,
             borderRadius: 999,
             background: ORANGE,
             boxShadow: `0 0 20px ${ORANGE}`,
@@ -110,7 +110,7 @@ const TopBrand: React.FC = () => {
         <span style={{paddingBottom: 6}}>حرّك</span>
         <span
           style={{
-            fontSize: 24,
+            fontSize: 22,
             letterSpacing: 4,
             color: GOLD,
             fontFamily: 'Cairo, sans-serif',
@@ -125,17 +125,80 @@ const TopBrand: React.FC = () => {
   );
 };
 
-/** Bottom caption + CTA that land while the 3D scene settles. */
+/** Big animated Arabic headline over the 3D scene (Remotion shapes Arabic natively). */
+const HeroTitle: React.FC = () => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const start = INTRO_FRAMES + 14;
+  if (frame < start) return null;
+  const pop = spring({frame: frame - start, fps, config: {damping: 14, stiffness: 130, mass: 0.8}});
+  const sub = interpolate(frame, [start + 16, start + 36], [0, 1], clamp);
+
+  return (
+    <AbsoluteFill style={{alignItems: 'center'}}>
+      <div
+        style={{
+          position: 'absolute',
+          top: 236,
+          left: 70,
+          right: 70,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          textAlign: 'center',
+          fontFamily: 'HarrekCairo, Tajawal, sans-serif',
+        }}
+      >
+        <div
+          style={{
+            fontWeight: 900,
+            fontSize: 218,
+            lineHeight: 1.05,
+            letterSpacing: -2,
+            opacity: Math.min(1, pop * 1.3),
+            transform: `translateY(${(1 - pop) * 90}px) scale(${0.86 + pop * 0.14})`,
+            background: `linear-gradient(180deg, ${CREAM} 30%, ${GOLD} 100%)`,
+            WebkitBackgroundClip: 'text',
+            backgroundClip: 'text',
+            color: 'transparent',
+            filter: 'drop-shadow(0 14px 48px rgba(0,0,0,0.65)) drop-shadow(0 0 42px rgba(255,107,44,0.35))',
+            paddingBottom: 24,
+          }}
+        >
+          إشهار 3D
+        </div>
+        <div
+          style={{
+            marginTop: 8,
+            opacity: sub,
+            transform: `translateY(${(1 - sub) * 26}px)`,
+            fontWeight: 700,
+            fontSize: 54,
+            color: 'rgba(244,237,225,0.92)',
+            padding: '14px 40px 20px',
+            borderRadius: 999,
+            background: 'rgba(17,13,11,0.5)',
+            border: '2px solid rgba(255,107,44,0.35)',
+          }}
+        >
+          يتولّد من البرومبت
+        </div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+/** Bottom caption + progress line + CTA that land while the 3D scene settles. */
 const BottomOverlay: React.FC = () => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const capStart = INTRO_FRAMES + 56;
-  const ctaStart = INTRO_FRAMES + 122;
+  const capStart = INTRO_FRAMES + 66;
+  const ctaStart = INTRO_FRAMES + 136;
   const cap = interpolate(frame, [capStart, capStart + 20], [0, 1], clamp);
   const bar = interpolate(frame, [capStart - 16, capStart - 16 + CLIP_FRAMES], [0, 1], clamp);
   const cta = spring({frame: frame - ctaStart, fps, config: {damping: 13, stiffness: 140, mass: 0.7}});
   const glow = interpolate(frame, [ctaStart, ctaStart + 30, INTRO_FRAMES + CLIP_FRAMES], [0, 1, 0.75], clamp);
-  if (frame < capStart - 20) return null;
+  if (frame < capStart) return null;
 
   return (
     <AbsoluteFill>
@@ -146,7 +209,7 @@ const BottomOverlay: React.FC = () => {
           left: 0,
           right: 0,
           bottom: 0,
-          height: 640,
+          height: 620,
           opacity: cap,
           background: `linear-gradient(180deg, rgba(11,9,8,0) 0%, rgba(11,9,8,0.72) 46%, rgba(11,9,8,0.94) 100%)`,
         }}
@@ -154,13 +217,13 @@ const BottomOverlay: React.FC = () => {
       <div
         style={{
           position: 'absolute',
-          left: 90,
-          right: 90,
-          bottom: 84,
+          left: 80,
+          right: 80,
+          bottom: 76,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: 34,
+          gap: 30,
         }}
       >
         <div
@@ -171,25 +234,14 @@ const BottomOverlay: React.FC = () => {
             fontFamily: 'HarrekCairo, Tajawal, sans-serif',
           }}
         >
-          <div style={{fontWeight: 900, fontSize: 58, color: CREAM, lineHeight: 1.2}}>
-            مشهد 3D يتولّد من البرومبت
-          </div>
-          <div
-            style={{
-              marginTop: 12,
-              fontWeight: 700,
-              fontSize: 36,
-              color: 'rgba(244,237,225,0.78)',
-              lineHeight: 1.4,
-            }}
-          >
+          <div style={{fontWeight: 900, fontSize: 52, color: CREAM, lineHeight: 1.25}}>
             ثلاثي الأبعاد والعناوين والحركة في مشهد واحد
           </div>
           <div
             style={{
-              margin: '22px auto 0',
+              margin: '20px auto 0',
               height: 6,
-              width: 260,
+              width: 280,
               borderRadius: 99,
               overflow: 'hidden',
               background: 'rgba(244,237,225,0.14)',
@@ -210,13 +262,13 @@ const BottomOverlay: React.FC = () => {
             style={{
               opacity: Math.min(1, cta * 1.4),
               transform: `scale(${0.7 + cta * 0.3})`,
-              padding: '26px 62px 32px',
+              padding: '24px 60px 30px',
               borderRadius: 999,
               background: `linear-gradient(135deg, ${ORANGE} 0%, ${CLAY} 70%, #8f3219 100%)`,
               color: '#160C07',
               fontFamily: 'HarrekCairo, Tajawal, sans-serif',
               fontWeight: 900,
-              fontSize: 52,
+              fontSize: 50,
               lineHeight: 1,
               boxShadow: `0 0 ${50 * glow}px rgba(255,107,44,${0.55 * glow}), 0 18px 40px rgba(0,0,0,0.5)`,
             }}
@@ -246,6 +298,7 @@ export const Harrek3D: React.FC<Harrek3DProps> = ({intro, clip}) => {
       {/* Layer 3: Remotion overlays + transition */}
       <CutFlash />
       <TopBrand />
+      <HeroTitle />
       <BottomOverlay />
     </AbsoluteFill>
   );

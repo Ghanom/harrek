@@ -139,17 +139,22 @@ jobs:
           else
             node cloud3d/demo/render_final.mjs
             ffprobe -v error -print_format json -show_format -show_streams out/harrek-3d-final.mp4 > out/final-ffprobe.json
-            python3 - <<'PY'
-            import json
-            info = json.load(open("out/final-ffprobe.json"))
-            v = next(s for s in info["streams"] if s["codec_type"] == "video")
-            print("final:", v.get("codec_name"), v.get("width"), v.get("height"), v.get("avg_frame_rate"), v.get("nb_frames"), v.get("duration"), v.get("pix_fmt"))
-            assert v.get("codec_name") == "h264" and v.get("pix_fmt") == "yuv420p"
-            assert (v.get("width"), v.get("height")) == (1080, 1920)
-            assert v.get("avg_frame_rate") in ("24/1", "24") and int(v.get("nb_frames", 0)) == 240
-            print("FINAL_FFPROBE_OK")
-            PY
           fi
+
+      - name: Check final MP4 (full run only)
+        if: ${{ always() && env.STILLS_ONLY != '1' }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          info = json.load(open("out/final-ffprobe.json"))
+          v = next(s for s in info["streams"] if s["codec_type"] == "video")
+          print("final:", v.get("codec_name"), v.get("width"), v.get("height"), v.get("avg_frame_rate"), v.get("nb_frames"), v.get("duration"), v.get("pix_fmt"))
+          assert v.get("codec_name") == "h264" and v.get("pix_fmt") == "yuv420p"
+          assert (v.get("width"), v.get("height")) == (1080, 1920)
+          assert v.get("avg_frame_rate") in ("24/1", "24") and int(v.get("nb_frames", 0)) == 240
+          print("FINAL_FFPROBE_OK")
+          PY
 
       - name: Upload brand demo video and stills
         if: always()

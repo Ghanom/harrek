@@ -12,6 +12,7 @@ FALLBACK_W, FALLBACK_H = 720, 1280
 SAMPLES = 24
 FRAME_BUDGET = 2400  # seconds for the whole animation (40 min)
 FONT = "/usr/share/fonts/truetype/cairo/Cairo.ttf"
+title_body = "typography overlay (HyperFrames intro + Remotion)"
 JOB_T0 = time.monotonic()
 timings = {}
 
@@ -179,45 +180,39 @@ print("Hero ->", json.dumps(hero)[:160])
 print("bevel ->", tool("add_modifier", {"object": "Hero", "type": "bevel",
                                           "properties": {"width": 0.10, "segments": 4}})[0])
 tool("assign_material", {"object": "Hero", "material": "HeroOrange"})
-tool("add_primitive", {"kind": "torus", "name": "RingGold", "smooth": True, "location": [0, 0.9, 0.02],
-                       "rotation_deg": [78, -8, -30], "scale": [0.8, 0.8, 0.8]})
+tool("add_primitive", {"kind": "torus", "name": "RingGold", "smooth": True, "location": [0, 0.55, 0.08],
+                       "rotation_deg": [90, 0, -22], "scale": [0.8, 0.8, 0.8]})
 tool("assign_material", {"object": "RingGold", "material": "RingGold"})
-tool("add_primitive", {"kind": "torus", "name": "RingClay", "smooth": True, "location": [0, -0.35, 0.12],
-                       "rotation_deg": [30, 52, -35], "scale": [0.5, 0.5, 0.16]})
+tool("add_primitive", {"kind": "torus", "name": "RingClay", "smooth": True, "location": [0, -1.65, 0.0],
+                       "rotation_deg": [52, 24, -30], "scale": [0.55, 0.55, 0.16]})
 tool("assign_material", {"object": "RingClay", "material": "RingClay"})
 
-# 3D title: Arabic title shaped for Blender (it does no OpenType shaping on its own),
-# with the Cairo font baked into the image; HARREK if Arabic fails.
-title_body = "\u062d\u0631\u0651\u0643"
-title_kw = {"body": title_body, "name": "Title", "location": [0, -0.6, 2.15], "size": 1.0,
-            "extrude": 0.12, "bevel": 0.02, "align": "CENTER", "rotation_deg": [84, 0, 0]}
-try:
-    import arabic_reshaper
-    from bidi.algorithm import get_display
-    shaped = get_display(arabic_reshaper.reshape(title_body))
-    title_kw["body"] = shaped
-    print("title shaped ->", " ".join("U+%04X" % ord(ch) for ch in shaped), flush=True)
-    title, _ = tool("add_text", dict(title_kw, font_path=FONT))
-except Exception as exc:
-    print("Arabic title failed (%s); using HARREK" % str(exc)[:200], flush=True)
-    title_body = "HARREK"
-    title_kw.update({"body": title_body, "size": 0.92})
-    title, _ = tool("add_text", title_kw)
-print("Title (%s) ->" % title_body, json.dumps(title)[:200])
-tool("assign_material", {"object": "Title", "material": "TitleCream"})
-
-# orbiting beads on an empty pivot
-tool("add_empty", {"name": "Orbit", "location": [0, 0, 0]})
-beads = [("Bead1", [1.60, -0.30, 1.10], 0.26, "BeadOrange"),
-         ("Bead2", [-1.52, -0.25, -0.50], 0.22, "BeadGold"),
-         ("Bead3", [0.80, 0.15, -1.05], 0.18, "BeadGold"),
-         ("Bead4", [-1.10, -0.20, 1.20], 0.24, "BeadOrange"),
-         ("Bead5", [1.30, 0.10, -0.95], 0.20, "BeadGold"),
-         ("Bead6", [-1.70, 0.20, 0.50], 0.18, "BeadOrange")]
-for nm, loc, size, mat in beads:
-    tool("add_primitive", {"kind": "ico_sphere", "name": nm, "location": loc, "size": size, "smooth": True})
+# orbiting beads: positions are keyframed directly (reliable, no parenting)
+BEADS = [("Bead1", 1.85, 0.0, 0.95, 0.35, 0.26, "BeadOrange"),
+         ("Bead2", 1.60, 2.2, -0.55, 0.30, 0.22, "BeadGold"),
+         ("Bead3", 1.95, 4.0, 0.55, 0.45, 0.20, "BeadGold"),
+         ("Bead4", 1.70, 5.3, -0.95, 0.25, 0.24, "BeadOrange"),
+         ("Bead5", 2.05, 1.1, 1.25, 0.20, 0.18, "BeadGold"),
+         ("Bead6", 1.50, 3.1, 0.05, 0.40, 0.20, "BeadOrange")]
+for nm, rad, phase, zc, zamp, size, mat in BEADS:
+    tool("add_primitive", {"kind": "ico_sphere", "name": nm, "location": [rad, -0.4, zc], "size": size, "smooth": True})
     tool("assign_material", {"object": nm, "material": mat})
-    tool("parent_object", {"child": nm, "parent": "Orbit", "keep_transform": True})
+orbit_code = "\n".join([
+    "import math",
+    "FR = %d" % FRAMES,
+    "specs = %r" % [(nm, rad, phase, zc, zamp) for nm, rad, phase, zc, zamp, _s, _m in BEADS],
+    "for nm, rad, phase, zc, zamp in specs:",
+    "    ob = bpy.data.objects[nm]",
+    "    for fr in list(range(1, FR + 1, 6)) + [FR]:",
+    "        a = phase + 2 * math.pi * (fr - 1) / FR * 0.82",
+    "        ob.location = (rad * math.cos(a), -0.4 + 0.35 * math.sin(a), zc + zamp * math.sin(a * 1.3 + phase))",
+    "        ob.keyframe_insert('location', frame=fr)",
+    "    for fc in ob.animation_data.action.fcurves if ob.animation_data and ob.animation_data.action else []:",
+    "        for kp in fc.keyframe_points:",
+    "            kp.interpolation = 'LINEAR'",
+    "result = [s[0] for s in specs]",
+])
+print("beads orbit ->", tool("exec_python", {"code": orbit_code})[0])
 
 # camera: 45 mm, Track-To target, push-in with a slight lateral drift
 cam, _ = tool("add_camera", {"name": "Cam", "location": [0.4, -11.5, 1.25], "lens": 45,
@@ -238,7 +233,7 @@ tool("add_light", {"name": "Rim", "type": "AREA", "location": [0.5, 5.5, 3.5], "
 tool("add_light", {"name": "RimGold", "type": "AREA", "location": [-4.5, 3.5, 2.0], "energy": 900,
                    "color": L_RIMGOLD, "size": 3.0, "look_at": [0, 0, 0.2]})
 tool("add_light", {"name": "Top", "type": "SPOT", "location": [0, -2.0, 6.2], "energy": 600,
-                   "color": L_TOP, "size": 1.5, "look_at": [0, -0.6, 1.7]})
+                   "color": L_TOP, "size": 1.5, "look_at": [0, 0, 0.3]})
 # lights come up from near-dark -> "appears out of the dark". Energy lives on the light
 # data block, so the object-level keyframe tool cannot reach it (path spans ID blocks);
 # exec_python keyframes the light data directly.
@@ -267,34 +262,17 @@ for fr, s in ((1, [0.88, 0.88, 0.88]), (56, [1.02, 1.02, 1.02]),
     tool("keyframe", {"object": "Hero", "frame": fr, "property": "scale", "value": s})
 
 # rings: grow in and tumble around the hero without hiding it or clipping the floor
-for fr, rot in ((1, [78, -8, -30]), (96, [92, 8, 4]), (FRAMES, [84, 14, 34])):
+for fr, rot in ((1, [90, 0, -22]), (96, [90, 10, 6]), (FRAMES, [90, 4, 24])):
     tool("keyframe", {"object": "RingGold", "frame": fr, "property": "rotation_euler", "value": rot})
-for fr, s in ((1, [0.80, 0.80, 0.80]), (44, [1.02, 1.02, 1.02]), (FRAMES, [1.06, 1.06, 1.06])):
+for fr, s in ((1, [0.80, 0.80, 0.80]), (44, [1.30, 1.30, 1.30]), (FRAMES, [1.36, 1.36, 1.36])):
     tool("keyframe", {"object": "RingGold", "frame": fr, "property": "scale", "value": s})
 tool("set_interpolation", {"object": "RingGold", "interpolation": "BEZIER", "easing": "EASE_OUT",
                            "property": "scale"})
-for fr, rot in ((1, [30, 52, -35]), (96, [46, 40, 0]), (FRAMES, [28, 62, 38])):
+for fr, rot in ((1, [52, 24, -30]), (96, [66, 10, 0]), (FRAMES, [44, 34, 34])):
     tool("keyframe", {"object": "RingClay", "frame": fr, "property": "rotation_euler", "value": rot})
-for fr, s in ((1, [0.50, 0.50, 0.16]), (52, [0.94, 0.94, 0.30]), (FRAMES, [0.98, 0.98, 0.30])):
+for fr, s in ((1, [0.55, 0.55, 0.16]), (52, [0.88, 0.88, 0.26]), (FRAMES, [0.92, 0.92, 0.26])):
     tool("keyframe", {"object": "RingClay", "frame": fr, "property": "scale", "value": s})
 tool("set_interpolation", {"object": "RingClay", "interpolation": "BEZIER", "easing": "EASE_OUT",
-                           "property": "scale"})
-
-# beads orbit at constant speed
-tool("keyframe", {"object": "Orbit", "frame": 1, "property": "rotation_euler", "value": [0, 0, 0]})
-tool("keyframe", {"object": "Orbit", "frame": FRAMES, "property": "rotation_euler", "value": [0, 0, 220]})
-tool("set_interpolation", {"object": "Orbit", "interpolation": "LINEAR", "easing": "AUTO",
-                           "property": "rotation_euler"})
-
-# title: pops down with overshoot at ~1 s, above the ring and in front of it
-for fr, loc in ((22, [0, -0.6, 2.15]), (50, [0, -0.6, 1.72]), (FRAMES, [0, -0.6, 1.72])):
-    tool("keyframe", {"object": "Title", "frame": fr, "property": "location", "value": loc})
-tool("set_interpolation", {"object": "Title", "interpolation": "BEZIER", "easing": "EASE_OUT",
-                           "property": "location"})
-for fr, s in ((22, [0.001, 0.001, 0.001]), (40, [1.07, 1.07, 1.07]),
-              (50, [1.0, 1.0, 1.0]), (FRAMES, [1.0, 1.0, 1.0])):
-    tool("keyframe", {"object": "Title", "frame": fr, "property": "scale", "value": s})
-tool("set_interpolation", {"object": "Title", "interpolation": "BEZIER", "easing": "AUTO",
                            "property": "scale"})
 
 objs, _ = tool("list_objects")
