@@ -18,16 +18,17 @@ export function validateSceneHtml(html, { options, duration }) {
   if (bytes > MAX_HTML_BYTES) errors.push(`html is too large (${bytes} bytes, max ${MAX_HTML_BYTES})`);
   if (/%%[A-Z_]+%%/.test(h)) errors.push("unreplaced %%PLACEHOLDER%% left in html");
 
-  // No external assets at all.
-  if (/https?:\/\//i.test(h)) errors.push("http(s) URL found: external assets are forbidden");
+  // No external assets at all (XML namespace URLs like xmlns="http://www.w3.org/2000/svg" are not assets).
+  const noNs = h.replace(/https?:\/\/(?:www\.)?w3\.org\/(?:2000\/svg|1999\/xlink|1999\/xhtml)/gi, "");
+  if (/https?:\/\//i.test(noNs)) errors.push("http(s) URL found: external assets are forbidden");
   if (/<img\b/i.test(h)) errors.push("<img> is forbidden (no external or embedded images)");
   if (/<iframe\b|<video\b|<object\b|<embed\b/i.test(h)) errors.push("iframe/video/object/embed are forbidden");
   if (/<link\b/i.test(h)) errors.push("<link> is forbidden (no external CSS/fonts)");
   if (/@import\b/i.test(h)) errors.push("@import is forbidden");
   if (/url\(\s*['\"]?(?:https?:)?\/\//i.test(h)) errors.push("external url(...) is forbidden");
-  if (/<script[^>]*\bsrc\s*=\s*["']\/\//i.test(h)) errors.push("protocol-relative script src is forbidden");
+  if (/<script[^>]*\bsrc\s*=\s*[\"']\/\//i.test(h)) errors.push("protocol-relative script src is forbidden");
 
-  const srcTags = [...h.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi)].map((m) => m[1]);
+  const srcTags = [...h.matchAll(/<script\b[^>]*\bsrc\s*=\s*[\"']([^\"']+)[\"'][^>]*>/gi)].map((m) => m[1]);
   for (const src of srcTags) {
     if (src !== "gsap.min.js") errors.push(`script src "${src}" is forbidden (only local gsap.min.js)`);
   }
@@ -36,9 +37,9 @@ export function validateSceneHtml(html, { options, duration }) {
   const closeScripts = (h.match(/<\/script\s*>/gi) || []).length;
   if (openScripts === 0 || openScripts !== closeScripts) errors.push(`script tags are unbalanced (${openScripts} open, ${closeScripts} close): check for a stray </script>`);
 
-  if (!/data-composition-id\s*=\s*["']main["']/i.test(h)) errors.push('root element needs data-composition-id="main"');
+  if (!/data-composition-id\s*=\s*[\"']main[\"']/i.test(h)) errors.push('root element needs data-composition-id="main"');
   const attrNum = (name) => {
-    const m = h.match(new RegExp(`${name}\\s*=\\s*["']([^"']+)["']`, "i"));
+    const m = h.match(new RegExp(`${name}\\s*=\\s*[\"']([^\"']+)[\"']`, "i"));
     return m ? Number(m[1]) : NaN;
   };
   if (attrNum("data-width") !== options.width) errors.push(`data-width must be ${options.width}`);
@@ -46,7 +47,7 @@ export function validateSceneHtml(html, { options, duration }) {
   const durAttr = attrNum("data-duration");
   if (!(Math.abs(durAttr - duration) <= 0.12)) errors.push(`data-duration must be ${duration}`);
 
-  if (!/dir\s*=\s*["']rtl["']/i.test(h) && !/direction\s*:\s*rtl/i.test(h)) errors.push('Arabic RTL is required (dir="rtl")');
+  if (!/dir\s*=\s*[\"']rtl[\"']/i.test(h) && !/direction\s*:\s*rtl/i.test(h)) errors.push('Arabic RTL is required (dir="rtl")');
   if (!/Tajawal|Cairo/.test(h)) errors.push("local Tajawal/Cairo fonts are required");
   if (!/fonts\/Tajawal-Black\.ttf|fonts\/Cairo\.ttf/.test(h)) errors.push("local font files (fonts/...) are required");
 
@@ -57,14 +58,14 @@ export function validateSceneHtml(html, { options, duration }) {
   }
 
   if (!/gsap\.timeline\s*\(/.test(h)) errors.push("a GSAP timeline gsap.timeline(...) is required");
-  if (!/__timelines\s*\[\s*['"]main['"]\s*\]\s*=/.test(h)) errors.push("timeline must be registered in window.__timelines['main']");
-  const eases = [...h.matchAll(/ease\s*:\s*['"]([^'"]+)['"]/gi)].map((m) => m[1].toLowerCase());
+  if (!/__timelines\s*\[\s*['\"]main['\"]\s*\]\s*=/.test(h)) errors.push("timeline must be registered in window.__timelines['main']");
+  const eases = [...h.matchAll(/ease\s*:\s*['\"]([^'\"]+)['\"]/gi)].map((m) => m[1].toLowerCase());
   const eased = eases.filter((e) => e !== "none" && e !== "linear");
   if (eased.length < 2) errors.push("at least 2 eased (non-linear) tweens are required (expo.out, back.out, power3.out...)");
 
-  if (/filter\s*:\s*[^;"'}]*\bblur\s*\(/i.test(h)) errors.push("CSS filter: blur() is forbidden (expensive)");
+  if (/filter\s*:\s*[^;\"'}]*\bblur\s*\(/i.test(h)) errors.push("CSS filter: blur() is forbidden (expensive)");
   if (/backdrop-filter/i.test(h)) errors.push("backdrop-filter is forbidden (expensive)");
-  if (/filter\s*:\s*[^;"'}]*drop-shadow/i.test(h)) errors.push("CSS filter: drop-shadow() is forbidden (expensive)");
+  if (/filter\s*:\s*[^;\"'}]*drop-shadow/i.test(h)) errors.push("CSS filter: drop-shadow() is forbidden (expensive)");
   return errors;
 }
 
@@ -87,7 +88,7 @@ async function requestScene({ scene, storyboard, options, brand, reference, dura
     const started = Date.now();
     try {
       // Reasoning models (the free fallback) need room for reasoning + HTML, and time.
-      const res = await callOpenRouter(messages, { temperature: attempt === 1 ? 0.75 : 0.45, maxTokens: 12000, timeoutMs: 180000, reasoningEffort: process.env.HARREK_SCENE_REASONING || "low" });
+      const res = await callOpenRouter(messages, { temperature: attempt === 1 ? 0.75 : 0.45, maxTokens: 12000, timeoutMs: 180000, reasoningEffort: process.env.HARREK_SCENE_REASONING || "off" });
       const html = extractHtml(res.data);
       messages.push({ role: "assistant", content: JSON.stringify({ html }) });
       errors = validateSceneHtml(html, { options, duration });
