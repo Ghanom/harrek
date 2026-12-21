@@ -292,7 +292,7 @@ tool("set_interpolation", {"object": "Title", "interpolation": "BEZIER", "easing
                            "property": "scale"})
 
 objs, _ = tool("list_objects")
-print("objects:", json.dumps([o.get("name") for o in objs])[:600])
+print("objects:", json.dumps(objs)[:600])
 timings["scene_build"] = round(time.monotonic() - t0, 2)
 
 step("render_settings: CYCLES CPU, samples=%d, denoise, max_bounces=4" % SAMPLES)
