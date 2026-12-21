@@ -209,6 +209,10 @@ export function buildLayeredHtml({ options, brief, colors, motion, lay }) {
   const showCta = motion.wantsCta && options.cta;
   const beat = 60 / motion.bpm;
   const rndSeed = motion.seed;
+  // brain focal point in poster space (kept slightly above hero centre so punch-ins aim at the subject)
+  const fx = 370, fy = 650;
+  const hox = (((fx - hb.x) / hb.w) * 100).toFixed(2) + "%";
+  const hoy = (((fy - hb.y) / hb.h) * 100).toFixed(2) + "%";
   return `<!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>image motion graphics</title>
 <script src="gsap.min.js"></script>
@@ -229,27 +233,35 @@ html,body{margin:0;width:var(--w);height:var(--h);overflow:hidden;background:var
 .sweep{position:absolute;top:-30%;left:-70%;width:68%;height:160%;background:linear-gradient(100deg,rgba(255,248,228,0) 0%,rgba(255,246,220,.6) 48%,rgba(255,248,228,0) 100%);opacity:0;z-index:3;pointer-events:none;will-change:transform,opacity}
 .vignette{position:absolute;inset:0;z-index:3;pointer-events:none;box-shadow:inset 0 0 180px 46px rgba(38,22,6,.26)}
 #shadow{position:absolute;z-index:3;left:${Math.round(hb.x + hb.w * 0.5 - 185)}px;top:${Math.round(hb.y + hb.h - 42)}px;width:370px;height:64px;border-radius:50%;background:radial-gradient(closest-side,rgba(70,40,10,.42),rgba(70,40,10,0));opacity:0;pointer-events:none;will-change:transform,opacity}
-#hero{position:absolute;z-index:4;left:${hb.x}px;top:${hb.y}px;width:${hb.w}px;height:${hb.h}px;transform-origin:50% 55%;will-change:transform,opacity}
+#hero{position:absolute;z-index:4;left:${hb.x}px;top:${hb.y}px;width:${hb.w}px;height:${hb.h}px;transform-origin:${hox} ${hoy};will-change:transform,opacity}
 #sub{position:absolute;z-index:5;left:${sb.x}px;top:${sb.y}px;width:${sb.w}px;height:${sb.h}px;will-change:transform,opacity,clip-path}
 .dust{position:absolute;z-index:6;border-radius:50%;background:radial-gradient(circle,#ffe9b8 0%,rgba(255,214,140,.42) 42%,rgba(255,214,140,0) 72%);opacity:0;pointer-events:none;will-change:transform,opacity}
 #rulerDot{position:absolute;z-index:6;left:9px;top:300px;width:9px;height:9px;border-radius:50%;background:#ff8a3d;box-shadow:0 0 14px 5px rgba(255,138,61,.6);opacity:0;will-change:transform,opacity}
 .cap{position:absolute;z-index:7;left:100px;right:100px;bottom:190px;padding:20px 26px;border-radius:22px;background:rgba(250,242,226,.88);color:#3a2a1a;text-align:center;font-family:'Cairo',sans-serif;font-weight:700;font-size:${caption.length > 28 ? 34 : 42}px;line-height:1.35;opacity:0}
-.cta{position:absolute;z-index:7;left:50%;bottom:170px;transform:translateX(-50%) translateY(18px);padding:16px 38px;border-radius:999px;background:#3a2a1a;color:#f8ecd2;font-family:'Cairo',sans-serif;font-weight:700;font-size:30px;opacity:0;white-space:nowrap}
-.rule{position:absolute;z-index:7;left:50%;top:1190px;width:64px;height:2px;margin-left:-32px;background:${colors.primary};opacity:0;transform-origin:50% 50%}
-.brand{position:absolute;z-index:7;left:0;right:0;top:1210px;text-align:center;font-family:'Tajawal',sans-serif;font-weight:700;font-size:19px;letter-spacing:.52em;color:#4a3320;opacity:0}
-.brand span{display:inline-block;padding-inline-start:.52em}
+.cta{position:absolute;z-index:8;left:50%;bottom:104px;transform:translateX(-50%) translateY(18px);padding:16px 40px;border-radius:999px;background:#3a2a1a;color:#f8ecd2;font-family:'Cairo',sans-serif;font-weight:700;font-size:30px;opacity:0;white-space:nowrap}
+.endscrim{position:absolute;left:0;right:0;bottom:0;height:430px;z-index:7;background:linear-gradient(to top,${colors.secondary}f2 0%,${colors.secondary}b8 36%,${colors.secondary}00 100%);opacity:0;pointer-events:none}
+.rule{position:absolute;z-index:8;left:50%;top:1052px;width:96px;height:3px;margin-left:-48px;background:${colors.primary};opacity:0;transform-origin:50% 50%;border-radius:2px}
+.brand{position:absolute;z-index:8;left:0;right:0;top:1090px;text-align:center;font-family:'Tajawal',sans-serif;font-weight:900;font-size:52px;letter-spacing:.34em;color:#f6e7c8;opacity:0;text-shadow:0 4px 24px rgba(0,0,0,.35)}
+.brand span{display:inline-block;opacity:0;will-change:transform,opacity}
+.tagline{position:absolute;z-index:8;left:0;right:0;top:1176px;text-align:center;font-family:'Cairo',sans-serif;font-weight:700;font-size:19px;letter-spacing:.44em;color:${colors.primary};opacity:0}
 .veil{position:absolute;inset:0;background:${colors.accent};z-index:9;pointer-events:none}
 </style></head>
 <body><div id="root" data-composition-id="main" data-start="0" data-duration="${D}" data-width="${W}" data-height="${H}" data-fps="30">
 <div class="world">
   <div class="bgcam"><img id="base" src="base.jpg" alt=""></div>
   <svg class="hud" id="hud" viewBox="0 0 ${RW} ${RH}" width="${RW}" height="${RH}" xmlns="http://www.w3.org/2000/svg">
-    <g id="ringTR" fill="none" stroke="#B8883F" stroke-linecap="round">
+    <g id="ripples" fill="none" stroke="${colors.primary}" stroke-linecap="round"></g>
+    <g id="orbits" fill="${colors.primary}">
+      <g id="orbit1"><circle cx="${fx}" cy="${fy - 236}" r="7"/></g>
+      <g id="orbit2"><circle cx="${fx}" cy="${fy - 276}" r="4.5"/></g>
+      <g id="orbit3"><circle cx="${fx + 262}" cy="${fy}" r="3.5"/></g>
+    </g>
+    <g id="ringTR" fill="none" stroke="${colors.primary}" stroke-linecap="round">
       <circle cx="652" cy="108" r="146" stroke-width="2.5" stroke-dasharray="5 15"/>
       <circle cx="652" cy="108" r="122" stroke-width="1.6" stroke-dasharray="52 20" opacity=".55"/>
       <circle cx="652" cy="108" r="98" stroke-width="1" stroke-dasharray="2 9" opacity=".5"/>
     </g>
-    <g id="ringBL" fill="none" stroke="#B8883F" stroke-linecap="round">
+    <g id="ringBL" fill="none" stroke="${colors.primary}" stroke-linecap="round">
       <circle cx="82" cy="1220" r="146" stroke-width="2.5" stroke-dasharray="5 15"/>
       <circle cx="82" cy="1220" r="120" stroke-width="1.6" stroke-dasharray="46 22" opacity=".55"/>
       <circle cx="82" cy="1220" r="96" stroke-width="1" stroke-dasharray="2 9" opacity=".5"/>
@@ -263,17 +275,19 @@ html,body{margin:0;width:var(--w);height:var(--h);overflow:hidden;background:var
   <img id="sub" src="sub.png" alt="">
   <div id="rulerDot"></div>
   ${caption ? `<div class="cap" id="cap">${escapeHtml(caption)}</div>` : ""}
-  ${showCta ? `<div class="cta" id="cta">${escapeHtml(options.cta)}</div>` : ""}
+  <div class="endscrim" id="endscrim"></div>
   <div class="rule" id="rule"></div>
-  <div class="brand" id="brand"><span>HARREK</span></div>
+  <div class="brand" id="brand"><span>H</span><span>A</span><span>R</span><span>R</span><span>E</span><span>K</span></div>
+  ${showCta ? `<div class="cta" id="cta">${escapeHtml(options.cta)}</div>` : `<div class="tagline" id="tagline">MOTION STUDIO</div>`}
   <div class="veil" id="veil"></div>
 </div>
 </div>
 <script>(function(){
-  var D=${D}, BEAT=${beat.toFixed(4)};
+  var D=${D}, BEAT=${beat.toFixed(4)}, FX=${fx}, FY=${fy};
   function rng(seed){var s=seed>>>0;return function(){s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};}
   var rnd=rng(${rndSeed});
   var world=document.querySelector('.world');
+  var SVGNS='http://www.w3.org/2000/svg';
   var dusts=[];
   for(var i=0;i<${motion.dust};i++){
     var d=document.createElement('span');d.className='dust';
@@ -281,66 +295,125 @@ html,body{margin:0;width:var(--w);height:var(--h);overflow:hidden;background:var
     d.style.left=(3+rnd()*94)+'%';d.style.top=(26+rnd()*74)+'%';
     world.appendChild(d);dusts.push(d);
   }
+  var END=Math.max(D-2.9, D*0.42);   // end card start
+  var P0=D>=7 ? D*0.34 : -1, P1=D>=7 ? D*0.52 : -1; // act 2: punch-in on the subject
   var tl=gsap.timeline({paused:true});
-  tl.to('#veil',{opacity:0,duration:0.85,ease:'power2.out'},0);
-  tl.fromTo('#base',{scale:1.06},{scale:1.015,duration:D,ease:'sine.inOut'},0);
-  tl.to('#hud',{opacity:0.55,duration:1.2,ease:'expo.out'},0.2);
+  tl.to('#veil',{opacity:0,duration:0.8,ease:'power2.out'},0);
+  tl.fromTo('#base',{scale:1.075},{scale:1.018,duration:D,ease:'sine.inOut'},0);
+  tl.to('#hud',{opacity:0.55,duration:1.0,ease:'expo.out'},0.15);
+
+  // rings: snap in, spin slowly for the whole clip
   gsap.set('#ringTR',{transformOrigin:'652px 108px'});
   gsap.set('#ringBL',{transformOrigin:'82px 1220px'});
-  tl.fromTo('#ringTR',{rotation:-26},{rotation:4,duration:1.4,ease:'expo.out'},0.25);
-  tl.fromTo('#ringBL',{rotation:26},{rotation:-4,duration:1.4,ease:'expo.out'},0.4);
-  tl.to('#ringTR',{rotation:34,duration:Math.max(1,D-2.2),ease:'sine.inOut'},1.6);
-  tl.to('#ringBL',{rotation:-34,duration:Math.max(1,D-2.2),ease:'sine.inOut'},1.6);
+  tl.fromTo('#ringTR',{rotation:-38,scale:0.82,opacity:0},{rotation:0,scale:1,opacity:1,duration:1.15,ease:'expo.out'},0.2);
+  tl.fromTo('#ringBL',{rotation:38,scale:0.82,opacity:0},{rotation:0,scale:1,opacity:1,duration:1.15,ease:'expo.out'},0.32);
+  tl.to('#ringTR',{rotation:44,duration:Math.max(1,D-1.4),ease:'sine.inOut'},1.35);
+  tl.to('#ringBL',{rotation:-44,duration:Math.max(1,D-1.4),ease:'sine.inOut'},1.35);
 
-  // hero (brain + headline) enters, floats and pulses on the beat
-  tl.fromTo('#hero',{opacity:0,y:66,scale:0.88,rotation:-5},{opacity:1,y:0,scale:1,rotation:0,duration:1.25,ease:'expo.out'},0.32);
-  tl.fromTo('#shadow',{opacity:0,scale:0.5},{opacity:0.55,scale:1,duration:1.2,ease:'expo.out'},0.45);
-  var ft=1.6;
-  while(ft+1.2 < D-2.3){
-    tl.to('#hero',{y:-13,rotation:1.6,duration:1.2,ease:'sine.inOut'},ft);
-    tl.to('#hero',{y:0,rotation:-1.0,duration:1.2,ease:'sine.inOut'},ft+1.2);
-    tl.to('#shadow',{scale:0.92,duration:1.2,ease:'sine.inOut'},ft);
-    tl.to('#shadow',{scale:1,duration:1.2,ease:'sine.inOut'},ft+1.2);
+  // orbiting sparks around the subject
+  gsap.set('#orbit1',{transformOrigin:FX+'px '+FY+'px'});
+  gsap.set('#orbit2',{transformOrigin:FX+'px '+FY+'px'});
+  gsap.set('#orbit3',{transformOrigin:FX+'px '+FY+'px'});
+  tl.fromTo('#orbits',{opacity:0},{opacity:0.9,duration:0.9,ease:'sine.out'},0.9);
+  tl.fromTo('#orbit1',{rotation:-70},{rotation:250,duration:D-0.6,ease:'power1.out'},0.6);
+  tl.fromTo('#orbit2',{rotation:160},{rotation:-180,duration:D-0.6,ease:'power1.out'},0.6);
+  tl.fromTo('#orbit3',{rotation:60},{rotation:-220,duration:D-0.6,ease:'sine.inOut'},0.6);
+
+  // hero (brain + headline) enters with overshoot, floats, pulses on the beat
+  tl.fromTo('#hero',{opacity:0,y:74,scale:0.84,rotation:-6},{opacity:1,y:0,scale:1,rotation:0,duration:1.15,ease:'back.out(1.35)'},0.28);
+  tl.fromTo('#glow',{opacity:0,scale:0.6},{opacity:0.85,scale:1.1,duration:0.9,ease:'expo.out'},0.35);
+  tl.to('#glow',{opacity:0.5,scale:1,duration:1.2,ease:'sine.inOut'},1.25);
+  tl.fromTo('#shadow',{opacity:0,scale:0.5},{opacity:0.55,scale:1,duration:1.0,ease:'expo.out'},0.42);
+
+  // floating drift, two keyframe cycles
+  var ft=1.6, drift=true;
+  while(ft+2.4 < END+0.4){
+    if(ft+P0<0 || ft>P1+0.6 || P0<0){
+      tl.to('#hero',{y:'-=13',rotation:1.6,duration:1.2,ease:'sine.inOut'},ft);
+      tl.to('#hero',{y:'+=13',rotation:-1.0,duration:1.2,ease:'sine.inOut'},ft+1.2);
+      tl.to('#shadow',{scale:0.92,duration:1.2,ease:'sine.inOut'},ft);
+      tl.to('#shadow',{scale:1,duration:1.2,ease:'sine.inOut'},ft+1.2);
+    }
     ft+=2.4;
   }
-  for(var p=2.2;p<D-2.5;p+=BEAT*2){
-    tl.to('#hero',{scale:1.05,duration:0.22,ease:'power2.out'},p);
+
+  // beat pulses + ripples
+  var ripples=document.getElementById('ripples');
+  for(var p=1.9;p<END-0.1;p+=BEAT*2){
+    if(P0>0 && p>P0-0.15 && p<P1+0.7) continue;
+    tl.to('#hero',{scale:1.055,duration:0.22,ease:'power2.out'},p);
     tl.to('#hero',{scale:1,duration:0.55,ease:'sine.inOut'},p+0.22);
-    tl.to('#shadow',{scale:1.08,opacity:0.42,duration:0.22,ease:'power2.out'},p);
+    tl.to('#shadow',{scale:1.1,opacity:0.4,duration:0.22,ease:'power2.out'},p);
     tl.to('#shadow',{scale:1,opacity:0.55,duration:0.55,ease:'sine.inOut'},p+0.22);
+    tl.to('#glow',{opacity:0.78,duration:0.22,ease:'power2.out'},p);
+    tl.to('#glow',{opacity:0.42,duration:0.55,ease:'sine.inOut'},p+0.22);
+    tl.to('#ringTR',{scale:1.035,duration:0.22,ease:'power2.out'},p);
+    tl.to('#ringTR',{scale:1,duration:0.55,ease:'sine.inOut'},p+0.22);
+    tl.to('#ringBL',{scale:1.035,duration:0.22,ease:'power2.out'},p);
+    tl.to('#ringBL',{scale:1,duration:0.55,ease:'sine.inOut'},p+0.22);
+    var c=document.createElementNS(SVGNS,'circle');
+    c.setAttribute('cx',FX);c.setAttribute('cy',FY);c.setAttribute('r','70');
+    c.setAttribute('stroke-width','6');c.setAttribute('opacity','0');
+    ripples.appendChild(c);
+    tl.set(c,{opacity:0.6},p);
+    tl.to(c,{attr:{r:390},strokeWidth:0.2,opacity:0,duration:1.5,ease:'power2.out'},p);
   }
-  tl.to('#hero',{y:-6,rotation:0,duration:1.1,ease:'sine.inOut'},Math.max(0.5,D-1.3));
+
+  // act 2: cinematic punch-in on the subject, then release
+  if(P0>0){
+    tl.to('#hero',{scale:1.14,duration:0.9,ease:'power3.inOut'},P0);
+    tl.to('#shadow',{scale:1.06,opacity:0.34,duration:0.9,ease:'power3.inOut'},P0);
+    tl.to('#glow',{opacity:0.75,scale:1.18,duration:0.9,ease:'power3.inOut'},P0);
+    tl.to('#base',{scale:1.085,duration:0.9,ease:'power3.inOut'},P0);
+    tl.to('#hero',{scale:1,duration:1.0,ease:'power3.inOut'},P1);
+    tl.to('#shadow',{scale:1,opacity:0.55,duration:1.0,ease:'power3.inOut'},P1);
+    tl.to('#glow',{opacity:0.45,scale:1,duration:1.0,ease:'power3.inOut'},P1);
+    tl.to('#base',{scale:1.02,duration:1.0,ease:'power3.inOut'},P1);
+    for(var j=0;j<3;j++){
+      var r=document.createElementNS(SVGNS,'circle');
+      r.setAttribute('cx',FX);r.setAttribute('cy',FY);r.setAttribute('r','90');
+      r.setAttribute('stroke-width','5');r.setAttribute('opacity','0');
+      ripples.appendChild(r);
+      tl.set(r,{opacity:0.55},P0+0.55+j*0.16);
+      tl.to(r,{attr:{r:400},strokeWidth:0.2,opacity:0,duration:1.6,ease:'power2.out'},P0+0.55+j*0.16);
+    }
+  }
 
   // subline reveals with a wipe, then floats
-  tl.fromTo('#sub',{opacity:0,y:30,clipPath:'inset(0% 100% 0% 0%)'},{opacity:1,y:0,clipPath:'inset(0% 0% 0% 0%)',duration:1.0,ease:'power3.out'},1.25);
-  tl.to('#sub',{y:-6,duration:Math.max(1,D-4),ease:'sine.inOut'},Math.max(2.3,D-3.4));
-  tl.to('#sub',{y:0,duration:0.9,ease:'sine.inOut'},Math.max(2.8,D-2.4));
+  tl.fromTo('#sub',{opacity:0,y:30,clipPath:'inset(0% 100% 0% 0%)'},{opacity:1,y:0,clipPath:'inset(0% 0% 0% 0%)',duration:1.0,ease:'power3.out'},1.2);
+  tl.to('#sub',{y:-6,duration:Math.max(1,(END-2.2)),ease:'sine.inOut'},2.3);
+  tl.to('#sub',{y:0,duration:0.8,ease:'sine.inOut'},Math.max(2.6,END-1.6));
 
-  // glow + light sweeps
-  tl.fromTo('#glow',{opacity:0},{opacity:0.6,duration:2.0,ease:'sine.inOut'},0.4);
-  tl.to('#glow',{opacity:0.25,duration:Math.max(0.5,D-2.8),ease:'sine.inOut'},2.6);
-  tl.fromTo('#sweep',{xPercent:0,opacity:0},{xPercent:330,opacity:0.85,duration:3.0,ease:'power1.inOut'},1.0);
-  tl.to('#sweep',{opacity:0,duration:0.7,ease:'power1.out'},3.4);
-  tl.fromTo('#sweep',{xPercent:-15,opacity:0},{xPercent:330,opacity:0.65,duration:3.0,ease:'power1.inOut'},Math.max(4.4,D*0.52));
-  tl.to('#sweep',{opacity:0,duration:0.8,ease:'power1.out'},Math.max(7.0,D*0.82));
+  // light sweeps
+  tl.fromTo('#sweep',{xPercent:0,opacity:0},{xPercent:330,opacity:0.85,duration:2.6,ease:'power1.inOut'},0.9);
+  tl.to('#sweep',{opacity:0,duration:0.6,ease:'power1.out'},3.2);
+  tl.fromTo('#sweep',{xPercent:-15,opacity:0},{xPercent:330,opacity:0.6,duration:2.8,ease:'power1.inOut'},Math.max(4.2,D*0.5));
+  tl.to('#sweep',{opacity:0,duration:0.7,ease:'power1.out'},Math.max(6.6,D*0.76));
 
   // ruler indicator dot
   tl.to('#rulerDot',{opacity:1,duration:0.5,ease:'sine.out'},0.8);
-  tl.to('#rulerDot',{y:620,duration:Math.max(1,D-2.2),ease:'sine.inOut'},1.0);
-  tl.to('#rulerDot',{opacity:0,duration:0.6,ease:'sine.inOut'},Math.max(1,D-1.5));
+  tl.to('#rulerDot',{y:640,duration:Math.max(1,D-2.4),ease:'sine.inOut'},1.0);
+  tl.to('#rulerDot',{opacity:0,duration:0.6,ease:'sine.inOut'},Math.max(1,D-1.8));
 
   // dust
   dusts.forEach(function(d,i){
     var yy=-(70+rnd()*180), xx=(rnd()-0.5)*90;
-    tl.fromTo(d,{opacity:0,y:0},{opacity:0.55+rnd()*0.35,duration:1.4,ease:'sine.out'},0.5+i*0.08);
-    tl.to(d,{y:yy,x:xx,duration:Math.max(1,D-0.8),ease:'sine.inOut'},0.5+i*0.08);
-    tl.to(d,{opacity:0,duration:1.1,ease:'sine.inOut'},Math.max(0.8,D-1.4));
+    tl.fromTo(d,{opacity:0,y:0},{opacity:0.55+rnd()*0.35,duration:1.4,ease:'sine.out'},0.4+i*0.08);
+    tl.to(d,{y:yy,x:xx,duration:Math.max(1,D-0.8),ease:'sine.inOut'},0.4+i*0.08);
+    tl.to(d,{opacity:0,duration:1.0,ease:'sine.inOut'},Math.max(0.8,END-0.6));
   });
 
-  ${caption ? `tl.fromTo('#cap',{opacity:0,y:26},{opacity:1,y:0,duration:0.8,ease:'expo.out'},0.9);\n  tl.to('#cap',{opacity:0,y:-14,duration:0.6,ease:'power2.in'},Math.max(2.2,D-3.4));` : ""}
-  ${showCta ? `tl.fromTo('#cta',{opacity:0,y:18},{opacity:1,y:0,duration:0.7,ease:'expo.out'},Math.max(1.4,D-3.0));` : ""}
-  tl.fromTo('#rule',{opacity:0,scaleX:0},{opacity:1,scaleX:1,duration:0.7,ease:'expo.out'},Math.max(0.8,D-2.6));
-  tl.fromTo('#brand',{opacity:0,y:12},{opacity:0.88,y:0,duration:0.8,ease:'expo.out'},Math.max(1.0,D-2.3));
+  ${caption ? `tl.fromTo('#cap',{opacity:0,y:26},{opacity:1,y:0,duration:0.8,ease:'expo.out'},0.9);\n  tl.to('#cap',{opacity:0,y:-14,duration:0.6,ease:'power2.in'},Math.max(2.2,END-1.2));` : ""}
+
+  // end card: scrim rises, rule draws, HARREK letters slam in, tagline + cta
+  tl.to('#endscrim',{opacity:1,duration:0.7,ease:'power2.out'},END);
+  tl.fromTo('#rule',{opacity:0,scaleX:0},{opacity:1,scaleX:1,duration:0.6,ease:'expo.out'},END+0.15);
+  tl.to('#brand',{opacity:1,duration:0.01},END+0.2);
+  tl.fromTo('#brand span',{opacity:0,y:34,scale:1.5,rotationX:-60},{opacity:1,y:0,scale:1,rotationX:0,duration:0.7,stagger:0.075,ease:'back.out(1.9)'},END+0.25);
+  ${showCta ? "" : `tl.fromTo('#tagline',{opacity:0,letterSpacing:'0.9em'},{opacity:0.95,letterSpacing:'0.44em',duration:0.8,ease:'expo.out'},END+0.8);`}
+  ${showCta ? `tl.fromTo('#cta',{opacity:0,y:22,scale:0.92},{opacity:1,y:0,scale:1,duration:0.65,ease:'back.out(1.6)'},END+1.05);` : ""}
+  gsap.set('#brand span',{perspective:600});
+  tl.to('#hero',{y:-8,duration:0.9,ease:'sine.inOut'},Math.max(0.5,END-0.9));
   window.__timelines=window.__timelines||{};
   window.__timelines['main']=tl;
 })();</script>
