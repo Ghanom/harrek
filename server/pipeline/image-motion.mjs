@@ -7,6 +7,7 @@ import { ROOT, toolEnv, FFMPEG, FFPROBE } from "../env.mjs";
 import * as ff from "./ffmpeg.mjs";
 import { AI_TEMPLATE } from "./templates.mjs";
 import { writeHfComposition } from "./engine-hf.mjs";
+import { prepareImageLayers } from "./image-layers.mjs";
 
 const HF_BIN = path.join(ROOT, "node_modules", ".bin", "hyperframes");
 
@@ -195,6 +196,158 @@ html,body{margin:0;width:var(--w);height:var(--h);overflow:hidden;background:var
 `;
 }
 
+
+/** Layered motion graphics: clean plate + hero (subject + headline) + subline + animated HUD/rings/dust. */
+export function buildLayeredHtml({ options, brief, colors, motion, lay }) {
+  const D = options.duration;
+  const W = options.width, H = options.height;
+  const RW = 736, RH = 1308;
+  const sc = Math.min(W / RW, H / RH);
+  const ox = (W - RW * sc) / 2, oy = (H - RH * sc) / 2;
+  const hb = lay.heroBox, sb = lay.subBox;
+  const caption = motion.caption || "";
+  const showCta = motion.wantsCta && options.cta;
+  const beat = 60 / motion.bpm;
+  const rndSeed = motion.seed;
+  return `<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>image motion graphics</title>
+<script src="gsap.min.js"></script>
+<style>
+@font-face{font-family:'Tajawal';src:url('fonts/Tajawal-Black.ttf');font-weight:900;font-display:block}
+@font-face{font-family:'Tajawal';src:url('fonts/Tajawal-Bold.ttf');font-weight:700;font-display:block}
+@font-face{font-family:'Cairo';src:url('fonts/Cairo.ttf');font-weight:400 900;font-display:block}
+:root{--bg:${colors.bg};--primary:${colors.primary};--accent:${colors.accent};--w:${W}px;--h:${H}px}
+*{box-sizing:border-box}
+html,body{margin:0;width:var(--w);height:var(--h);overflow:hidden;background:var(--bg);font-family:'Tajawal','Cairo',sans-serif}
+#root{position:relative;width:var(--w);height:var(--h);overflow:hidden;background:var(--bg)}
+.world{position:absolute;width:${RW}px;height:${RH}px;left:${ox.toFixed(2)}px;top:${oy.toFixed(2)}px;transform:scale(${sc.toFixed(5)});transform-origin:0 0;overflow:hidden;background:${colors.bg}}
+.bgcam{position:absolute;inset:0;overflow:hidden;z-index:0;background:${colors.bg}}
+#base{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;will-change:transform}
+.hud{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0}
+#ringTR,#ringBL{will-change:transform}
+.glow{position:absolute;z-index:2;left:${(hb.x - 40)}px;top:${(hb.y - 30)}px;width:${(hb.w + 80)}px;height:${(hb.h + 80)}px;background:radial-gradient(closest-side,rgba(255,206,120,.5),rgba(255,206,120,0));opacity:0;pointer-events:none}
+.sweep{position:absolute;top:-30%;left:-70%;width:68%;height:160%;background:linear-gradient(100deg,rgba(255,248,228,0) 0%,rgba(255,246,220,.6) 48%,rgba(255,248,228,0) 100%);opacity:0;z-index:3;pointer-events:none;will-change:transform,opacity}
+.vignette{position:absolute;inset:0;z-index:3;pointer-events:none;box-shadow:inset 0 0 180px 46px rgba(38,22,6,.26)}
+#shadow{position:absolute;z-index:3;left:${Math.round(hb.x + hb.w * 0.5 - 185)}px;top:${Math.round(hb.y + hb.h - 42)}px;width:370px;height:64px;border-radius:50%;background:radial-gradient(closest-side,rgba(70,40,10,.42),rgba(70,40,10,0));opacity:0;pointer-events:none;will-change:transform,opacity}
+#hero{position:absolute;z-index:4;left:${hb.x}px;top:${hb.y}px;width:${hb.w}px;height:${hb.h}px;transform-origin:50% 55%;will-change:transform,opacity}
+#sub{position:absolute;z-index:5;left:${sb.x}px;top:${sb.y}px;width:${sb.w}px;height:${sb.h}px;will-change:transform,opacity,clip-path}
+.dust{position:absolute;z-index:6;border-radius:50%;background:radial-gradient(circle,#ffe9b8 0%,rgba(255,214,140,.42) 42%,rgba(255,214,140,0) 72%);opacity:0;pointer-events:none;will-change:transform,opacity}
+#rulerDot{position:absolute;z-index:6;left:9px;top:300px;width:9px;height:9px;border-radius:50%;background:#ff8a3d;box-shadow:0 0 14px 5px rgba(255,138,61,.6);opacity:0;will-change:transform,opacity}
+.cap{position:absolute;z-index:7;left:100px;right:100px;bottom:190px;padding:20px 26px;border-radius:22px;background:rgba(250,242,226,.88);color:#3a2a1a;text-align:center;font-family:'Cairo',sans-serif;font-weight:700;font-size:${caption.length > 28 ? 34 : 42}px;line-height:1.35;opacity:0}
+.cta{position:absolute;z-index:7;left:50%;bottom:170px;transform:translateX(-50%) translateY(18px);padding:16px 38px;border-radius:999px;background:#3a2a1a;color:#f8ecd2;font-family:'Cairo',sans-serif;font-weight:700;font-size:30px;opacity:0;white-space:nowrap}
+.rule{position:absolute;z-index:7;left:50%;top:1190px;width:64px;height:2px;margin-left:-32px;background:${colors.primary};opacity:0;transform-origin:50% 50%}
+.brand{position:absolute;z-index:7;left:0;right:0;top:1210px;text-align:center;font-family:'Tajawal',sans-serif;font-weight:700;font-size:19px;letter-spacing:.52em;color:#4a3320;opacity:0}
+.brand span{display:inline-block;padding-inline-start:.52em}
+.veil{position:absolute;inset:0;background:${colors.accent};z-index:9;pointer-events:none}
+</style></head>
+<body><div id="root" data-composition-id="main" data-start="0" data-duration="${D}" data-width="${W}" data-height="${H}" data-fps="30">
+<div class="world">
+  <div class="bgcam"><img id="base" src="base.jpg" alt=""></div>
+  <svg class="hud" id="hud" viewBox="0 0 ${RW} ${RH}" width="${RW}" height="${RH}" xmlns="http://www.w3.org/2000/svg">
+    <g id="ringTR" fill="none" stroke="#B8883F" stroke-linecap="round">
+      <circle cx="652" cy="108" r="146" stroke-width="2.5" stroke-dasharray="5 15"/>
+      <circle cx="652" cy="108" r="122" stroke-width="1.6" stroke-dasharray="52 20" opacity=".55"/>
+      <circle cx="652" cy="108" r="98" stroke-width="1" stroke-dasharray="2 9" opacity=".5"/>
+    </g>
+    <g id="ringBL" fill="none" stroke="#B8883F" stroke-linecap="round">
+      <circle cx="82" cy="1220" r="146" stroke-width="2.5" stroke-dasharray="5 15"/>
+      <circle cx="82" cy="1220" r="120" stroke-width="1.6" stroke-dasharray="46 22" opacity=".55"/>
+      <circle cx="82" cy="1220" r="96" stroke-width="1" stroke-dasharray="2 9" opacity=".5"/>
+    </g>
+  </svg>
+  <div class="glow" id="glow"></div>
+  <div class="sweep" id="sweep"></div>
+  <div class="vignette"></div>
+  <div id="shadow"></div>
+  <img id="hero" src="hero.png" alt="">
+  <img id="sub" src="sub.png" alt="">
+  <div id="rulerDot"></div>
+  ${caption ? `<div class="cap" id="cap">${escapeHtml(caption)}</div>` : ""}
+  ${showCta ? `<div class="cta" id="cta">${escapeHtml(options.cta)}</div>` : ""}
+  <div class="rule" id="rule"></div>
+  <div class="brand" id="brand"><span>HARREK</span></div>
+  <div class="veil" id="veil"></div>
+</div>
+</div>
+<script>(function(){
+  var D=${D}, BEAT=${beat.toFixed(4)};
+  function rng(seed){var s=seed>>>0;return function(){s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};}
+  var rnd=rng(${rndSeed});
+  var world=document.querySelector('.world');
+  var dusts=[];
+  for(var i=0;i<${motion.dust};i++){
+    var d=document.createElement('span');d.className='dust';
+    var sz=8+rnd()*26;d.style.width=sz+'px';d.style.height=sz+'px';
+    d.style.left=(3+rnd()*94)+'%';d.style.top=(26+rnd()*74)+'%';
+    world.appendChild(d);dusts.push(d);
+  }
+  var tl=gsap.timeline({paused:true});
+  tl.to('#veil',{opacity:0,duration:0.85,ease:'power2.out'},0);
+  tl.fromTo('#base',{scale:1.06},{scale:1.015,duration:D,ease:'sine.inOut'},0);
+  tl.to('#hud',{opacity:0.55,duration:1.2,ease:'expo.out'},0.2);
+  gsap.set('#ringTR',{transformOrigin:'652px 108px'});
+  gsap.set('#ringBL',{transformOrigin:'82px 1220px'});
+  tl.fromTo('#ringTR',{rotation:-26},{rotation:4,duration:1.4,ease:'expo.out'},0.25);
+  tl.fromTo('#ringBL',{rotation:26},{rotation:-4,duration:1.4,ease:'expo.out'},0.4);
+  tl.to('#ringTR',{rotation:34,duration:Math.max(1,D-2.2),ease:'sine.inOut'},1.6);
+  tl.to('#ringBL',{rotation:-34,duration:Math.max(1,D-2.2),ease:'sine.inOut'},1.6);
+
+  // hero (brain + headline) enters, floats and pulses on the beat
+  tl.fromTo('#hero',{opacity:0,y:66,scale:0.88,rotation:-5},{opacity:1,y:0,scale:1,rotation:0,duration:1.25,ease:'expo.out'},0.32);
+  tl.fromTo('#shadow',{opacity:0,scale:0.5},{opacity:0.55,scale:1,duration:1.2,ease:'expo.out'},0.45);
+  var ft=1.6;
+  while(ft+1.2 < D-2.3){
+    tl.to('#hero',{y:-13,rotation:1.6,duration:1.2,ease:'sine.inOut'},ft);
+    tl.to('#hero',{y:0,rotation:-1.0,duration:1.2,ease:'sine.inOut'},ft+1.2);
+    tl.to('#shadow',{scale:0.92,duration:1.2,ease:'sine.inOut'},ft);
+    tl.to('#shadow',{scale:1,duration:1.2,ease:'sine.inOut'},ft+1.2);
+    ft+=2.4;
+  }
+  for(var p=2.2;p<D-2.5;p+=BEAT*2){
+    tl.to('#hero',{scale:1.05,duration:0.22,ease:'power2.out'},p);
+    tl.to('#hero',{scale:1,duration:0.55,ease:'sine.inOut'},p+0.22);
+    tl.to('#shadow',{scale:1.08,opacity:0.42,duration:0.22,ease:'power2.out'},p);
+    tl.to('#shadow',{scale:1,opacity:0.55,duration:0.55,ease:'sine.inOut'},p+0.22);
+  }
+  tl.to('#hero',{y:-6,rotation:0,duration:1.1,ease:'sine.inOut'},Math.max(0.5,D-1.3));
+
+  // subline reveals with a wipe, then floats
+  tl.fromTo('#sub',{opacity:0,y:30,clipPath:'inset(0% 100% 0% 0%)'},{opacity:1,y:0,clipPath:'inset(0% 0% 0% 0%)',duration:1.0,ease:'power3.out'},1.25);
+  tl.to('#sub',{y:-6,duration:Math.max(1,D-4),ease:'sine.inOut'},Math.max(2.3,D-3.4));
+  tl.to('#sub',{y:0,duration:0.9,ease:'sine.inOut'},Math.max(2.8,D-2.4));
+
+  // glow + light sweeps
+  tl.fromTo('#glow',{opacity:0},{opacity:0.6,duration:2.0,ease:'sine.inOut'},0.4);
+  tl.to('#glow',{opacity:0.25,duration:Math.max(0.5,D-2.8),ease:'sine.inOut'},2.6);
+  tl.fromTo('#sweep',{xPercent:0,opacity:0},{xPercent:330,opacity:0.85,duration:3.0,ease:'power1.inOut'},1.0);
+  tl.to('#sweep',{opacity:0,duration:0.7,ease:'power1.out'},3.4);
+  tl.fromTo('#sweep',{xPercent:-15,opacity:0},{xPercent:330,opacity:0.65,duration:3.0,ease:'power1.inOut'},Math.max(4.4,D*0.52));
+  tl.to('#sweep',{opacity:0,duration:0.8,ease:'power1.out'},Math.max(7.0,D*0.82));
+
+  // ruler indicator dot
+  tl.to('#rulerDot',{opacity:1,duration:0.5,ease:'sine.out'},0.8);
+  tl.to('#rulerDot',{y:620,duration:Math.max(1,D-2.2),ease:'sine.inOut'},1.0);
+  tl.to('#rulerDot',{opacity:0,duration:0.6,ease:'sine.inOut'},Math.max(1,D-1.5));
+
+  // dust
+  dusts.forEach(function(d,i){
+    var yy=-(70+rnd()*180), xx=(rnd()-0.5)*90;
+    tl.fromTo(d,{opacity:0,y:0},{opacity:0.55+rnd()*0.35,duration:1.4,ease:'sine.out'},0.5+i*0.08);
+    tl.to(d,{y:yy,x:xx,duration:Math.max(1,D-0.8),ease:'sine.inOut'},0.5+i*0.08);
+    tl.to(d,{opacity:0,duration:1.1,ease:'sine.inOut'},Math.max(0.8,D-1.4));
+  });
+
+  ${caption ? `tl.fromTo('#cap',{opacity:0,y:26},{opacity:1,y:0,duration:0.8,ease:'expo.out'},0.9);\n  tl.to('#cap',{opacity:0,y:-14,duration:0.6,ease:'power2.in'},Math.max(2.2,D-3.4));` : ""}
+  ${showCta ? `tl.fromTo('#cta',{opacity:0,y:18},{opacity:1,y:0,duration:0.7,ease:'expo.out'},Math.max(1.4,D-3.0));` : ""}
+  tl.fromTo('#rule',{opacity:0,scaleX:0},{opacity:1,scaleX:1,duration:0.7,ease:'expo.out'},Math.max(0.8,D-2.6));
+  tl.fromTo('#brand',{opacity:0,y:12},{opacity:0.88,y:0,duration:0.8,ease:'expo.out'},Math.max(1.0,D-2.3));
+  window.__timelines=window.__timelines||{};
+  window.__timelines['main']=tl;
+})();</script>
+</body></html>
+`;
+}
+
 async function renderImageClip({ jobDir, scene, storyboard, options, brand, log }) {
   const { dir, dur } = writeHfComposition({ scene, storyboard, options, brand, jobDir, index: 0, total: 1 });
   const outName = "clip.mp4";
@@ -211,7 +364,7 @@ async function renderImageClip({ jobDir, scene, storyboard, options, brand, log 
 export async function runImageMotionJob({ job, jd, options, brand, img, motion, log, setStep, persist, deliverArtifacts }) {
   const D = options.duration;
   job.provider = "image-motion";
-  job.model = "procedural photo animation";
+  job.model = "layered motion graphics";
   job.notice = "";
   persist(job, jd);
 
@@ -235,7 +388,17 @@ export async function runImageMotionJob({ job, jd, options, brand, img, motion, 
     motion.fit === "cover" ? "الصورة تملأ الإطار بلا تشويه" : "الصورة كاملة داخل الإطار بلا قص",
   ];
   const title = `تحريك صورة · ${D}s`;
-  const html = buildImageMotionHtml({ options, img, brief: options.brief, colors, motion });
+  fs.mkdirSync(path.join(jd, "build"), { recursive: true });
+  let layered = null;
+  try {
+    layered = await prepareImageLayers({ imagePath: img.localPath, outDir: path.join(jd, "build", "layers") });
+  } catch (e) {
+    log(`image-layers: ${e.message}`);
+  }
+  if (layered && layered.ok) log("image-layers: clean plate + hero + subline ready");
+  const html = layered && layered.ok
+    ? buildLayeredHtml({ options, brief: options.brief, colors, motion, lay: layered })
+    : buildImageMotionHtml({ options, img, brief: options.brief, colors, motion });
   const scene = {
     id: "s1", role: "hook", template: AI_TEMPLATE, tool: "hyperframes",
     headline: motion.caption || title, subtext: "", badge: "", items: [], narration: "", cta: motion.wantsCta ? options.cta : "",
@@ -244,7 +407,7 @@ export async function runImageMotionJob({ job, jd, options, brand, img, motion, 
   };
   const storyboard = { title, totalDuration: D, fps: options.fps, width: options.width, height: options.height, style: options.style, music: { enabled: options.music, mood: motion.mood, bpm: motion.bpm }, scenes: [scene], reference: null };
   fs.writeFileSync(path.join(jd, "storyboard.json"), JSON.stringify({ ...storyboard, scenes: [{ ...scene, html: "[inline]" }] }, null, 2));
-  fs.writeFileSync(path.join(jd, "image-analysis.json"), JSON.stringify({ source: { width: img.width, height: img.height }, fit: motion.fit, palette: avg, brief: options.brief, motion }, null, 2));
+  fs.writeFileSync(path.join(jd, "image-analysis.json"), JSON.stringify({ source: { width: img.width, height: img.height }, fit: motion.fit, palette: avg, brief: options.brief, motion, layered: Boolean(layered && layered.ok), heroBox: layered?.heroBox || null, subBox: layered?.subBox || null }, null, 2));
   fs.writeFileSync(path.join(jd, "motion.md"), `# ${title}\n\n${briefBits.map((b) => `- ${b}`).join("\n")}\n`);
   job.scenes = [{ index: 0, id: "s1", template: AI_TEMPLATE, templateLabel: "تحريك صورة", engine: "hyperframes", role: "hook", start: 0, duration: D, status: "pending" }];
   setStep(job, jd, "plan", "done", `صورة ${img.width}×${img.height} · ${briefBits.join(" · ")}`);
@@ -263,8 +426,13 @@ export async function runImageMotionJob({ job, jd, options, brand, img, motion, 
   fs.copyFileSync(img.localPath, path.join(dir, `client-image${ext === ".jpg" ? ".jpg" : ext}`));
   // Always write a canonical .jpg name used in the HTML when needed
   if (ext !== ".jpg") fs.copyFileSync(img.localPath, path.join(dir, "client-image.jpg"));
-  fs.writeFileSync(path.join(buildDir, "manifest.json"), JSON.stringify({ engines: { hyperframes: 1 }, scenes: [{ id: "s1", generator: "image-motion", engine: "hyperframes", source: path.relative(jd, path.join(dir, "index.html")), renderDuration: D }] }, null, 2));
-  setStep(job, jd, "build", "done", "مشهد واحد مستمر: الصورة + حركة كاميرا + إضاءة وجزيئات");
+  if (layered && layered.ok) {
+    for (const f of ["base.jpg", "hero.png", "sub.png"]) {
+      fs.copyFileSync(path.join(buildDir, "layers", f), path.join(dir, f));
+    }
+  }
+  fs.writeFileSync(path.join(buildDir, "manifest.json"), JSON.stringify({ engines: { hyperframes: 1 }, scenes: [{ id: "s1", generator: layered && layered.ok ? "image-motion-layers" : "image-motion", engine: "hyperframes", source: path.relative(jd, path.join(dir, "index.html")), renderDuration: D }] }, null, 2));
+  setStep(job, jd, "build", "done", layered && layered.ok ? "طبقات منفصلة: خلفية نظيفة + المخ مع العنوان + السطر + حلقات وجزيئات متحركة" : "مشهد واحد مستمر: الصورة + حركة كاميرا + إضاءة وجزيئات");
 
   // 4. Render
   setStep(job, jd, "render", "active", "رندر الحركة…");
@@ -321,6 +489,7 @@ export async function runImageMotionJob({ job, jd, options, brand, img, motion, 
   const longBlack = black.filter((b) => b.duration >= 0.5);
   add("black_frames", "إطارات سوداء", longBlack.length === 0, longBlack.length ? `${longBlack.length} مقطع أسود` : "لا شيء");
   add("source_image", "الصورة الأصلية مستعملة", fs.existsSync(path.join(dir, "client-image.jpg")), "الصورة الأصلية داخل المشهد بلا تمديد");
+  if (layered && layered.ok) add("layers", "طبقات الحركة", fs.existsSync(path.join(dir, "hero.png")) && fs.existsSync(path.join(dir, "sub.png")), "خلفية + بطل (المخ والعنوان) + سطر منفصلين");
   job.checks = checks;
   job.metrics = { duration: info.duration, width: info.width, height: info.height, fps: info.fps, engines: ["hyperframes"] };
   const failed = checks.filter((c) => !c.ok);
