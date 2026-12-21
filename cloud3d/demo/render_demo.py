@@ -207,9 +207,6 @@ orbit_code = "\n".join([
     "        a = phase + 2 * math.pi * (fr - 1) / FR * 0.82",
     "        ob.location = (rad * math.cos(a), -0.4 + 0.35 * math.sin(a), zc + zamp * math.sin(a * 1.3 + phase))",
     "        ob.keyframe_insert('location', frame=fr)",
-    "    for fc in ob.animation_data.action.fcurves if ob.animation_data and ob.animation_data.action else []:",
-    "        for kp in fc.keyframe_points:",
-    "            kp.interpolation = 'LINEAR'",
     "result = [s[0] for s in specs]",
 ])
 print("beads orbit ->", tool("exec_python", {"code": orbit_code})[0])
