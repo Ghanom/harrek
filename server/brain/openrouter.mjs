@@ -42,23 +42,31 @@ async function callModel(model, messages, { temperature = 0.55, maxTokens = 8000
   // Free reasoning models otherwise burn a lot of tokens (and time) thinking before writing HTML.
   if (reasoningEffort === "off" || reasoningEffort === false) body.reasoning = { enabled: false };
   else if (reasoningEffort) body.reasoning = { effort: reasoningEffort };
-  let res;
-  try {
-    res = await fetch(`${cfg.baseUrl}/chat/completions`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${cfg.openrouterKey}`,
-        "Content-Type": "application/json",
-        "HTTP-Referer": "http://localhost:3001",
-        "X-Title": "Harrek Motion Studio",
-      },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-  } catch (err) {
-    throw new OpenRouterError(`network error calling OpenRouter: ${err.message}`);
+  const send = async () => {
+    try {
+      return await fetch(`${cfg.baseUrl}/chat/completions`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${cfg.openrouterKey}`,
+          "Content-Type": "application/json",
+          "HTTP-Referer": "http://localhost:3001",
+          "X-Title": "Harrek Motion Studio",
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (err) {
+      throw new OpenRouterError(`network error calling OpenRouter: ${err.message}`);
+    }
+  };
+  let res = await send();
+  let text = await res.text();
+  // Some endpoints (e.g. z-ai/glm-5.3:free) require reasoning and reject enabled:false; retry with their default.
+  if (!res.ok && res.status === 400 && body.reasoning && /reasoning is mandatory/i.test(text)) {
+    delete body.reasoning;
+    res = await send();
+    text = await res.text();
   }
-  const text = await res.text();
   if (!res.ok) {
     let detail = text.slice(0, 300);
     try {
