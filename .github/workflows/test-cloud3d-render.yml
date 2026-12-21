@@ -1,0 +1,370 @@
+name: Cloud3D real render test (CPU, no GPU)
+
+# Stage 5: prove that the real Blender inside ghcr.io/ghanom/harrek-cloud3d:latest
+# renders an MP4 through its MCP server on a plain CPU runner. Cost: 0 (free runner,
+# no RunPod, no GPU). Engine: CYCLES on CPU is the only headless-safe engine in the
+# image; the bridge docs say EEVEE/WORKBENCH need an OpenGL context and crash
+# Blender on GPU-less machines (a crash would kill the bridge and lose the scene).
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "cloud3d/image/**"
+      - ".github/workflows/test-cloud3d-render.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      IMAGE: ghcr.io/ghanom/harrek-cloud3d:latest
+      MCP_BASE: http://127.0.0.1:21849
+      MCP_TOKEN: test
+      OUT_DIR: out
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pull image
+        run: docker pull "$IMAGE"
+
+      - name: Start container and wait for /health
+        run: |
+          docker run -d --name c3d \
+            -e MCP_TOKEN=test -e IDLE_STOP_MINUTES=30 \
+            -p 21849:21849 "$IMAGE"
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /tmp/health.json -w '%{http_code}' "$MCP_BASE/health" || true)
+            if [ "$code" = "200" ]; then
+              echo "health 200 after $((i * 2))s:"
+              cat /tmp/health.json; echo
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::/health did not return 200 within 120s"
+          docker logs --tail 80 c3d
+          exit 1
+
+      - name: Check ffprobe
+        run: |
+          if ! command -v ffprobe >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          fi
+          ffprobe -version | head -1
+
+      - name: MCP scene build + Cycles render + ffprobe check
+        run: |
+          mkdir -p "$OUT_DIR"
+          python3 - <<'PY'
+          import base64, json, os, subprocess, sys, time, urllib.error, urllib.request
+
+          BASE = os.environ["MCP_BASE"]
+          TOKEN = os.environ["MCP_TOKEN"]
+          OUT = os.environ["OUT_DIR"]
+          SESSION = "smoke"
+          FPS, SECONDS, WIDTH, HEIGHT, SAMPLES = 24, 3, 480, 854, 16
+          FRAMES = FPS * SECONDS
+          JOB_T0 = time.monotonic()
+          timings = {}
+
+
+          def hexlin(h):
+              """sRGB hex (#RRGGBB) -> linear RGB 0-1 (Blender shader inputs are linear)."""
+              h = h.lstrip("#")
+              out = []
+              for i in (0, 2, 4):
+                  c = int(h[i:i + 2], 16) / 255.0
+                  out.append(round(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4, 5))
+              return out
+
+
+          BG = hexlin("#0B0908")      # warm dark backdrop
+          ORANGE = hexlin("#FF6B2C")  # brand orange
+
+
+          class Mcp:
+              def __init__(self):
+                  self.n = 0
+                  self.session_id = None
+                  self.protocol = None
+
+              def post(self, method, params=None, notify=False, timeout=120):
+                  headers = {
+                      "Authorization": "Bearer " + TOKEN,
+                      "Content-Type": "application/json",
+                      "Accept": "application/json, text/event-stream",
+                  }
+                  if self.session_id:
+                      headers["mcp-session-id"] = self.session_id
+                  if self.protocol:
+                      headers["mcp-protocol-version"] = self.protocol
+                  body = {"jsonrpc": "2.0", "method": method}
+                  if not notify:
+                      self.n += 1
+                      body["id"] = self.n
+                  if params is not None:
+                      body["params"] = params
+                  req = urllib.request.Request(BASE + "/mcp", data=json.dumps(body).encode(),
+                                               headers=headers, method="POST")
+                  try:
+                      with urllib.request.urlopen(req, timeout=timeout) as res:
+                          ctype = res.headers.get("content-type", "")
+                          sid = res.headers.get("mcp-session-id")
+                          if sid:
+                              self.session_id = sid
+                          raw = res.read().decode("utf-8", "replace")
+                  except urllib.error.HTTPError as exc:
+                      raise RuntimeError("HTTP %d on %s: %s" % (exc.code, method, exc.read().decode("utf-8", "replace")[:800]))
+                  if notify:
+                      return None
+                  msg = None
+                  if "text/event-stream" in ctype:
+                      for line in raw.splitlines():
+                          if line.startswith("data:"):
+                              try:
+                                  cand = json.loads(line[5:].strip())
+                              except ValueError:
+                                  continue
+                              if isinstance(cand, dict) and ("result" in cand or "error" in cand):
+                                  msg = cand
+                  elif raw.strip():
+                      msg = json.loads(raw)
+                  if msg is None:
+                      raise RuntimeError("no JSON-RPC response for %s: %s" % (method, raw[:300]))
+                  if "error" in msg:
+                      raise RuntimeError("MCP error on %s: %s" % (method, json.dumps(msg["error"])[:800]))
+                  return msg.get("result")
+
+
+          mcp = Mcp()
+
+
+          def tool(name, args=None, timeout=2400):
+              t0 = time.monotonic()
+              res = mcp.post("tools/call", {"name": name, "arguments": args or {}}, timeout=timeout)
+              content = res.get("content") or []
+              text = next((c.get("text", "") for c in content if c.get("type") == "text"), "")
+              dt = time.monotonic() - t0
+              if res.get("isError"):
+                  raise RuntimeError("tool %s failed after %.1fs: %s" % (name, dt, text[:1200]))
+              try:
+                  data = json.loads(text)
+              except ValueError:
+                  data = text
+              return data, dt
+
+
+          def step(name):
+              print("\n== %s" % name, flush=True)
+
+
+          # ---------------------------------------------------------------- handshake
+          step("initialize + tools/list")
+          init = mcp.post("initialize", {
+              "protocolVersion": "2025-06-18",
+              "capabilities": {},
+              "clientInfo": {"name": "cloud3d-render-smoke", "version": "1.0"},
+          })
+          mcp.protocol = init.get("protocolVersion") or "2025-06-18"
+          print("serverInfo:", json.dumps(init.get("serverInfo")))
+          print("session id:", mcp.session_id)
+          mcp.post("notifications/initialized", None, notify=True)
+          listed = mcp.post("tools/list", {})
+          names = sorted(t["name"] for t in (listed.get("tools") or []))
+          print("tools/list count:", len(names))
+          print("tools:", ", ".join(names))
+          required = ["new_scene", "set_scene", "set_world", "add_primitive", "add_modifier",
+                      "create_material", "assign_material", "three_point_lighting", "add_light",
+                      "add_camera", "camera_look_at", "camera_move", "keyframe", "render_settings",
+                      "render_frame", "render_animation", "exec_python", "blender_version",
+                      "blender_health", "upload_file", "download_file", "list_files"]
+          missing = [n for n in required if n not in names]
+          blade = [n for n in names if n in ("new_scene", "add_primitive", "create_material", "assign_material",
+                                            "three_point_lighting", "add_camera", "camera_move", "keyframe",
+                                            "render_settings", "render_animation", "render_frame")]
+          print("key Blender tools found:", ", ".join(blade))
+          assert 90 <= len(names) <= 100, "unexpected tool count %d (expected ~95)" % len(names)
+          assert not missing, "missing tools: %s" % missing
+          timings["tools_list"] = round(time.monotonic() - JOB_T0, 2)
+
+          # ---------------------------------------------------------------- blender info
+          step("blender_version + blender_health")
+          ver, _ = tool("blender_version")
+          print("blender_version:", json.dumps(ver))
+          health, _ = tool("blender_health")
+          print("blender_health:", json.dumps(health)[:1200])
+
+          # ---------------------------------------------------------------- scene
+          step("build ad scene (MCP tools)")
+          t0 = time.monotonic()
+          sc, _ = tool("new_scene", {"preset": "9:16", "fps": FPS, "frame_end": FRAMES, "clear_color": BG})
+          print("new_scene ->", json.dumps(sc)[:300])
+          sc, _ = tool("set_scene", {"width": WIDTH, "height": HEIGHT, "fps": FPS,
+                                     "frame_start": 1, "frame_end": FRAMES, "resolution_percentage": 100})
+          print("set_scene ->", json.dumps(sc)[:300])
+          print("set_world ->", json.dumps(tool("set_world", {"color": BG, "strength": 1.0})[0]))
+
+          cube, _ = tool("add_primitive", {"kind": "cube", "name": "Hero", "location": [0, 0, 0],
+                                           "rotation_deg": [0, 0, -25], "scale": [0.95, 0.95, 0.95]})
+          print("add_primitive cube ->", json.dumps(cube)[:200])
+          print("add_modifier bevel ->", tool("add_modifier", {"object": "Hero", "type": "bevel",
+                                                               "properties": {"width": 0.07, "segments": 3}})[0])
+          ring, _ = tool("add_primitive", {"kind": "torus", "name": "Ring", "location": [0, 0, 0],
+                                           "rotation_deg": [68, 0, 0], "scale": [1.5, 1.5, 1.5]})
+          print("add_primitive torus ->", json.dumps(ring)[:200])
+
+          print("create_material ->", tool("create_material", {"name": "HeroOrange", "base_color": ORANGE,
+                                                               "metallic": 0.55, "roughness": 0.16})[0])
+          print("assign_material ->", tool("assign_material", {"object": "Hero", "material": "HeroOrange"})[0])
+          print("create_material ->", tool("create_material", {"name": "RingSteel", "base_color": [0.22, 0.2, 0.18],
+                                                               "metallic": 1.0, "roughness": 0.28})[0])
+          print("assign_material ->", tool("assign_material", {"object": "Ring", "material": "RingSteel"})[0])
+
+          print("three_point_lighting ->", tool("three_point_lighting", {"target": [0, 0, 0], "strength": 1.0})[0])
+          cam, _ = tool("add_camera", {"name": "Cam", "location": [0.35, -7.6, 1.35], "lens": 42,
+                                       "look_at": [0, 0, 0], "set_active": True})
+          print("add_camera ->", json.dumps(cam)[:200])
+          print("camera_look_at ->", tool("camera_look_at", {"camera": "Cam", "target": "Hero"})[0])
+          print("camera_move ->", tool("camera_move", {"camera": "Cam", "from_location": [0.35, -7.6, 1.35],
+                                                       "to_location": [-0.15, -6.0, 0.5], "start_frame": 1,
+                                                       "end_frame": FRAMES, "easing": "EASE_IN_OUT"})[0])
+
+          print("keyframe Hero start ->", tool("keyframe", {"object": "Hero", "frame": 1,
+                                                            "property": "rotation_euler", "value": [0, 0, -25]})[0])
+          print("keyframe Hero end ->", tool("keyframe", {"object": "Hero", "frame": FRAMES,
+                                                          "property": "rotation_euler", "value": [0, 0, 35]})[0])
+          print("set_interpolation Hero ->", tool("set_interpolation", {"object": "Hero", "interpolation": "BEZIER",
+                                                                        "easing": "EASE_IN_OUT"})[0])
+          print("keyframe Ring start ->", tool("keyframe", {"object": "Ring", "frame": 1,
+                                                            "property": "rotation_euler", "value": [68, 0, -55]})[0])
+          print("keyframe Ring end ->", tool("keyframe", {"object": "Ring", "frame": FRAMES,
+                                                          "property": "rotation_euler", "value": [68, 0, 55]})[0])
+          print("set_interpolation Ring ->", tool("set_interpolation", {"object": "Ring", "interpolation": "BEZIER",
+                                                                        "easing": "EASE_IN_OUT"})[0])
+          objs, _ = tool("list_objects")
+          print("objects:", json.dumps(objs)[:600])
+          timings["scene_build"] = round(time.monotonic() - t0, 2)
+
+          # ---------------------------------------------------------------- render settings + probe still
+          step("render_settings: CYCLES CPU, samples=%d, denoise" % SAMPLES)
+          rs, _ = tool("render_settings", {"engine": "CYCLES", "samples": SAMPLES, "denoise": True,
+                                           "motion_blur": False, "max_bounces": 4})
+          print("render_settings ->", json.dumps(rs))
+
+          step("probe still (frame %d)" % (FRAMES // 2))
+          probe, dt = tool("render_frame", {"path": "/work/sessions/%s/probe.png" % SESSION, "frame": FRAMES // 2})
+          timings["probe_frame_seconds"] = round(dt, 2)
+          print("render_frame ->", json.dumps(probe), "in %.2fs" % dt)
+
+          # ---------------------------------------------------------------- animation
+          step("render_animation 1..%d (%ds @ %dfps, %dx%d, Cycles %d samples)" % (FRAMES, SECONDS, FPS, WIDTH, HEIGHT, SAMPLES))
+          anim, dt = tool("render_animation", {"path": "/work/sessions/%s/preview.mp4" % SESSION,
+                                               "frame_start": 1, "frame_end": FRAMES, "quality": "MEDIUM"})
+          timings["render_animation_seconds"] = round(dt, 2)
+          print("render_animation ->", json.dumps(anim), "in %.2fs" % dt)
+
+          # ---------------------------------------------------------------- list + download
+          step("list_files + download_file")
+          files, _ = tool("list_files", {"session_id": SESSION, "path": "."})
+          print("list_files ->", json.dumps(files)[:1000])
+
+          def download(rel, dst):
+              t0 = time.monotonic()
+              off, chunks, size = 0, [], None
+              while True:
+                  d, _ = tool("download_file", {"session_id": SESSION, "path": rel, "offset": off, "length": 1048576})
+                  chunks.append(base64.b64decode(d["data_base64"]))
+                  size = d["size"]
+                  off = d["next_offset"]
+                  if d.get("eof"):
+                      break
+              blob = b"".join(chunks)
+              assert len(blob) == size, "size mismatch for %s: got %d want %d" % (rel, len(blob), size)
+              with open(dst, "wb") as fh:
+                  fh.write(blob)
+              print("downloaded %s: %d bytes in %.2fs" % (dst, len(blob), time.monotonic() - t0))
+              return blob
+
+          mp4 = download("preview.mp4", os.path.join(OUT, "preview.mp4"))
+          png = download("probe.png", os.path.join(OUT, "probe.png"))
+          assert len(mp4) > 20000, "preview.mp4 is suspiciously small (%d bytes)" % len(mp4)
+          assert len(png) > 5000, "probe.png is suspiciously small (%d bytes)" % len(png)
+
+          # ---------------------------------------------------------------- ffprobe
+          step("ffprobe")
+          path = os.path.join(OUT, "preview.mp4")
+          full = subprocess.run(["ffprobe", "-v", "error", "-print_format", "json", "-show_format",
+                                 "-show_streams", path], capture_output=True, text=True, check=True)
+          print(full.stdout)
+          with open(os.path.join(OUT, "ffprobe.json"), "w") as fh:
+              fh.write(full.stdout)
+          info = json.loads(full.stdout)
+          v = next(s for s in info["streams"] if s["codec_type"] == "video")
+          fmt = info["format"]
+          summary = {
+              "codec": v.get("codec_name"), "width": v.get("width"), "height": v.get("height"),
+              "avg_frame_rate": v.get("avg_frame_rate"), "nb_frames": v.get("nb_frames"),
+              "duration": v.get("duration") or fmt.get("duration"), "pix_fmt": v.get("pix_fmt"),
+              "format": fmt.get("format_name"), "size_bytes": int(fmt.get("size", 0)),
+              "bit_rate": fmt.get("bit_rate"),
+          }
+          print("ffprobe summary:", json.dumps(summary))
+          assert v.get("codec_name") == "h264", "codec is not h264: %s" % v.get("codec_name")
+          assert v.get("width") == WIDTH and v.get("height") == HEIGHT, "size is %sx%s" % (v.get("width"), v.get("height"))
+          assert v.get("avg_frame_rate") in ("24/1", "24"), "fps is %s" % v.get("avg_frame_rate")
+          assert int(v.get("nb_frames", 0)) == FRAMES, "frame count is %s (want %d)" % (v.get("nb_frames"), FRAMES)
+          dur = float(summary["duration"])
+          assert SECONDS - 0.15 <= dur <= SECONDS + 0.15, "duration %.3fs (want ~%ds)" % (dur, SECONDS)
+
+          timings["job_total_seconds"] = round(time.monotonic() - JOB_T0, 2)
+          step("timings")
+          for k, val in timings.items():
+              print("  %s: %s" % (k, val))
+          with open(os.path.join(OUT, "timings.txt"), "w") as fh:
+              fh.write(json.dumps(timings, indent=2) + "\n")
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              with open(summary_path, "a") as fh:
+                  fh.write("## Cloud3D real render (Cycles CPU, %dx%d, %d frames, %d samples)\n\n" % (WIDTH, HEIGHT, FRAMES, SAMPLES))
+                  fh.write("| metric | value |\n|---|---|\n")
+                  fh.write("| Blender | %s |\n" % ver.get("version"))
+                  fh.write("| engine | CYCLES (CPU), %d samples, denoise |\n" % SAMPLES)
+                  fh.write("| tools | %d |\n" % len(names))
+                  for k, val in timings.items():
+                      fh.write("| %s | %s |\n" % (k, val))
+                  fh.write("| mp4 codec / size | %s / %dx%d / %s / %.2fs / %.1f KB |\n" % (
+                      summary["codec"], summary["width"], summary["height"], summary["avg_frame_rate"],
+                      dur, summary["size_bytes"] / 1024.0))
+                  fh.write("\n```\n%s\n```\n" % "\n".join([
+                      "codec_name=%s" % summary["codec"], "width=%s" % summary["width"], "height=%s" % summary["height"],
+                      "avg_frame_rate=%s" % summary["avg_frame_rate"], "nb_frames=%s" % summary["nb_frames"],
+                      "duration=%s" % summary["duration"], "pix_fmt=%s" % summary["pix_fmt"],
+                      "format=%s" % summary["format"], "size=%s" % summary["size_bytes"],
+                  ]))
+          print("\nRENDER_SMOKE_OK")
+          PY
+
+      - name: Container logs (always)
+        if: always()
+        run: docker logs --tail 60 c3d 2>&1 || true
+
+      - name: Upload preview video and probe still
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloud3d-render-preview
+          path: |
+            out/preview.mp4
+            out/probe.png
+            out/ffprobe.json
+            out/timings.txt
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Cleanup
+        if: always()
+        run: docker rm -f c3d || true
