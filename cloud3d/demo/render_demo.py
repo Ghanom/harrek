@@ -417,7 +417,7 @@ assert v.get("codec_name") == "h264", "codec is not h264: %s" % v.get("codec_nam
 assert v.get("pix_fmt") == "yuv420p", "pix_fmt is %s (want yuv420p)" % v.get("pix_fmt")
 assert v.get("width") == W and v.get("height") == H, "size is %sx%s (want %dx%d)" % (
     v.get("width"), v.get("height"), W, H)
-assert v.get("avg_frame_rate") in ("24/1", "24"), "fps is %s" % v.get("avg_frame_rate")
+assert v.get("avg_frame_rate") in ("%d/1" % FPS, str(FPS)), "fps is %s (want %d)" % (v.get("avg_frame_rate"), FPS)
 assert int(v.get("nb_frames", 0)) == FRAMES, "frame count is %s (want %d)" % (v.get("nb_frames"), FRAMES)
 dur = float(summary["duration"])
 assert SECONDS - 0.15 <= dur <= SECONDS + 0.15, "duration %.3fs (want ~%ds)" % (dur, SECONDS)
