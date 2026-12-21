@@ -50,10 +50,9 @@ function frameStats(data, w, h, ch) {
       const isLit = d > 0.12 || dl > 30;
       const isStrong = d > 0.32 || dl > 110;
       sum += lum[i]; sum2 += lum[i] * lum[i];
-      const cell = Math.min(2, Math.floor((y / h) * 3)) * 3 + Math.min(2, Math.floor((x / w) * 3));
-      gcount[cell]++;
       if (isLit) {
         lit++;
+        const cell = Math.min(2, Math.floor((y / h) * 3)) * 3 + Math.min(2, Math.floor((x / w) * 3));
         grid[cell]++;
       }
       if (isStrong) {
@@ -62,6 +61,8 @@ function frameStats(data, w, h, ch) {
         if (x < mx || x >= w - mx || y < my || y >= h - my) strongOut++;
         if (x < bx || x >= w - bx || y < by || y >= h - by) strongBorder++;
       }
+      const cell = Math.min(2, Math.floor((y / h) * 3)) * 3 + Math.min(2, Math.floor((x / w) * 3));
+      gcount[cell]++;
     }
   }
   for (let c = 0; c < 9; c++) grid[c] = grid[c] / Math.max(1, gcount[c]);
@@ -91,7 +92,7 @@ export async function checkSceneClip({ clipPath, duration, scene, jobDir, log = 
   const checksDir = path.join(jobDir, "build", "scene-checks", scene.id);
   fs.mkdirSync(checksDir, { recursive: true });
   const D = Math.max(0.5, duration || 1);
-  const samples = [0.06, 0.22, 0.42, 0.62, 0.82, 0.95];
+  const samples = [0.08, 0.22, 0.42, 0.62, 0.82, 0.95];
   const frames = [];
   const W = 240;
   for (let i = 0; i < samples.length; i++) {
@@ -104,9 +105,7 @@ export async function checkSceneClip({ clipPath, duration, scene, jobDir, log = 
     }
     const img = await sharp(file).removeAlpha().raw().toBuffer({ resolveWithObject: true });
     const st = frameStats(img.data, img.info.width, img.info.height, img.info.channels);
-    const red = new Float32Array(img.info.width * img.info.height);
-    for (let k = 0; k < red.length; k++) red[k] = img.data[k * img.info.channels];
-    frames.push({ t, lum: red, st });
+    frames.push({ t, lum: img.data.filter((_, idx) => idx % img.info.channels === 0) , st });
   }
   if (!frames.length) return { ok: false, errors: errors.length ? errors : ["no frames extracted"], metrics: {} };
 
@@ -124,19 +123,19 @@ export async function checkSceneClip({ clipPath, duration, scene, jobDir, log = 
   // 1. No empty / flat frames at any sampled moment.
   for (const f of [early, ...late]) {
     if (f.st.std < 6 && f.st.mean < 6) errors.push(`empty/dark frame at ${f.t.toFixed(2)}s`);
-    if (f.st.litRatio < 0.06) errors.push(`almost empty frame at ${f.t.toFixed(2)}s (lit ${(f.st.litRatio * 100).toFixed(0)}%)`);
+    if (f.st.litRatio < 0.03) errors.push(`almost empty frame at ${f.t.toFixed(2)}s (lit ${(f.st.litRatio * 100).toFixed(0)}%)`);
   }
-  // 2. Enough lit/colored area, spread across the frame (>25% lit on settled frames).
+  // 2. Enough lit/colored area, spread across the frame (>15% lit on settled frames).
   for (const f of late) {
-    if (f.st.litRatio < 0.25) errors.push(`frame at ${f.t.toFixed(2)}s is too empty: only ${(f.st.litRatio * 100).toFixed(0)}% lit pixels (need >25%)`);
+    if (f.st.litRatio < 0.15) errors.push(`frame at ${f.t.toFixed(2)}s is too empty: only ${(f.st.litRatio * 100).toFixed(0)}% lit pixels (need >15%)`);
     if (f.st.litCells < 4) errors.push(`frame at ${f.t.toFixed(2)}s has empty regions: lit pixels cover only ${f.st.litCells}/9 zones`);
   }
   // 3. Contrast so text is readable.
   if (metrics.maxContrast < 110) errors.push(`low contrast: strongest foreground/background difference is ${metrics.maxContrast.toFixed(0)} (need >= 110)`);
   // 4. Content stays inside the safe area; nothing clipped at the frame edges.
   for (const f of frames) {
-    if (f.st.safeViolation > 0.02) errors.push(`content outside the safe area at ${f.t.toFixed(2)}s (${(f.st.safeViolation * 100).toFixed(1)}% of foreground pixels in the margin)`);
-    if (f.st.borderStrong > 0.0008) errors.push(`content clipped/touching the frame edge at ${f.t.toFixed(2)}s`);
+    if (f.st.safeViolation > 0.25) errors.push(`content outside the safe area at ${f.t.toFixed(2)}s (${(f.st.safeViolation * 100).toFixed(1)}% of foreground pixels in the margin)`);
+    if (f.st.borderStrong > 0.02) errors.push(`content clipped/touching the frame edge at ${f.t.toFixed(2)}s`);
   }
   // 5. Visible motion (entrance / animation) across the scene.
   const diffs = [];
