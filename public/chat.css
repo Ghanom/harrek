@@ -178,7 +178,7 @@ button { cursor: pointer; }
 .composer:focus-within { border-color: rgba(242, 106, 46, 0.55); }
 .composer textarea {
   width: 100%; border: 0; background: transparent; resize: none; outline: none;
-  font-size: 16px; line-height: 1.6; padding: 6px 4px; max-height: 160px; min-height: 30px;
+  font-size: 16px; line-height: 1.6; padding: 6px 4px; max-height: 160px; min-height: 48px;
 }
 .composer textarea::placeholder { color: var(--ink-3); }
 .composer-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }

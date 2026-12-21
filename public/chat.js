@@ -577,5 +577,6 @@
   }
 
   // ---------- boot ----------
+  autoGrow();
   restoreActive();
 })();
