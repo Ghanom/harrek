@@ -1,1 +1,69 @@
-PLACEHOLDER
+name: MCP HF Render
+
+on:
+  workflow_dispatch:
+    inputs:
+      jobId:
+        required: true
+        type: string
+      scene:
+        required: true
+        type: string
+      aspect:
+        required: false
+        default: "9:16"
+        type: string
+      duration:
+        required: false
+        default: "5"
+        type: string
+      fps:
+        required: false
+        default: "30"
+        type: string
+      width:
+        required: false
+        default: "1080"
+        type: string
+      height:
+        required: false
+        default: "1920"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GITHUB_REPOSITORY: ${{ github.repository }}
+      FFMPEG_PATH: /usr/bin/ffmpeg
+      FFPROBE_PATH: /usr/bin/ffprobe
+      HYPERFRAMES_BROWSER_PATH: /usr/bin/chromium
+      HARREK_BROWSER_PATH: /usr/bin/chromium
+      HYPERFRAMES_CHROME_SANDBOX: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve system tools
+        run: |
+          set -euo pipefail
+          mkdir -p .cache/ffmpeg
+          if [ ! -x .cache/ffmpeg/ffmpeg ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg chromium
+            cp "$(command -v ffmpeg)" "$(command -v ffprobe)" .cache/ffmpeg/
+          fi
+          echo "${{ github.workspace }}/.cache/ffmpeg" >> "$GITHUB_PATH"
+          echo "FFMPEG_PATH=${{ github.workspace }}/.cache/ffmpeg/ffmpeg" >> "$GITHUB_ENV"
+          echo "FFPROBE_PATH=${{ github.workspace }}/.cache/ffmpeg/ffprobe" >> "$GITHUB_ENV"
+          .cache/ffmpeg/ffmpeg -version | head -1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+      - run: npm ci --omit=dev --no-audit --no-fund --ignore-scripts
+      - name: Render HyperFrames scene
+        run: node scripts/hf-render-scene.mjs --scene "${{ inputs.scene }}" --jobId "${{ inputs.jobId }}" --aspect "${{ inputs.aspect }}" --duration "${{ inputs.duration }}" --fps "${{ inputs.fps }}" --width "${{ inputs.width }}" --height "${{ inputs.height }}"
