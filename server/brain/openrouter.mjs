@@ -85,13 +85,68 @@ async function callModel(model, messages, { temperature = 0.55, maxTokens = 8000
   }
   const content = json?.choices?.[0]?.message?.content;
   const data = parseJsonLoose(typeof content === "string" ? content : JSON.stringify(content));
-  return { data, model: json.model || model, usage: json.usage || null };
+  return { data, model: json.model || model, usage: json.usage || null, provider: "openrouter" };
+}
+
+async function callGemini(model, messages, { temperature = 0.55, maxTokens = 8000, timeoutMs = 120000 } = {}) {
+  const cfg = getConfig();
+  const system = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
+  const contents = messages
+    .filter((m) => m.role !== "system")
+    .map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: typeof m.content === "string" ? m.content : JSON.stringify(m.content) }] }));
+  const body = {
+    contents,
+    generationConfig: { temperature, maxOutputTokens: maxTokens, responseMimeType: "application/json" },
+  };
+  if (system) body.systemInstruction = { parts: [{ text: system }] };
+  let res;
+  try {
+    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "x-goog-api-key": cfg.geminiKey, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (err) {
+    throw new OpenRouterError(`network error calling Gemini: ${err.message}`);
+  }
+  const text = await res.text();
+  if (!res.ok) {
+    let detail = text.slice(0, 300);
+    try {
+      const j = JSON.parse(text);
+      detail = j?.error?.message || detail;
+    } catch {
+      /* keep raw */
+    }
+    throw new OpenRouterError(`Gemini ${res.status} for ${model}: ${detail}`, { status: res.status, model });
+  }
+  let json;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    throw new OpenRouterError("Gemini returned a non-JSON envelope");
+  }
+  const parts = json?.candidates?.[0]?.content?.parts || [];
+  const content = parts.map((p) => p.text || "").join("");
+  const data = parseJsonLoose(content);
+  return { data, model: json.modelVersion || model, usage: json.usageMetadata || null, provider: "gemini" };
 }
 
 /** Calls the primary model, then the fallback models. Returns {data, model, usage}. */
 export async function callOpenRouter(messages, opts = {}) {
   const cfg = getConfig();
-  if (!cfg.openrouterKey) throw new OpenRouterError("OPENROUTER_API_KEY is not set");
+  if (!cfg.hasLLMKey) throw new OpenRouterError("no LLM key set (OPENROUTER_API_KEY or GEMINI_API_KEY)");
+  const geminiModels = cfg.hasGeminiKey ? [cfg.geminiModel, cfg.geminiFallbackModel].filter((m, i, a) => m && a.indexOf(m) === i) : [];
+  const errors = [];
+  for (const model of geminiModels) {
+    try {
+      return await callGemini(model, messages, opts);
+    } catch (err) {
+      errors.push(`${model}: ${err.message}`);
+    }
+  }
+  if (!cfg.openrouterKey) throw new OpenRouterError(`all models failed — ${errors.join(" | ")}`);
   // Built-in last resort: free models that stayed available when the configured ones were degraded/rate-limited.
   const BUILTIN_EXTRA = [
     "nvidia/nemotron-3.5-lightning:free",
@@ -101,7 +156,6 @@ export async function callOpenRouter(messages, opts = {}) {
     "~recursive/flint-latest:free",
   ];
   const models = [cfg.model, cfg.fallbackModel, ...(cfg.extraModels || []), ...BUILTIN_EXTRA].filter((m, i, a) => m && a.indexOf(m) === i);
-  const errors = [];
   for (const model of models) {
     try {
       return await callModel(model, messages, opts);

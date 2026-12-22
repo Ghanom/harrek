@@ -32,7 +32,7 @@ function scrubStoryboard(sb) {
 
 export async function createPlan({ options, brand, reference, log = () => {} }) {
   const cfg = getConfig();
-  if (!cfg.hasOpenRouterKey) {
+  if (!cfg.hasLLMKey) {
     // No OpenRouter credits: render a deterministic storyboard from the brief (fixed templates, no LLM).
     const sb = deterministicPlan(options, options?.brief);
     return { storyboard: sb, provider: "local", model: "deterministic-templates", notice: "تم التوليد بدون ذكاء اصطناعي (قوالب ثابتة).", retries: 0, notes: ["no OpenRouter key: deterministic templates used"], usage: null };
@@ -58,7 +58,7 @@ export async function createPlan({ options, brand, reference, log = () => {} }) 
         storyboard = null;
       }
       if (!errors.length) {
-        return { storyboard, provider: "openrouter", model: res.model, notice: "", retries: attempt, notes, usage: res.usage };
+        return { storyboard, provider: res.provider || "openrouter", model: res.model, notice: "", retries: attempt, notes, usage: res.usage };
       }
       notes.push(`attempt ${attempt + 1}: schema errors (${errors.length}) → ${errors.slice(0, 3).join(" | ")}`);
       log(`brain: schema validation failed (${errors.length} errors), retrying with corrections`);
@@ -78,7 +78,7 @@ export async function createPlan({ options, brand, reference, log = () => {} }) 
 
 export async function revisePlan({ storyboard, failures, options, brand, reference, provider, log = () => {} }) {
   const cfg = getConfig();
-  if (provider === "openrouter" && cfg.hasOpenRouterKey) {
+  if (cfg.hasLLMKey && provider !== "local" && provider !== "mock" && provider !== "deterministic-templates") {
     const messages = [
       { role: "system", content: systemPrompt() },
       { role: "user", content: userPrompt({ options, brand, reference }) },

@@ -59,7 +59,7 @@ app.get("/api/health", (req, res) => {
   res.json({
     ok: true,
     app: "Harrek",
-    provider: { mode: c.hasOpenRouterKey ? "openrouter" : "mock", hasKey: c.hasOpenRouterKey, model: c.model, fallbackModel: c.fallbackModel, baseUrl: c.baseUrl },
+    provider: { mode: c.hasGeminiKey ? "gemini" : c.hasOpenRouterKey ? "openrouter" : "mock", hasKey: c.hasLLMKey, hasGeminiKey: c.hasGeminiKey, hasOpenRouterKey: c.hasOpenRouterKey, model: c.hasGeminiKey ? c.geminiModel : c.model, fallbackModel: c.hasGeminiKey ? c.geminiFallbackModel : c.fallbackModel, baseUrl: c.baseUrl },
     envFilePresent: c.envFilePresent,
     voice: { engine: "edge-tts", voice: c.voice, rate: c.rate },
     loudnessTarget: c.loudnessTarget,
@@ -233,5 +233,5 @@ app.use((req, res) => {
 const port = cfg.port;
 app.listen(port, "0.0.0.0", () => {
   console.log(`[harrek] listening on http://0.0.0.0:${port}`);
-  console.log(`[harrek] brain provider: ${cfg.hasOpenRouterKey ? `OpenRouter (${cfg.model}, fallback ${cfg.fallbackModel})` : "mock (no OPENROUTER_API_KEY found)"}`);
+  console.log(`[harrek] brain provider: ${cfg.hasGeminiKey ? `Gemini (${cfg.geminiModel}, fallback ${cfg.geminiFallbackModel})` + (cfg.hasOpenRouterKey ? ` then OpenRouter (${cfg.model})` : "") : cfg.hasOpenRouterKey ? `OpenRouter (${cfg.model}, fallback ${cfg.fallbackModel})` : "mock (no LLM key found)"}`);
 });
