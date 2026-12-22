@@ -45,7 +45,6 @@ jobs:
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GITHUB_REPOSITORY: ${{ github.repository }}
-      HARREK_BROWSER_PATH: /usr/bin/chromium
       FFMPEG_PATH: /usr/bin/ffmpeg
       FFPROBE_PATH: /usr/bin/ffprobe
     steps:
@@ -54,7 +53,14 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends chromium ffmpeg
+          sudo apt-get install -y --no-install-recommends chromium chromium-browser ffmpeg
+          browser=""
+          for b in /usr/bin/chromium /usr/bin/chromium-browser /usr/bin/google-chrome /usr/bin/google-chrome-stable; do
+            if [ -x "$b" ]; then browser="$b"; break; fi
+          done
+          if [ -z "$browser" ]; then echo "no chromium"; exit 1; fi
+          echo "HARREK_BROWSER_PATH=$browser" >> "$GITHUB_ENV"
+          echo "browser=$browser"
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
