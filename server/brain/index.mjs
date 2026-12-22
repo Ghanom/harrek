@@ -70,12 +70,11 @@ export async function createPlan({ options, brand, reference, log = () => {} }) 
     }
   }
 
-  // No fallback to fixed templates: fail with a clear reason.
-  log("brain: LLM failed to produce a valid storyboard");
-  const err = new Error(`تعذّر توليد storyboard صالح من OpenRouter (${cfg.model}) بعد ${MAX_SCHEMA_RETRIES + 1} محاولات — آخر خطأ: ${notes[notes.length - 1] || "غير معروف"}`);
-  err.code = "STORYBOARD_GENERATION_FAILED";
-  err.notes = notes;
-  throw err;
+  // LLM unavailable (no key, rate-limited, or repeated schema failure): fall back to the
+  // deterministic template storyboard so the job still produces a professional video.
+  log("brain: LLM failed; falling back to deterministic templates");
+  const sb = deterministicPlan(options, options?.brief);
+  return { storyboard: sb, provider: "local", model: "deterministic-templates", notice: "تم التوليد بدون ذكاء اصطناعي (قوالب ثابتة) بسبب عدم توفر OpenRouter.", retries: MAX_SCHEMA_RETRIES + 1, notes: [...notes, "LLM unavailable: deterministic templates used"], usage: null };
 }
 
 export async function revisePlan({ storyboard, failures, options, brand, reference, provider, log = () => {} }) {
