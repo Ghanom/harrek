@@ -1,7 +1,7 @@
 /**
  * Harrek Cloud3D gateway Worker entry.
  *
- *   POST /mcp     MCP Streamable HTTP (JSON). Requires `Authorization: Bearer $GATEWAY_TOKEN`.
+ *   POST /mcp     MCP Streamable HTTP (JSON). Requires `Authorization: Bearer $GATEWAY_TOKEN` or $MCP_TOKEN.
  *   GET  /health  no token.
  *   cron (every 5 min)  terminate pods past max_minutes or idle with no job.
  */
@@ -43,13 +43,13 @@ export default {
         version: SERVER_INFO.version,
         mcp_path: "/mcp",
         runpod_mock: isMock(env),
-        gateway_token_configured: Boolean(env.GATEWAY_TOKEN),
+        gateway_token_configured: Boolean(env.MCP_TOKEN || env.GATEWAY_TOKEN),
         runpod_key_configured: Boolean(env.RUNPOD_API_KEY),
       });
     }
 
     if (path === "/mcp") {
-      const expected = env.GATEWAY_TOKEN ?? "";
+      const expected = env.MCP_TOKEN || env.GATEWAY_TOKEN || "";
       const provided = request.headers.get("authorization") ?? "";
       if (!expected || !timingSafeEqual(provided, `Bearer ${expected}`)) {
         return unauthorized(expected ? "missing or invalid Bearer token" : "GATEWAY_TOKEN is not configured on the worker");
