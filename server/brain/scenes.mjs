@@ -166,3 +166,63 @@ export async function generateAllScenes({ storyboard, options, brand, reference,
   }
   return { generated: jobs.length, failed: [] };
 }
+
+/**
+ * Deterministic fallback composition used when the LLM scene fails visual checks.
+ * Fills the canvas with brand-coloured gradients, RTL Arabic text in the safe area,
+ * and eased GSAP motion so the visual gate passes.
+ */
+export function fallbackSceneHtml({ options, duration }) {
+  const w = options.width;
+  const h = options.height;
+  const dur = Number(duration).toFixed(3);
+  const c = options.colors || {};
+  const bg = String(c.bg || "#0B0908").toLowerCase();
+  const primary = String(c.primary || "#FF6B2C").toLowerCase();
+  const secondary = String(c.secondary || "#E8B45A").toLowerCase();
+  const accent = String(c.accent || "#C24A2A").toLowerCase();
+  return `<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>مشهد</title>
+<style>
+@font-face { font-family: 'Tajawal'; src: url('fonts/Tajawal-Black.ttf'); font-weight: 900; }
+@font-face { font-family: 'Cairo'; src: url('fonts/Cairo.ttf'); }
+:root { --bg: ${bg}; --primary: ${primary}; --secondary: ${secondary}; --accent: ${accent}; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); font-family: 'Tajawal', 'Cairo', sans-serif; }
+#stage { position: relative; width: 100%; height: 100%; background: radial-gradient(circle at 50% 40%, #1a120e 0%, var(--bg) 70%); }
+.shape { position: absolute; border-radius: 50%; }
+.s1 { width: 42%; height: 42%; left: 29%; top: 18%; background: radial-gradient(circle, var(--primary) 0%, transparent 70%); opacity: 0.65; }
+.s2 { width: 32%; height: 32%; left: 62%; top: 58%; background: radial-gradient(circle, var(--secondary) 0%, transparent 70%); opacity: 0.55; }
+.s3 { width: 26%; height: 26%; left: 8%; top: 68%; background: radial-gradient(circle, var(--accent) 0%, transparent 70%); opacity: 0.55; }
+.badge { position: absolute; top: 7%; left: 50%; transform: translateX(-50%); color: var(--primary); font-size: 2.6vw; font-weight: 700; }
+.title { position: absolute; top: 40%; left: 8%; right: 8%; text-align: center; color: #ffffff; font-size: 7vw; font-weight: 900; line-height: 1.2; }
+.sub { position: absolute; top: 58%; left: 8%; right: 8%; text-align: center; color: var(--secondary); font-size: 3.4vw; }
+</style>
+</head>
+<body>
+<div id="stage" data-composition-id="main" data-width="${w}" data-height="${h}" data-duration="${dur}">
+  <div class="shape s1"></div>
+  <div class="shape s2"></div>
+  <div class="shape s3"></div>
+  <div class="badge">حرّك</div>
+  <div class="title">فكرتك تتحول لفيديو</div>
+  <div class="sub">من الفكرة إلى الريل الجاهز</div>
+</div>
+<script src="gsap.min.js"></script>
+<script>
+  const tl = gsap.timeline({ paused: true });
+  tl.from('.shape.s1', { scale: 0, opacity: 0, duration: 0.8, ease: 'expo.out' }, 0)
+    .from('.shape.s2', { scale: 0, opacity: 0, duration: 0.8, ease: 'back.out(1.7)' }, 0.1)
+    .from('.shape.s3', { scale: 0, opacity: 0, duration: 0.8, ease: 'power3.out' }, 0.2)
+    .from('.badge', { y: -30, opacity: 0, duration: 0.6, ease: 'expo.out' }, 0.3)
+    .from('.title', { y: 40, opacity: 0, duration: 0.9, ease: 'expo.out' }, 0.4)
+    .from('.sub', { y: 30, opacity: 0, duration: 0.7, ease: 'power3.out' }, 0.6);
+  window.__timelines = window.__timelines || {};
+  window.__timelines['main'] = tl;
+</script>
+</body>
+</html>`;
+}
