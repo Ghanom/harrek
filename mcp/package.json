@@ -1,0 +1,14 @@
+{
+  "name": "harrek-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "typecheck": "tsc --noEmit -p ../cloud3d/gateway/tsconfig.json",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.0"
+  }
+}

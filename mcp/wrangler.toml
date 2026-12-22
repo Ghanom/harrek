@@ -1,0 +1,18 @@
+name = "harrek-mcp"
+main = "../cloud3d/gateway/src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[vars]
+RUNPOD_MOCK = "1"
+CLOUD3D_IMAGE = "ghcr.io/ghanom/harrek-cloud3d:latest"
+RUNPOD_API_BASE = "https://api.runpod.io"
+IDLE_POD_MINUTES = "10"
+
+[[kv_namespaces]]
+binding = "STATE"
+id = "89b04872683e43c38e997e85468996ed"
+preview_id = "89b04872683e43c38e997e85468996ed"
