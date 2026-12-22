@@ -2,7 +2,7 @@
 // no OpenRouter key exists or the LLM path fails, and says so in the job notes.
 import { getConfig } from "../env.mjs";
 import { callOpenRouter } from "./openrouter.mjs";
-import { mockRevise } from "./mock.mjs";
+import { mockRevise, deterministicPlan } from "./mock.mjs";
 import { normalizeStoryboard, validateStoryboard, repairStoryboard } from "./schema.mjs";
 import { systemPrompt, userPrompt, retryPrompt, revisePrompt, reattachStoryboard } from "./prompt.mjs";
 
@@ -33,8 +33,9 @@ function scrubStoryboard(sb) {
 export async function createPlan({ options, brand, reference, log = () => {} }) {
   const cfg = getConfig();
   if (!cfg.hasOpenRouterKey) {
-    // No mock/template fallback for client jobs: scenes must be written by the LLM.
-    throw new Error("OPENROUTER_API_KEY غير مضبوط: توليد المشاهد بالذكاء الاصطناعي يتطلب مفتاح OpenRouter (OPENROUTER_API_KEY is required for AI scene generation)");
+    // No OpenRouter credits: render a deterministic storyboard from the brief (fixed templates, no LLM).
+    const sb = deterministicPlan(options, options?.brief);
+    return { storyboard: sb, provider: "local", model: "deterministic-templates", notice: "تم التوليد بدون ذكاء اصطناعي (قوالب ثابتة).", retries: 0, notes: ["no OpenRouter key: deterministic templates used"], usage: null };
   }
 
   const messages = [

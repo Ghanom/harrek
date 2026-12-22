@@ -110,6 +110,43 @@ const PLANS = {
   45: ["hook_cube", "kinetic_problem", "cards_features", "grid_steps", "stat_speed", "quote_result", "kinetic_language", "cta_final"],
 };
 
+// Deterministic, no-LLM planner: builds a storyboard from the brief using fixed templates.
+export function deterministicPlan(options, brief) {
+  const b = String(brief || "").trim();
+  const chunks = b.split(/[\s،,\.؛;]+/).filter(Boolean);
+  const headline = (b.slice(0, 44) || "فكرتك تتحول لفيديو").trim();
+  const subtext = (chunks.slice(1, 6).join(" ").slice(0, 60) || "من الفكرة إلى الريل الجاهز").trim();
+  const items = [];
+  for (let i = 0; i < 4; i++) {
+    const c = chunks.slice(i * 2, i * 2 + 2).join(" ");
+    items.push((c || ["بدون مونتاج", "صوت عربي", "رندر سريع", "فحص ذاتي"][i]).slice(0, 26));
+  }
+  const rawItems = items.filter((x) => x.trim().length >= 2);
+  while (rawItems.length < 3) rawItems.push(["بدون مونتاج", "صوت عربي", "رندر سريع", "فحص ذاتي"][rawItems.length]);
+
+  const lib = {
+    hook_cube: { role: "hook", template: "hook_cube", badge: "استوديو حرّك", headline, subtext, narration: headline, motion: "مكعب ثلاثي الأبعاد يدور وسط الشاشة، ثم يصعد العنوان مع توهج الألوان.", transition: { type: "fade", duration: 0.45 }, weight: 4.5 },
+    kinetic_problem: { role: "problem", template: "kinetic_text", badge: "المشكلة", headline: `*${(chunks[0] || "فكرة").slice(0, 18)}* ${subtext.slice(0, 24)}`.slice(0, 44), subtext, narration: subtext, motion: "كلمات العنوان تتقافز واحدة واحدة من اليمين لليسار.", transition: { type: "slide", duration: 0.45 }, weight: 5 },
+    cards_features: { role: "feature", template: "cards_3d", badge: "المزايا", headline: "علاش حرّك؟".slice(0, 26), subtext: "أربع أسباب تخليك تنسى المونتاج.", items: rawItems.slice(0, 4), narration: "اكتب واش حاب، و حرّك يخطّط، يرندر، و يزيد الصوت و السابتايتل.", motion: "كاروسيل كروت ثلاثي الأبعاد يدور ببطء.", transition: { type: "zoom", duration: 0.45 }, weight: 5.5 },
+    grid_steps: { role: "feature", template: "feature_grid", badge: "كيفاش يخدم", headline: "كيفاش يخدم؟".slice(0, 26), subtext: "أربع خطوات من الفكرة حتى الـ MP4.", items: rawItems.slice(0, 4), narration: "من الوصف للرندر للمونتاج، و آخر خطوة فحص ذاتي.", motion: "شبكة 2×2 من الكروت تظهر تباعاً.", transition: { type: "wipe", duration: 0.45 }, weight: 5.5 },
+    stat_speed: { role: "proof", template: "stat_counter", badge: "السرعة", headline: "أسرع من المونتاج التقليدي", subtext, number: 10, prefix: "", suffix: "x", narration: "عشرة أضعاف أسرع من المونتاج التقليدي.", motion: "رقم كبير يتصاعد.", transition: { type: "slide", duration: 0.45 }, weight: 4.5 },
+    quote_result: { role: "result", template: "quote_card", badge: "النتيجة", headline: headline.slice(0, 42), subtext, narration: "و في الأخير، ريل عمودي جاهز للنشر.", motion: "كارت زجاجي بحدّ متدرّج.", transition: { type: "fade", duration: 0.45 }, weight: 4.5 },
+    cta_final: { role: "cta", template: "result_cta", badge: "ابدأ الآن", headline: "الفكرة تاعك… تولي فيديو.", subtext: "اكتب الوصف، وخلّي الباقي على حرّك.", cta: options.cta, narration: "الفكرة تاعك تولي فيديو.", motion: "مكعب العلامة يدور فوق العنوان.", transition: { type: "fade", duration: 0.45 }, weight: 5 },
+  };
+  const planKeys = options.duration <= 15 ? ["hook_cube", "kinetic_problem", "cards_features", "cta_final"] : options.duration <= 30 ? ["hook_cube", "kinetic_problem", "cards_features", "grid_steps", "quote_result", "cta_final"] : ["hook_cube", "kinetic_problem", "cards_features", "grid_steps", "stat_speed", "quote_result", "cta_final"];
+  const items2 = planKeys.map((k) => ({ ...lib[k] }));
+  const weightSum = items2.reduce((a, s) => a + s.weight, 0);
+  const raw = {
+    title: `حرّك — ${options.cta}`,
+    music: { enabled: options.music, mood: "energetic", bpm: 104 },
+    scenes: items2.map((s) => ({ ...s, duration: Number(((s.weight / weightSum) * options.duration).toFixed(2)), cta: s.template === "result_cta" ? options.cta : s.cta })),
+  };
+  const sb = normalizeStoryboard(raw, options);
+  const trim = (text, max) => { if (text.length <= max) return text; const words = text.split(" "); let out = ""; for (const w of words) { const next = out ? `${out} ${w}` : w; if (next.length > max) break; out = next; } return out.replace(/[،,.]+$/, "") || text.slice(0, max); };
+  for (const s of sb.scenes) { const lim = Math.max(8, narrationLimit(s.duration)); s.narration = trim(s.narration, lim); }
+  return sb;
+}
+
 export function mockPlan(options) {
   const keys = PLANS[options.duration] || PLANS[30];
   const items = keys.map((k) => ({ ...LIBRARY[k] }));
