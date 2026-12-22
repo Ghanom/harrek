@@ -14,7 +14,7 @@ SKELETON (follow it, change the layout and visuals freely):
 @font-face{font-family:'Tajawal';src:url('fonts/Tajawal-Bold.ttf');font-weight:700;font-display:block}
 @font-face{font-family:'Tajawal';src:url('fonts/Tajawal-Regular.ttf');font-weight:400;font-display:block}
 @font-face{font-family:'Cairo';src:url('fonts/Cairo.ttf');font-weight:400 900;font-display:block}
-:root{--bg:#060913;--primary:#22D3EE;--secondary:#8B5CF6;--accent:#FB923C;--w:1080px;--h:1920px}
+:root{--bg:#0B0908;--primary:#FF6B2C;--secondary:#E8B45A;--accent:#C24A2A;--w:1080px;--h:1920px}
 *{box-sizing:border-box}
 html,body{margin:0;width:var(--w);height:var(--h);overflow:hidden;background:var(--bg);color:#fff;font-family:'Tajawal','Cairo',sans-serif}
 #root{position:relative;width:var(--w);height:var(--h);overflow:hidden;background:var(--bg)}
@@ -42,14 +42,17 @@ HARD RULES (a validator rejects and regenerates the scene if you break them):
 1. Canvas: html dir="rtl" lang="ar"; body width/height = the requested DATA_WIDTH x DATA_HEIGHT px; root div MUST have data-composition-id="main" data-start="0" data-duration="<DURATION>" data-width="<WIDTH>" data-height="<HEIGHT>" data-fps="30".
 2. Local assets only: load only <script src="gsap.min.js"></script>. Use the @font-face Tajawal/Cairo files exactly as in the skeleton. NEVER write http://, https://, <link>, <img>, <iframe>, <video>, @import or any external URL.
 3. Colors: define --bg, --primary, --secondary, --accent in :root with the exact hex values given, and use ALL four in the design.
-   Warm palette only: never use blue, cyan, purple, violet, teal or any cold colour; use only the brand warm colours (--bg, --primary, --secondary, --accent) plus warm neutrals.
-4. Safe area: ALL text and key graphics stay inside a 9% margin left/right and 7% top/bottom (use an inset/9% padding container). Nothing may touch the frame edges. Never let text overlap other text or important shapes.
+4. Safe area: ALL text and key graphics stay inside a 9% margin left/right and 7% top/bottom (use an inset/9% padding container). Nothing may touch the frame edges. Never let text overlap other text or important shapes. Use dir="auto" and unicode-bidi: plaintext on every text element so Arabic stays RTL and Latin numbers stay LTR without reversal or clipping.
 5. Designed, not sloppy: strong contrast between text and background; one BIG bold Arabic headline (84-140px at 1080 width, weight 900, max 2 lines), one smaller subtext (36-48px), optional small badge chip (28-34px). Fill the canvas: gradient background + 2-5 geometric shapes/panels/stripes/blobs in brand colors so MORE THAN 25% of pixels are colored/lit and spread across the whole frame. No big empty areas, no clutter, no generic centered card for every scene. Vary the layout concept per scene (split, diagonal, side band, stacked, circular, grid...).
 6. Motion: one timeline var tl = gsap.timeline({paused:true}); register window.__timelines['main'] = tl. Clear entrance in the first 1.2s with staggered eased tweens (use ease 'expo.out', 'back.out(1.7)', 'power3.out', 'circ.out', 'sine.inOut'...). Never use linear or 'none' easing for entrance moves; no cold linear motion. Add gentle ambient motion until the end; last tween ends at >= the scene DURATION. Keep all main text visible at the end (no global fade out).
 7. Light and safe: NO filter: blur(), NO backdrop-filter, NO drop-shadow, NO heavy shadows. Max ~35 DOM elements. No canvas/video/canvas scripts. HTML under 18KB.
 8. GSAP API: use only standard gsap.timeline, gsap.to/from/fromTo/set. NEVER call gsap.utils.* (including colorMix) — it is not available. Use CSS color-mix() or plain brand colours instead.
 9. Text: use the scene headline, subtext, badge, cta as given (do not invent new claims). Write them safely in JS with textContent (or HTML-escape &, <, >). Never put the characters </script> inside a script string or in visible text.
-10. Output pure JSON {"html":"..."} where newlines in html are escaped as \\n.`;
+10. Output pure JSON {"html":"..."} where newlines in html are escaped as \\n.
+11. Colors: define --bg, --primary, --secondary, --accent in :root with the EXACT hex values given in DATA (not the skeleton example), and use ALL four. Do not introduce any colour outside this palette (no default blue/cyan/purple unless it is in the palette).
+12. Layout diversity: each scene must use a DIFFERENT composition (split, diagonal, side band, circular, stacked, grid, timeline, chart). Vary the position of the headline and graphics. Never repeat the same layout in two scenes.
+13. Fill the canvas with real motion graphics: big animated year numbers, an animated timeline, an ascending chart, a neural network of dots and lines, robot/chip icons, bars and geometric shapes. More than 25% of pixels lit, spread across the whole frame. No large empty areas, no big empty card. High energy, quick transitions, no blue unless in the palette.
+14. Text limits: headline max 2 lines, subtext max 2 lines, small font sizes. Keep all text inside the safe area with auto-fit (clamp font-size with vw units). Never clip.`;
 }
 
 export function sceneUserPrompt({ scene, storyboard, options, brand, duration, index, total, reference, feedback }) {
