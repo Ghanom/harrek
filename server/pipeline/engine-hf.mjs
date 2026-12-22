@@ -6,7 +6,7 @@ import path from "node:path";
 import { ROOT, toolEnv, FFMPEG, FFPROBE } from "../env.mjs";
 import { run, probe } from "./ffmpeg.mjs";
 import { isAiScene } from "./templates.mjs";
-import { generateSceneHtml, MAX_SCENE_ATTEMPTS } from "../brain/scenes.mjs";
+import { generateSceneHtml, MAX_SCENE_ATTEMPTS, fallbackSceneHtml } from "../brain/scenes.mjs";
 import { checkSceneClip } from "./scene-check.mjs";
 
 const HF_BIN = path.join(ROOT, "node_modules", ".bin", "hyperframes");
@@ -136,6 +136,15 @@ export async function renderHfScene({ scene, storyboard, options, brand, jobDir,
     }
     lastError = `AI scene ${scene.id} failed visual checks: ${check.errors.slice(0, 4).join("; ")}`;
     feedback = `The previously generated HTML failed the automatic visual quality checks on the rendered frames:\n${check.errors.map((e) => `- ${e}`).join("\n")}\nFix the HTML so the rendered scene passes: fill the canvas with brand-coloured gradients/shapes (>25% lit, spread over the frame), keep ALL text inside the 9% safe margin, strong contrast, visible eased entrance motion, no clipped text.`;
+  }
+  if (ai) {
+    log(`ai-scene ${scene.id}: falling back to deterministic composition after ${MAX_SCENE_ATTEMPTS} failed attempts`);
+    scene.html = fallbackSceneHtml({ options, duration: dur });
+    const r = await renderOnce({ scene, storyboard, options, brand, jobDir, clipPath, isFirst, index, total, log });
+    if (r.ok) {
+      return { ok: true, clipPath, error: "", frames: r.info?.nbFrames || 0 };
+    }
+    lastError = r.error;
   }
   return { ok: false, clipPath, error: `${lastError} (gave up after ${MAX_SCENE_ATTEMPTS} attempts)`, frames: 0, aiFailure: true };
 }
