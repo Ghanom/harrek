@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "harrek-mcp": {
+      "type": "http",
+      "url": "https://harrek-mcp.<your-subdomain>.workers.dev/mcp",
+      "headers": {
+        "Authorization": "Bearer <MCP_TOKEN>"
+      }
+    }
+  }
+}

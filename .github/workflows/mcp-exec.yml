@@ -1,0 +1,52 @@
+name: MCP Exec
+
+on:
+  workflow_dispatch:
+    inputs:
+      requestId:
+        required: true
+        type: string
+      command:
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  exec:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GITHUB_REPOSITORY: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Run command
+        id: run
+        run: |
+          set +e
+          printf '%s\n' "${{ inputs.command }}" > /tmp/mcp-command.sh
+          bash /tmp/mcp-command.sh > /tmp/mcp-stdout.txt 2> /tmp/mcp-stderr.txt
+          code=$?
+          echo "$code" > /tmp/mcp-exit.txt
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+      - name: Build result JSON
+        run: |
+          node -e '
+            const fs = require("fs");
+            const result = {
+              requestId: process.env.REQUEST_ID,
+              exitCode: Number(fs.readFileSync("/tmp/mcp-exit.txt","utf8").trim()),
+              stdout: fs.readFileSync("/tmp/mcp-stdout.txt","utf8").slice(0, 20000),
+              stderr: fs.readFileSync("/tmp/mcp-stderr.txt","utf8").slice(0, 20000),
+            };
+            fs.writeFileSync("/tmp/mcp-result.json", JSON.stringify(result, null, 2));
+          '
+        env:
+          REQUEST_ID: ${{ inputs.requestId }}
+      - name: Upload result
+        run: node scripts/publish-release-asset.mjs mcp-results /tmp/mcp-result.json mcp-result-${{ inputs.requestId }}.json

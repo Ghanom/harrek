@@ -1,0 +1,59 @@
+name: MCP RM Render
+
+on:
+  workflow_dispatch:
+    inputs:
+      jobId:
+        required: true
+        type: string
+      compositionId:
+        required: false
+        default: "Scene"
+        type: string
+      propsPath:
+        required: false
+        default: ""
+        type: string
+      aspect:
+        required: false
+        default: "9:16"
+        type: string
+      width:
+        required: false
+        default: "1080"
+        type: string
+      height:
+        required: false
+        default: "1920"
+        type: string
+      fps:
+        required: false
+        default: "30"
+        type: string
+      duration:
+        required: false
+        default: "4"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GITHUB_REPOSITORY: ${{ github.repository }}
+      HARREK_BROWSER_PATH: /usr/bin/chromium
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+      - name: Install Chromium
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends chromium
+      - run: npm ci --omit=dev --no-audit --no-fund --ignore-scripts
+      - name: Render Remotion scene
+        run: node scripts/rm-render-scene.mjs --jobId "${{ inputs.jobId }}" --compositionId "${{ inputs.compositionId }}" --propsPath "${{ inputs.propsPath }}" --aspect "${{ inputs.aspect }}" --width "${{ inputs.width }}" --height "${{ inputs.height }}" --fps "${{ inputs.fps }}" --duration "${{ inputs.duration }}"
