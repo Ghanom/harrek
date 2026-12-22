@@ -34,7 +34,7 @@ export type Harrek3DProps = {
 
 const FALLBACK: Harrek3DPalette = {bg: '#0B0908', hero: '#FF6B2C', accent: '#C24A2A', cream: '#F4EDE1', gold: '#E8B45A'};
 
-const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
+const isRtl = (s: string) => /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(s || '');
 
 // Cairo variable font shipped next to the clips in public/, loaded before the first frame.
 const useCairo = () => {
@@ -158,7 +158,7 @@ const HeroTitle: React.FC<{c: Harrek3DPalette; title: string; kicker: string}> =
           alignItems: 'center',
           textAlign: 'center',
           fontFamily: 'HarrekCairo, Tajawal, sans-serif',
-          direction: 'rtl',
+          direction: isRtl(title) ? 'rtl' : 'ltr',
         }}
       >
         <div
@@ -186,6 +186,7 @@ const HeroTitle: React.FC<{c: Harrek3DPalette; title: string; kicker: string}> =
             transform: `translateY(${(1 - sub) * 26}px)`,
             fontWeight: 700,
             fontSize: 54,
+            direction: isRtl(kicker) ? 'rtl' : 'ltr',
             color: 'rgba(244,237,225,0.92)',
             padding: '14px 40px 20px',
             borderRadius: 999,
@@ -244,7 +245,7 @@ const BottomOverlay: React.FC<{c: Harrek3DPalette; caption: string; cta: string;
             transform: `translateY(${(1 - cap) * 30}px)`,
             textAlign: 'center',
             fontFamily: 'HarrekCairo, Tajawal, sans-serif',
-            direction: 'rtl',
+            direction: isRtl(caption) ? 'rtl' : 'ltr',
           }}
         >
           <div style={{fontWeight: 900, fontSize: 52, color: c.cream, lineHeight: 1.25}}>
