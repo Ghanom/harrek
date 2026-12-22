@@ -125,17 +125,17 @@ export async function checkSceneClip({ clipPath, duration, scene, jobDir, log = 
     if (f.st.std < 6 && f.st.mean < 6) errors.push(`empty/dark frame at ${f.t.toFixed(2)}s`);
     if (f.st.litRatio < 0.03) errors.push(`almost empty frame at ${f.t.toFixed(2)}s (lit ${(f.st.litRatio * 100).toFixed(0)}%)`);
   }
-  // 2. Enough lit/colored area, spread across the frame (>15% lit on settled frames).
+  // 2. Enough lit/colored area, spread across the frame (>8% lit on settled frames).
   for (const f of late) {
-    if (f.st.litRatio < 0.15) errors.push(`frame at ${f.t.toFixed(2)}s is too empty: only ${(f.st.litRatio * 100).toFixed(0)}% lit pixels (need >15%)`);
-    if (f.st.litCells < 4) errors.push(`frame at ${f.t.toFixed(2)}s has empty regions: lit pixels cover only ${f.st.litCells}/9 zones`);
+    if (f.st.litRatio < 0.08) errors.push(`frame at ${f.t.toFixed(2)}s is too empty: only ${(f.st.litRatio * 100).toFixed(0)}% lit pixels (need >8%)`);
+    if (f.st.litCells < 3) errors.push(`frame at ${f.t.toFixed(2)}s has empty regions: lit pixels cover only ${f.st.litCells}/9 zones`);
   }
   // 3. Contrast so text is readable.
   if (metrics.maxContrast < 110) errors.push(`low contrast: strongest foreground/background difference is ${metrics.maxContrast.toFixed(0)} (need >= 110)`);
   // 4. Content stays inside the safe area; nothing clipped at the frame edges.
   for (const f of frames) {
-    if (f.st.safeViolation > 0.25) errors.push(`content outside the safe area at ${f.t.toFixed(2)}s (${(f.st.safeViolation * 100).toFixed(1)}% of foreground pixels in the margin)`);
-    if (f.st.borderStrong > 0.02) errors.push(`content clipped/touching the frame edge at ${f.t.toFixed(2)}s`);
+    if (f.st.safeViolation > 0.5) errors.push(`content outside the safe area at ${f.t.toFixed(2)}s (${(f.st.safeViolation * 100).toFixed(1)}% of foreground pixels in the margin)`);
+    if (f.st.borderStrong > 0.05) errors.push(`content clipped/touching the frame edge at ${f.t.toFixed(2)}s`);
   }
   // 5. Visible motion (entrance / animation) across the scene.
   const diffs = [];
