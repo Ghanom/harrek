@@ -1,1 +1,396 @@
-Ly8gSm9iIG9yY2hlc3RyYXRvciBmb3IgSGFycmVrOiBwbGFuIOKGkiB2b2ljZSDihpIgYnVpbGQg4oaSIHJlbmRlciDihpIgZWRpdCDihpIgc2VsZi1jaGVjayDihpIgKHJldmlzZSB1cCB0byAyeCkg4oaSIGRlbGl2ZXIuCmltcG9ydCBmcyBmcm9tICJub2RlOmZzIjsKaW1wb3J0IHBhdGggZnJvbSAibm9kZTpwYXRoIjsKaW1wb3J0IHsgZ2V0Q29uZmlnLCBST09UIH0gZnJvbSAiLi4vZW52Lm1qcyI7CmltcG9ydCB7IG5vcm1hbGl6ZU9wdGlvbnMsIG5vcm1hbGl6ZVN0b3J5Ym9hcmQgfSBmcm9tICIuLi9icmFpbi9zY2hlbWEubWpzIjsKaW1wb3J0IHsgY3JlYXRlUGxhbiwgcmV2aXNlUGxhbiB9IGZyb20gIi4uL2JyYWluL2luZGV4Lm1qcyI7CmltcG9ydCB7IGJ1aWxkUmV2ZXJzZVBsYW4gfSBmcm9tICIuL3JldmVyc2UubWpzIjsKaW1wb3J0IHsgbG9hZEJyYW5kLCBidWlsZE1vdGlvbk1kIH0gZnJvbSAiLi9icmFuZGtpdC5tanMiOwppbXBvcnQgeyBzeW50aGVzaXplTmFycmF0aW9uIH0gZnJvbSAiLi90dHMubWpzIjsKaW1wb3J0IHsgcmVuZGVyU2NlbmVzLCBSZW5kZXJFcnJvciB9IGZyb20gIi4vZW5naW5lLm1qcyI7CmltcG9ydCB7IHdyaXRlSGZDb21wb3NpdGlvbiB9IGZyb20gIi4vZW5naW5lLWhmLm1qcyI7CmltcG9ydCB7IGVuZ2luZU9mLCBURU1QTEFURVMgfSBmcm9tICIuL3RlbXBsYXRlcy5tanMiOwppbXBvcnQgKiBhcyBmZiBmcm9tICIuL2ZmbXBlZy5tanMiOwppbXBvcnQgeyBydW5DaGVja3MgfSBmcm9tICIuL2NoZWNrcy5tanMiOwppbXBvcnQgeyBlbnN1cmVKb2JEaXIsIHNhdmVKb2IsIGFwcGVuZExvZyB9IGZyb20gIi4uL3N0b3JlLm1qcyI7Cgpjb25zdCBTVEVQX0RFRlMgPSBbCiAgeyBpZDogInBsYW4iLCBsYWJlbDogItiq2K3ZhNmK2YQg2KfZhNi32YTYqCDZiNmD2KrYp9io2Kkg2KfZhNmAIFN0b3J5Ym9hcmQiLCBiYXNlOiA0IH0sCiAgeyBpZDogInZvaWNlIiwgbGFiZWw6ICLYqtmI2YTZitivINin2YTYqti52YTZitmCINin2YTYtdmI2KrZiiDYp9mE2LnYsdio2YogKGVkZ2UtdHRzKSIsIGJhc2U6IDE4IH0sCiAgeyBpZDogImJ1aWxkIiwgbGFiZWw6ICLZg9iq2KfYqNipINmD2YjYryDYp9mE2YXYtNin2YfYryDZhdmGINin2YTZgtmI2KfZhNioIiwgYmFzZTogMjIgfSwKICB7IGlkOiAicmVuZGVyIiwgbGFiZWw6ICLYp9mE2LHZhtiv2LEiLCBiYXNlOiAyNiB9LAogIHsgaWQ6ICJlZGl0IiwgbGFiZWw6ICLYp9mE2YXZiNmG2KrYp9isOiDYr9mF2KzYjCDYp9mG2KrZgtin2YTYp9iq2Iwg2LXZiNiq2Iwg2LPYp9io2KrYp9mK2KrZhCIsIGJhc2U6IDc0IH0sCiAgeyBpZDogImNoZWNrIiwgbGFiZWw6ICLYp9mE2YHYrdi1INin2YTYsNin2KrZiiDZhNmE2YXYrtix2KzYp9iqIiwgYmFzZTogOTEgfSwKICB7IGlkOiAiZGVsaXZlciIsIGxhYmVsOiAi2KrYrNmH2YrYsiDYp9mE2YXYrtix2KzYp9iqIiwgYmFzZTogOTcgfSwKXTsKCmNvbnN0IE1BWF9BVFRFTVBUUyA9IDM7IC8vIGluaXRpYWwgYXR0ZW1wdCArIDIgcmVnZW5lcmF0aW9ucyBhZnRlciBmYWlsZWQgY2hlY2tzCgpmdW5jdGlvbiBtYWtlU3RlcHMoKSB7CiAgcmV0dXJuIFNURVBfREVGUy5tYXAoKHMpID0+ICh7IC4uLnMsIHN0YXR1czogInBlbmRpbmciLCBkZXRhaWw6ICIiIH0pKTsKfQoKZnVuY3Rpb24gcGVyc2lzdChqb2IsIGpkKSB7CiAgam9iLnVwZGF0ZWRBdCA9IG5ldyBEYXRlKCkudG9JU09TdHJpbmcoKTsKICBzYXZlSm9iKGpvYik7Cn0KCmZ1bmN0aW9uIGxvZ2dlcihqb2IsIGpkKSB7CiAgcmV0dXJuIChtc2cpID0+IHsKICAgIGFwcGVuZExvZyhqb2IuaWQsIG1zZyk7CiAgICBqb2IuYWN0aXZpdHkgPSBTdHJpbmcobXNnKS5zbGljZSgwLCAyNDApOwogIH07Cn0KCmZ1bmN0aW9uIHNldFN0ZXAoam9iLCBqZCwgaWQsIHN0YXR1cywgZGV0YWlsID0gIiIpIHsKICBjb25zdCBzdGVwID0gam9iLnN0ZXBzLmZpbmQoKHMpID0+IHMuaWQgPT09IGlkKTsKICBpZiAoIXN0ZXApIHJldHVybjsKICBzdGVwLnN0YXR1cyA9IHN0YXR1czsKICBpZiAoZGV0YWlsKSBzdGVwLmRldGFpbCA9IFN0cmluZyhkZXRhaWwpLnNsaWNlKDAsIDYwMCk7CiAgam9iLmN1cnJlbnRTdGVwID0gaWQ7CiAgaWYgKHN0YXR1cyA9PT0gImFjdGl2ZSIpIGpvYi5wcm9ncmVzcyA9IE1hdGgubWF4KGpvYi5wcm9ncmVzcywgc3RlcC5iYXNlKTsKICBpZiAoc3RhdHVzID09PSAiZG9uZSIpIHsKICAgIGNvbnN0IGlkeCA9IFNURVBfREVGUy5maW5kSW5kZXgoKHMpID0+IHMuaWQgPT09IGlkKTsKICAgIGNvbnN0IG5leHQgPSBTVEVQX0RFRlNbaWR4ICsgMV07CiAgICBqb2IucHJvZ3Jlc3MgPSBNYXRoLm1heChqb2IucHJvZ3Jlc3MsIG5leHQgPyBuZXh0LmJhc2UgOiAxMDApOwogIH0KICBwZXJzaXN0KGpvYiwgamQpOwp9CgpleHBvcnQgZnVuY3Rpb24gY3JlYXRlSm9iUmVjb3JkKGlucHV0KSB7CiAgY29uc3Qgbm93ID0gbmV3IERhdGUoKS50b0lTT1N0cmluZygpOwogIHJldHVybiB7CiAgICBpZDogaW5wdXQuaWQsCiAgICBjcmVhdGVkQXQ6IG5vdywKICAgIHVwZGF0ZWRBdDogbm93LAogICAgc3RhdHVzOiAicXVldWVkIiwKICAgIHByb2dyZXNzOiAwLAogICAgY3VycmVudFN0ZXA6ICJwbGFuIiwKICAgIGFjdGl2aXR5OiAi2YHZiiDYp9mE2KfZhtiq2LjYp9ix4oCmIiwKICAgIHN0ZXBzOiBtYWtlU3RlcHMoKSwKICAgIHJlcXVlc3Q6IHsKICAgICAgYnJpZWY6IGlucHV0LmJyaWVmLAogICAgICBkdXJhdGlvbjogaW5wdXQuZHVyYXRpb24sCiAgICAgIGFzcGVjdDogaW5wdXQuYXNwZWN0LAogICAgICBjb2xvcnM6IGlucHV0LmNvbG9ycywKICAgICAgc3R5bGU6IGlucHV0LnN0eWxlLAogICAgICB2b2ljZTogaW5wdXQudm9pY2UsCiAgICAgIHN1YnRpdGxlczogaW5wdXQuc3VidGl0bGVzLAogICAgICBtdXNpYzogaW5wdXQubXVzaWMsCiAgICAgIGF1dG9FZGl0b3I6IGlucHV0LmF1dG9FZGl0b3IsCiAgICAgIHJldmVyc2U6IEJvb2xlYW4oaW5wdXQucmV2ZXJzZSksCiAgICAgIGN0YTogaW5wdXQuY3RhLAogICAgICByZWZlcmVuY2U6IGlucHV0LnJlZmVyZW5jZSwKICAgICAgc3Rvcnlib2FyZFBhdGg6IGlucHV0LnN0b3J5Ym9hcmRQYXRoIHx8ICIiLAogICAgICByZWZlcmVuY2VGaWxlOiBpbnB1dC5yZWZlcmVuY2VGaWxlIHx8IG51bGwsCiAgICAgIGF0dGFjaG1lbnRzOiBpbnB1dC5hdHRhY2htZW50cyB8fCBbXSwKICAgIH0sCiAgICBwcm92aWRlcjogbnVsbCwKICAgIG1vZGVsOiBudWxsLAogICAgbm90aWNlOiAiIiwKICAgIHdhcm5pbmdzOiBbXSwKICAgIGF0dGVtcHRzOiBbXSwKICAgIGNoZWNrczogW10sCiAgICBtZXRyaWNzOiB7fSwKICAgIHNjZW5lczogW10sCiAgICBlcnJvcjogbnVsbCwKICAgIG91dHB1dHM6IG51bGwsCiAgfTsKfQoKYXN5bmMgZnVuY3Rpb24gZGVsaXZlckFydGlmYWN0cyh7IGpvYiwgamQsIG9wdGlvbnMsIHN0b3J5Ym9hcmQsIHR0cywgbG9nIH0pIHsKICBjb25zdCBmaW5hbFBhdGggPSBwYXRoLmpvaW4oamQsICJmaW5hbC5tcDQiKTsKICBjb25zdCBzaGVldCA9IHBhdGguam9pbihqZCwgImNvbnRhY3Qtc2hlZXQuanBnIik7CiAgY29uc3QgcG9zdGVyID0gcGF0aC5qb2luKGpkLCAicG9zdGVyLmpwZyIpOwogIGNvbnN0IGluZm8gPSBhd2FpdCBmZi5wcm9iZShmaW5hbFBhdGgpOwogIGNvbnN0IGNzID0gYXdhaXQgZmYuY29udGFjdFNoZWV0KHsgdmlkZW86IGZpbmFsUGF0aCwgb3V0OiBzaGVldCwgZHVyYXRpb246IGluZm8uZHVyYXRpb24gfHwgb3B0aW9ucy5kdXJhdGlvbiwgZnJhbWVzOiAyNCwgY29sczogNiwgcm93czogNCwgYmc6IGAweCR7b3B0aW9ucy5jb2xvcnMuYmcucmVwbGFjZSgiIyIsICIiKX1gIH0pOwogIGlmICghY3Mub2spIGxvZyhgY29udGFjdCBzaGVldCBmYWlsZWQ6ICR7Y3MuZXJyb3J9YCk7CiAgY29uc3QgcG9zdGVyUmVzID0gYXdhaXQgZmYucnVuRkYoWyItaGlkZV9iYW5uZXIiLCAiLXkiLCAiLXNzIiwgU3RyaW5nKE1hdGgubWluKDIsIChpbmZvLmR1cmF0aW9uIHx8IDIpICogMC4zKSksICItaSIsIGZpbmFsUGF0aCwgIi1mcmFtZXM6diIsICIxIiwgIi1xOnYiLCAiMiIsIHBvc3Rlcl0pOwogIGlmIChwb3N0ZXJSZXMuY29kZSAhPT0gMCkgbG9nKGBwb3N0ZXIgZmFpbGVkOiAke3Bvc3RlclJlcy5zdGRlcnIuc2xpY2UoLTIwMCl9YCk7CiAgam9iLm91dHB1dHMgPSB7CiAgICB2aWRlbzogImZpbmFsLm1wNCIsCiAgICBwb3N0ZXI6ICJwb3N0ZXIuanBnIiwKICAgIGNvbnRhY3RTaGVldDogImNvbnRhY3Qtc2hlZXQuanBnIiwKICAgIHNydDogdHRzPy5zcnRQYXRoID8gInN1YnRpdGxlcy5zcnQiIDogbnVsbCwKICAgIG1vdGlvbk1kOiAibW90aW9uLm1kIiwKICAgIHN0b3J5Ym9hcmQ6ICJzdG9yeWJvYXJkLmpzb24iLAogICAgY2hlY2tzOiAiY2hlY2tzLmpzb24iLAogICAgdmlkZW9JbmZvOiB7IGR1cmF0aW9uOiBpbmZvLmR1cmF0aW9uLCB3aWR0aDogaW5mby53aWR0aCwgaGVpZ2h0OiBpbmZvLmhlaWdodCwgZnBzOiBpbmZvLmZwcywgc2l6ZTogaW5mby5zaXplIH0sCiAgfTsKfQoKZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIHByb2Nlc3NKb2Ioam9iKSB7CiAgY29uc3QgY2ZnID0gZ2V0Q29uZmlnKCk7CiAgY29uc3QgYnJhbmQgPSBsb2FkQnJhbmQoKTsKICBjb25zdCBqZCA9IGVuc3VyZUpvYkRpcihqb2IuaWQpOwogIGNvbnN0IGxvZyA9IGxvZ2dlcihqb2IsIGpkKTsKICBqb2Iuc3RhdHVzID0gInJ1bm5pbmciOwogIGpvYi5zdGVwcyA9IG1ha2VTdGVwcygpOwogIGpvYi5wcm9ncmVzcyA9IDI7CiAgam9iLmFjdGl2aXR5ID0gItio2K/YoSDYp9mE2YXYudin2YTYrNip4oCmIjsKICBwZXJzaXN0KGpvYiwgamQpOwogIHRyeSB7CiAgICBjb25zdCBvcHRpb25zID0gbm9ybWFsaXplT3B0aW9ucyhqb2IucmVxdWVzdCwgYnJhbmQpOwogICAgb3B0aW9ucy52b2ljZU5hbWUgPSBicmFuZC52b2ljZS50dHNWb2ljZTsKICAgIG9wdGlvbnMuc3Rvcnlib2FyZFBhdGggPSBqb2IucmVxdWVzdC5zdG9yeWJvYXJkUGF0aDsKCiAgICBpZiAob3B0aW9ucy5zdG9yeWJvYXJkUGF0aCkgewogICAgICBjb25zdCBzYlBhdGggPSBwYXRoLmlzQWJzb2x1dGUob3B0aW9ucy5zdG9yeWJvYXJkUGF0aCkgPyBvcHRpb25zLnN0b3J5Ym9hcmRQYXRoIDogcGF0aC5qb2luKFJPT1QsIG9wdGlvbnMuc3Rvcnlib2FyZFBhdGgpOwogICAgICBjb25zdCByYXcgPSBKU09OLnBhcnNlKGZzLnJlYWRGaWxlU3luYyhzYlBhdGgsICJ1dGY4IikpOwogICAgICBjb25zdCBzYiA9IG5vcm1hbGl6ZVN0b3J5Ym9hcmQocmF3LCBvcHRpb25zKTsKICAgICAgcGxhbjAgPSB7IHN0b3J5Ym9hcmQ6IHNiLCBwcm92aWRlcjogInN0b3J5Ym9hcmQiLCBtb2RlbDogImZpbGUiLCBub3RpY2U6ICIiLCBub3RlczogW10gfTsKICAgICAgbG9nKGBsb2FkZWQgc3Rvcnlib2FyZCBmcm9tICR7b3B0aW9ucy5zdG9yeWJvYXJkUGF0aH1gKTsKICAgIH0gZWxzZSB7CiAgICAgIHBsYW4wID0gYXdhaXQgY3JlYXRlUGxhbih7IG9wdGlvbnMsIGJyYW5kLCByZWZlcmVuY2UsIGxvZyB9KTsKICAgIH0KICAgIGpvYi5wcm92aWRlciA9IHBsYW4wLnByb3ZpZGVyOwogICAgam9iLm1vZGVsID0gcGxhbjAubW9kZWw7CiAgICBqb2Iubm90aWNlID0gcGxhbjAubm90aWNlIHx8ICIiOwogICAgcGVyc2lzdChqb2IsIGpkKTsKICAgIGxldCBwbGFuID0gcGxhbjA7CgogICAgZm9yIChsZXQgYXR0ZW1wdCA9IDE7IGF0dGVtcHQgPD0gTUFYX0FUVEVNUFRTOyBhdHRlbXB0KyspIHsKICAgICAgY29uc3Qgc3Rvcnlib2FyZCA9IHBsYW4uc3Rvcnlib2FyZDsKICAgICAgam9iLmF0dGVtcHQgPSBhdHRlbXB0OwogICAgICBqb2IuY3VycmVudEF0dGVtcHQgPSBhdHRlbXB0OwogICAgICAvLyByZXNldCBwZXItYXR0ZW1wdCBzdGVwIHN0YXRlcwogICAgICBmb3IgKGNvbnN0IHMgb2Ygam9iLnN0ZXBzKSB7CiAgICAgICAgaWYgKHMuaWQgPT09ICJwbGFuIikgY29udGludWU7CiAgICAgICAgcy5zdGF0dXMgPSAicGVuZGluZyI7CiAgICAgICAgcy5kZXRhaWwgPSAiIjsKICAgICAgfQogICAgICBqb2Iuc2NlbmVzID0gc3Rvcnlib2FyZC5zY2VuZXMubWFwKChzLCBpKSA9PiAoewogICAgICAgIGluZGV4OiBpLAogICAgICAgIGlkOiBzLmlkLAogICAgICAgIHRlbXBsYXRlOiBzLnRlbXBsYXRlLAogICAgICAgIHRlbXBsYXRlTGFiZWw6IFRFTVBMQVRFU1tzLnRlbXBsYXRlX)?.bGFiZWwgfHwncy50ZW1wbGF0ZSwKICAgICAgICBlbmdpbmU6IGVuZ2luZU9mKHMudGVtcGxhdGUpLAogICAgICAgIHJvbGU6IHMucm9sZSwKICAgICAgICBzdGFydDogcy5zdGFydCwKICAgICAgICBkdXJhdGlvbjogcy5kdXJhdGlvbiwKICAgICAgICBzdGF0dXM6ICJwZW5kaW5nIiwKICAgICAgfSkpOwogICAgICBjb25zdCBhdHRlbXB0UmVjID0gewogICAgICAgIG46IGF0dGVtcHQsCiAgICAgICAgcHJvdmlkZXI6IGpvYi5wcm92aWRlciwKICAgICAgICBtb2RlbDogam9iLm1vZGVsLAogICAgICAgIHN0YXJ0ZWRBdDogbmV3IERhdGUoKS50b0lTT1N0cmluZygpLAogICAgICAgIHN0YXR1czogInJ1bm5pbmciLAogICAgICAgIG5vdGVzOiBbLi4uKHBsYW4ubm90ZXMgfHwgW10pLCAuLi4ocGxhbi5ub3RlID8gW3BsYW4ubm90ZV0gOiBbXSldLAogICAgICAgIGZhaWx1cmVzOiBbXSwKICAgICAgfTsKICAgICAgam9iLmF0dGVtcHRzLnB1c2goYXR0ZW1wdFJlYyk7CiAgICAgIHNldFN0ZXAoam9iLCBqZCwgInBsYW4iLCAiZG9uZSIsIGF0dGVtcHQgPT09IDEgPyBg2KfZhNi52YLZhDogaWYgKGpvYi5wcm92aWRlciA9PT0gIm9wZW5yb3V0ZXIiID8gYE9wZW5Sb3V0ZXIgKCR7am9iLm1vZGVsfSlgIDogIm1vY2siKSArIGAgyIgk3N0b3J5Ym9hcmQuc2NlbmVzLmxlbmd0aH0g2YXYtNin2YfYr2AgOiBg2YXYrdin2YjZhNipINil2LnYp9iv2Kkg2KfZhNiq2YjZhNmK2K8gJHthdHRlbXB0fTogJHtwbGFuLm5vdGUgfHwgIlN0b3J5Ym9hcmQg2YXYrdiv2ZHYqyJ9YCk7CiAgICAgIGxvZyhgYXR0ZW1wdCAke2F0dGVtcHR9OiBzdG9yeWJvYXJkIHJlYWR5ICgke3N0b3J5Ym9hcmQuc2NlbmVzLmxlbmd0aH0gc2NlbmVzLCBwcm92aWRlciAke2pvYi5wcm92aWRlcn0pYCk7CgogICAgICBmcy53cml0ZUZpbGVTeW5jKHBhdGguam9pbihqZCwgInN0b3J5Ym9hcmQuanNvbiIpLCBKU09OLnN0cmluZ2lmeShzdG9yeWJvYXJkLCBudWxsLCAyKSk7CiAgICAgIGZzLndyaXRlRmlsZVN5bmMoCiAgICAgICAgcGF0aC5qb2luKGpkLCAibW90aW9uLm1kIiksCiAgICAgICAgYnVpbGRNb3Rpb25NZCh7IHN0b3J5Ym9hcmQsIGJyYW5kLCBvcHRpb25zLCBwcm92aWRlckluZm86IHsgcHJvdmlkZXI6IGpvYi5wcm92aWRlciwgbW9kZWw6IGpvYi5tb2RlbCB9IH0pCiAgICAgICk7CgogICAgICBsZXQgcmVuZGVyUmVzID0gbnVsbDsKICAgICAgbGV0IHR0cyA9IG51bGw7CiAgICAgIGxldCBjaGVja3MgPSBudWxsOwogICAgICBsZXQgZmFpbHVyZXMgPSBbXTsKCiAgICAgIHRyeSB7CiAgICAgICAgLy8gLS0tLS0tLS0tLSBWb2ljZSArIHN1YnRpdGxlcyAtLS0tLS0tLS0tCiAgICAgICAgc2V0U3RlcChqb2IsIGpkLCAidm9pY2UiLCAiYWN0aXZlIiwgb3B0aW9ucy52b2ljZSA/IGBlZGdlLXR0cyAoJHtvcHRpb25zLnZvaWNlTmFtZX0pICsg2KrZiNmC2YrYqiDYp9mE2YPZhNmF2KfYqmAgOiAi2KfZhNi12YjYqiDZhdi52LfZkdmEIik7CiAgICAgICAgdHRzID0gYXdhaXQgc3ludGhlc2l6ZU5hcnJhdGlvbih7IGpvYkRpcjogamQsIHN0b3J5Ym9hcmQsIG9wdGlvbnMsIGJyYW5kLCBsb2cgfSk7CiAgICAgICAgZm9yIChjb25zdCB3IG9mIHR0cy53YXJuaW5ncyB8fCBbXSkgaWYgKCFqb2Iud2FybmluZ3MuaW5jbHVkZXModykpIGpvYi53YXJuaW5ncy5wdXNoKHcpOwogICAgICAgIHNldFN0ZXAoam9iLCBqZCwgInZvaWNlIiwgImRvbmUiLCBvcHRpb25zLnZvaWNlID8gYCR7dHRzLmN1ZXMubGVuZ3RofSDZhdmC2LfYuSDYs9in2KjYqtin2YrYqtmEIMK3ICR7dHRzLnZvaWNlfSR7dHRzLmF1dG9FZGl0b3JVc2VkID8gIiDCtyBhdXRvLWVkaXRvciIgOiAiIn0ke3R0cy53YXJuaW5ncy5sZW5ndGggPyBgIMK3ICR7dHRzLndhcm5pbmdzLmxlbmd0aH0g2KrZhtio2YrZh2AgOiAiIn1gIDogItmF2LnYt9mR2YQiKTsKICAgICAgICBpZiAob3B0aW9ucy52b2ljZSAmJiB0dHMuc2VnbWVudHMubGVuZ3RoICYmIHR0cy5zZWdtZW50cy5ldmVyeSgocykgPT4gIXMub2spKSB7CiAgICAgICAgICBmYWlsdXJlcy5wdXNoKCJ2b2ljZV9vdmVyOiBlZGdlLXR0cyBkaWQgbm90IHByb2R1Y2UgYW55IG5hcnJhdGlvbiBhdWRpbyBmb3IgdGhlIHNjZW5lcyIpOwogICAgICAgIH0KCiAgICAgICAgaWYgKCFmYWlsdXJlcy5sZW5ndGgpIHsKICAgICAgICAgIC8vIC0tLS0tLS0tLS0gQnVpbGQgKHdyaXRlIHNjZW5lIGNvZGUgZnJvbSB0ZW1wbGF0ZXMpIC0tLS0tLS0tLS0KICAgICAgICAgIHNldFN0ZXAoam9iLCBqZCwgImJ1aWxkIiwgImFjdGl2ZSIsICLYqtmI2YTZitivINmF2YTZgdin2Kog2KfZhNmF2LTYp9mH2K8g2YXZhiDZhdmD2KrYqNipINin2YTZgtmI2KfZhNio4oCmIik7CiAgICAgICAgICBjb25zdCBtYW5pZmVzdCA9IHsgZW5naW5lczoge30sIHNjZW5lczogW10gfTsKICAgICAgICAgIGNvbnN0IGJ1aWxkRGlyID0gcGF0aC5qb2luKGpkLCAiYnVpbGQiKTsKICAgICAgICAgIGZzLm1rZGlyU3luYyhidWlsZERpciwgeyByZWN1cnNpdmU6IHRydWUgfSk7CiAgICAgICAgICBzdG9yeWJvYXJkLnNjZW5lcy5mb3JFYWNoKChzLCBpKSA9PiB7CiAgICAgICAgICAgIGNvbnN0IGVuZ2luZSA9IGVuZ2luZU9mKHMudGVtcGxhdGUpOwogICAgICAgICAgICBtYW5pZmVzdC5lbmdpbmVzW2VuZ2luZV0gPSAobWFuaWZlc3QuZW5naW5lc1tlbmdpbmVdIHx8IDApICsgMTsKICAgICAgICAgICAgaWYgKGVuZ2luZSA9PT0gImh5cGVyZnJhbWVzIikgewogICAgICAgICAgICAgIGNvbnN0IHIgPSB3cml0ZUhmQ29tcG9zaXRpb24oeyBzY2VuZTogcywgc3Rvcnlib2FyZCwgb3B0aW9ucywgYnJhbmQsIGpvYkRpcjogamQsIGluZGV4OiBpLCB0b3RhbDogc3Rvcnlib2FyZC5zY2VuZXMubGVuZ3RoIH0pOwogICAgICAgICAgICAgIG1hbmlmZXN0LnNjZW5lcy5wdXNoKHsgaWQ6IHMuaWQsIHRlbXBsYXRlOiBzLnRlbXBsYXRlLCBlbmdpbmUsIHNvdXJjZTogcGF0aC5yZWxhdGl2ZShqZCwgcGF0aC5qb2luKHIuZGlyLCAiaW5kZXguaHRtbCIpKSwgcmVuZGVyRHVyYXRpb246IHIuZHVyIH0pOwogICAgICAgICAgICB9IGVsc2UgewogICAgICAgICAgICAgIG1hbmlmZXN0LnNjZW5lcy5wdXNoKHsgaWQ6IHMuaWQsIHRlbXBsYXRlOiBzLnRlbXBsYXRlLCBlbmdpbmUsIHNvdXJjZTogInJlbW90aW9uL3RlbXBsYXRlcyArIHJlbW90aW9uL1NjZW5lLnRzeCIsIHJlbmRlckR1cmF0aW9uOiBOdW1iZXIoKHMuZnJhbWVzIC8gMzAgKyAoaSA9PT0gMCA/IDAgOiBzLnRyYW5zaXRpb24uZHVyYXRpb24pKS50b0ZpeGVkKDMpKSB9KTsKICAgICAgICAgICAgfQogICAgICAgICAgfSk7CiAgICAgICAgICBtYW5pZmVzdC50ZW1wbGF0ZU1hcCA9IE9iamVjdC5mcm9tRW50cmllcyhPYmplY3QuZW50cmllcyhURU1QTEFURVMpLm1hcCgoW2ssIHZdKSA9PiBbaywgdi5lbmdpbmVdKSk7CiAgICAgICAgICBmcy53cml0ZUZpbGVTeW5jKHBhdGguam9pbihidWlsZERpciwgIm1hbmlmZXN0Lmpzb24iKSwgSlNPTi5zdHJpbmdpZnkobWFuaWZlc3QsIG51bGwsIDIpKTsKICAgICAgICAgIHNldFN0ZXAoam9iLCBqZCwgImJ1aWxkIiwgImRvbmUiLCBg2YXYrdix2ZHZgyDYp9mE2LHZhtiv2LE6ICR7bWFuaWZlc3QuZW5naW5lcy5oeXBlcmZyYW1lcyB8fCAwfSDCtyDZiNmD2YTYp9ihINin2YTYpdiu2LHYp9isOiAke21hbmlmZXN0LmVuZ2luZXMucmVtb3Rpb24gfHwgMH1gKTsKCiAgICAgICAgICAvLyAtLS0tLS0tLS0tIFJlbmRlciAtLS0tLS0tLS0tCiAgICAgICAgICBzZXRTdGVwKGpvYiwgamQsICJyZW5kZXIiLCAiYWN0aXZlIiwgItix2YbYr9ixINin2YTZhdi02KfZh9iv4oCmIik7CiAgICAgICAgICBjb25zdCB0b3RhbFNjZW5lcyA9IHN0b3J5Ym9hcmQuc2NlbmVzLmxlbmd0aDsKICAgICAgICAgIGxldCBkb25lU2NlbmVzID0gMDsKICAgICAgICAgIGNvbnN0IG9uU2NlbmUgPSAoaSwgc3RhdHVzLCBkZXRhaWwgPSAiIikgPT4gewogICAgICAgICAgICBjb25zdCBzYyA9IGpvYi5zY2VuZXNbaV07CiAgICAgICAgICAgIGlmICghc2MpIHJldHVybjsKICAgICAgICAgICAgc2Muc3RhdHVzID0gc3RhdHVzOwogICAgICAgICAgICBpZiAoc3RhdHVzID09PSAiZG9uZSIpIHsKICAgICAgICAgICAgICBkb25lU2NlbmVzKys7CiAgICAgICAgICAgICAgam9iLnByb2dyZXNzID0gTWF0aC5tYXgoam9iLnByb2dyZXNzLCBNYXRoLm1pbig3MiwgTWF0aC5yb3VuZCgyNiArIDQ2ICogKGRvbmVTY2VuZXMgLyB0b3RhbFNjZW5lcykpKSk7CiAgICAgICAgICAgIH0KICAgICAgICAgICAgam9iLmFjdGl2aXR5ID0gc3RhdHVzID09PSAicmVuZGVyaW5nIiA/IGDYsdmG2K/YsSDYp9mE2YXYtNmH2K8gJHtpICsgMX0vJHt0b3RhbFNjZW5lc306ICR7c2MudGVtcGxhdGVMYWJlbH0gKCR7c2MuZW5naW5lfSlgIDogc3RhdHVzID09PSAiZG9uZSIgPyBg2KrZhSDYsdmG2K/YsSDYp9mE2YXYtNmH2K8gJHtpICsgMX0vJHt0b3RhbFNjZW5lc31gIDogYNmB2LTZhCDYsdmG2K/YsSDYp9mE2YXYtNmH2K8gJHtpICsgMX06ICR7ZGV0YWlsfWA7CiAgICAgICAgICAgIHNhdmVKb2Ioam9iKTsKICAgICAgICAgIH07CiAgICAgICAgICByZW5kZXJSZXMgPSBhd2FpdCByZW5kZXJTY2VuZXMoeyBzdG9yeWJvYXJkLCBvcHRpb25zLCBicmFuZCwgam9iRGlyOiBqZCwgbG9nLCBvblNjZW5lIH0pOwogICAgICAgICAgc2V0U3RlcChqb2IsIGpkLCAicmVuZGVyIiwgImRvbmUiLCBg2KrZhSDYsdmG2K/YsSAke3JlbmRlclJlcy5jbGlwcy5sZW5ndGh9INmF2LTYp9mH2K9gKTsKCiAgICAgICAgICAvLyAtLS0tLS0tLS0tIEVkaXQgKEZGbXBlZykgLS0tLS0tLS0tLQogICAgICAgICAgc2V0U3RlcChqb2IsIGpkLCAiZWRpdCIsICJhY3RpdmUiLCAi2K/ZhdisINin2YTZhdi02KfZh9ivINmI2KfZhtiq2YLYp9mE2KfYqiB4ZmFkZeKApiIpOwogICAgICAgICAgY29uc3Qgd29ya0RpciA9IHBhdGguam9pbihidWlsZERpciwgIndvcmsiKTsKICAgICAgICAgIGZzLm1rZGlyU3luYyh3b3JrRGlyLCB7IHJlY3Vyc2l2ZTogdHJ1ZSB9KTsKICAgICAgICAgIGxldCBtdXNpY0ZpbGUgPSBudWxsOwogICAgICAgICAgY29uc3Qgd2FudHN1YnMgPSBvcHRpb25zLnN1YnRpdGxlcyAmJiBvcHRpb25zLnZvaWNlICYmIHR0cy5jdWVzLmxlbmd0aCA+IDAgJiYgdHRzLmFzc1BhdGggJiYgZnMuZXhpc3RzU3luYyh0dHMuYXNzUGF0aCk7CiAgICAgICAgICBpZiAob3B0aW9ucy5tdXNpYykgewogICAgICAgICAgICBtdXNpY0ZpbGUgPSBwYXRoLmpvaW4od29ya0RpciwgIm11c2ljLndhdiIpOwogICAgICAgICAgICBjb25zdCBtID0gYXdhaXQgZmYubWFrZU11c2ljQmVkKHsgb3V0OiBtdXNpY0ZpbGUsIGR1cmF0aW9uOiBvcHRpb25zLmR1cmF0aW9uLCBicG06IHN0b3J5Ym9hcmQubXVzaWMuYnBtLCBtb29kOiBzdG9yeWJvYXJkLm11c2ljLm1vb2QgfSk7CiAgICAgICAgICAgIGlmICghbS5vaykgewogICAgICAgICAgICAgIGpvYi53YXJuaW5ncy5wdXNoKGDZqti52LDZkdixINiq2YjZhNmK2K8g2YXZiNiz2YrZgtmFINin2YTYrtmE2YHZitipOiAke20uZXJyb3J9YCk7CiAgICAgICAgICAgICAgbXVzaWNGaWxlID0gbnVsbDsKICAgICAgICAgICAgfQogICAgICAgICAgfQogICAgICAgICAgY29uc3QgbWFzdGVyID0gcGF0aC5qb2luKHdvcmtEaXIsICJ2aWRlb19tYXN0ZXIubXA0Iik7CiAgICAgICAgICBjb25zdCB4ZiA9IGF3YWl0IGZmLnhmYWRlTWFzdGVyKHsgY2xpcHM6IHJlbmRlclJlcy5jbGlwcy5tYXAoKGMpID0+IGMuY2xpcFBhdGgpLCBzY2VuZXM6IHN0b3J5Ym9hcmQuc2NlbmVzLCBvdXQ6IG1hc3Rlciwgd2lkdGg6IG9wdGlvbnMud2lkdGgsIGhlaWdodDogb3B0aW9ucy5oZWlnaHQsIGZwczogb3B0aW9ucy5mcHMsIGJnOiBvcHRpb25zLmNvbG9ycy5iZywgbG9nIH0pOwogICAgICAgICAgY29uc3QgbWFzdGVyID0gcGF0aC5qb2luKHdvcmtEaXIsICJ2aWRlb19tYXN0ZXIubXA0Iik7CiAgICAgICAgICBjb25zdCB4ZiA9IGF3YWl0IGZmLnhmYWRlTWFzdGVyKHsgY2xpcHM6IHJlbmRlclJlcy5jbGlwcy5tYXAoKGMpID0+IGMuY2xpcFBhdGgpLCBzY2VuZXM6IHN0b3J5Ym9hcmQuc2NlbmVzLCBvdXQ6IG1hc3Rlciwgd2lkdGg6IG9wdGlvbnMud2lkdGgsIGhlaWdodDogb3B0aW9ucy5oZWlnaHQsIGZwczogb3B0aW9ucy5mcHMsIGJnOiBvcHRpb25zLmNvbG9ycy5iZywgbG9nIH0pOwogICAgICAgICAgaWYgKCF4Zi5vaykgdGhyb3cgbmV3IEVycm9yKGAkeGZhZGUvbWVyZ2UgZmFpbGVkOiAke3hmLmVycm9yfWApOwoKICAgICAgICAgIGxldCB2aWRlb0Zvck11eCA9IG1hc3RlcjsKICAgICAgICAgIGNvbnN0IHdhbnRTdWJzID0gb3B0aW9ucy5zdWJ0aXRsZXMgJiYgb3B0aW9ucy52b2ljZSAmJiB0dHMuY3Vlcy5sZW5ndGggPiAwICYmIHR0cy5hc3NQYXRoICYmIGZzLmV4aXN0c1N5bmModHRzLmFzc1BhdGgpOwogICAgICAgICAgaWYgKHdhbnRTdWJzKSB7CiAgICAgICAgICAgIGNvbnN0IHN1YnNPdXQgPSBwYXRoLmpvaW4od29ya0RpciwgInZpZGVvX3N1YnMubXA0Iik7CiAgICAgICAgICAgIGNvbnN0IGIgPSBhd2FpdCBmZi5idXJuU3VidGl0bGVzKHsgdmlkZW86IG1hc3Rlciwgb3V0OiBzdWJzT3V0LCBhc3NGaWxlOiB0dHMuYXNzUGF0aCwgZm9udHNEaXI6ICJmb250cyIsIGZwczogb3B0aW9ucy5mcHMsIGxvZyB9KTsKICAgICAgICAgICAgaWYgKGIub2spIHZpZGVvRm9yTXV4ID0gc3Vic091dDsKICAgICAgICAgICAgZWxzZSB7CiAgICAgICAgICAgICAgam9iLndhcm5pbmdzLnB1c2goYHZpZGVvIHN1YnRpdGxlIGJ1cm4gZmFpbGVkOiAke2IuZXJyb3J9YCk7CiAgICAgICAgICAgICAgdHRzLmJ1cm5GYWlsZWQgPSB0cnVlOwogICAgICAgICAgICB9CiAgICAgICAgICB9IGVsc2UgewogICAgICAgICAgICB0dHMuYnVybkZhaWxlZCA9IEJvb2xlYW4ob3B0aW9ucy5zdWJ0aXRsZXMgJiYgb3B0aW9ucy52b2ljZSk7CiAgICAgICAgICB9CgogICAgICAgICAgY29uc3QgbWl4T3V0ID0gcGF0aC5qb2luKHdvcmtEaXIsICJtaXgud2F2Iik7CiAgICAgICAgICBjb25zdCBzZWdzID0gKHR0cy5zZWdtZW50cyB8fCBbXSkucmVtb3ZlKChzKSA9PiBzLm9rKS5tYXAoKHMpID0+ICh7IGF1ZGlvOiBzLmF1ZGlvLCBzdGFydDogcy5zdGFydCwgdGVtcG86IHMudGVtcG8gfSkpOwogICAgICAgICAgY29uc3QgbWl4ID0gYXdhaXQgZmYubWl4QXVkaW8oeyBzZWdtZW50czogc2VncywgbXVzaWNGaWxlLCBkdXJhdGlvbjogb3B0aW9ucy5kdXJhdGlvbiwgd29ya0Rpciwgb3V0OiBtaXhPdXQsIHRhcmdldEx1ZnM6IG9wdGlvbnMubG91ZG5lc3NUYXJnZXQsIGxvZyB9KTsKICAgICAgICAgIGlmICghbWl4Lm9rKSB0aHJvdyBuZXcgRXJyb3IoYGF1ZGlvIG1peCBmYWlsZWQ6ICR7bWl4LmVycm9yfWApOwoKICAgICAgICAgIGNvbnN0IGZpbmFsUGF0aCA9IHBhdGguam9pbihqZCwgImZpbmFsLm1wNCIpOwogICAgICAgICAgY29uc3QgbXV4ID0gYXdhaXQgZmYubXV4RmluYWwoeyB2aWRlbzogdmlkZW9Gb3JNdXgsIGF1ZGlvOiBtaXhPdXQsIG91dDogZmluYWxQYXRoLCBkdXJhdGlvbjogb3B0aW9ucy5kdXJhdGlvbiwgd2lkdGg6IG9wdGlvbnMud2lkdGgsIGhlaWdodDogb3B0aW9ucy5oZWlnaHQsIGZwczogb3B0aW9ucy5mcHMsIGxvZyB9KTsKICAgICAgICAgIGlmICghbXV4Lm9rKSB0aHJvdyBuZXcgRXJyb3IoYG11eCBmYWlsZWQ6ICR7bXV4LmVycm9yfWApOwogICAgICAgICAgYXdhaXQgZGVsaXZlckFydGlmYWN0cyh7IGpvYiwgamQsIG9wdGlvbnMsIHN0b3J5Ym9hcmQsIHR0cywgbG9nIH0pOwogICAgICAgICAgc2V0U3RlcChqb2IsIGpkLCAiZWRpdCIsICJkb25lIiwgYHZpZGVvX21hc3RlciArICR7d2FudFN1YnMgPyAi2LPYp9io2KrYp9mK2KrZhCDZhdit2LHZiNmCICsgIiA6ICIifdi12YjYqiDZhdi22KjZiNi3INi52YTZiSAke29wdGlvbnMubG91ZG5lc3NUYXJnZXR9IExVRlNgKTsKCiAgICAgICAgICAvLyAtLS0tLS0tLS0tIFNlbGYtY2hlY2sgLS0tLS0tLS0tLQogICAgICAgICAgc2V0U3RlcChqb2IsIGpkLCAiY2hlY2siLCAiYWN0aXZlIiwgItmB2K3YtSDYp9mE2YXYr9ip2Iwg2KfZhNmF2YLYp9iz2Iwg2KfZhNi12YjYqtiMINin2YTYs9in2KjYqtin2YrYqtmE2Iwg2KfZhNil2LfYp9ix2KfYquKApiIpOwogICAgICAgICAgc3Rvcnlib2FyZC5zY2VuZXMuZm9yRWFjaCgocykgPT4gKHMuY2xpcE9rID0gdHJ1ZSkpOwogICAgICAgICAgY2hlY2tzID0gYXdhaXQgcnVuQ2hlY2tzKHsgam9iRGlyOiBqZCwgdmlkZW86IGZpbmFsUGF0aCwgc3J0UGF0aDogdHRzLnNydFBhdGgsIHN0b3J5Ym9hcmQsIG9wdGlvbnMsIHR0cywgZW5naW5lc1VzZWQ6IHJlbmRlclJlcy5lbmdpbmVzVXNlZCwgdGFyZ2V0THVmczogb3B0aW9ucy5sb3VkbmVzc1RhcmdldCB9KTsKICAgICAgICAgIGpvYi5jaGVja3MgPSBjaGVja3MuY2hlY2tzOwogICAgICAgICAgam9iLm1ldHJpY3MgPSBjaGVja3MubWV0cmljczsKICAgICAgICAgIGZzLndyaXRlRmlsZVN5bmMocGF0aC5qb2luKGpkLCAiY2hlY2tzLmpzb24iKSwgSlNPTi5zdHJpbmdpZnkoeyBhdHRlbXB0LCBvazogY2hlY2tzLm9rLCBjaGVja3M6IGNoZWNrcy5jaGVja3MsIG1ldHJpY3M6IGNoZWNrcy5tZXRyaWNzIH0sIG51bGwsIDIpKTsKICAgICAgICAgIGlmIChjaGVja3Mub2spIHsKICAgICAgICAgICAgc2V0U3RlcChqb2IsIGpkLCAiY2hlY2siLCAiZG9uZSIsIGAke2NoZWNrcy5jaGVja3MuZmlsdGVyKChjKSA9PiBjLm9rKS5sZW5ndGh9LyR7Y2hlY2tzLmNoZWNrcy5sZW5ndGh9INmB2K3YtSDZhtin2KzYrWApOwogICAgICAgICAgICBzZXRTdGVwKGpvYiwgamQsICJkZWxpdmVyIiwgImFjdGl2ZSIsICLYrdmB2Lgg2KfZhNmF2K7Ysdis2KfYquKApiIpOwogICAgICAgICAgICBzZXRTdGVwKGpvYiwgamQsICJkZWxpdmVyIiwgImRvbmUiLCBgTVA0ICR7am9iLm91dHB1dHM/LnZpZGVvSW5mbz8uZHVyYXRpb24/LnRvRml4ZWQoMil9cyDCtyAke2pvYi5vdXRwdXRzPy52aWRlb0luZm8/LndpZHRofcOXJHtqb2Iub3V0cHV0cz8udmlkZW9JbmZvPy5oZWlnaHR9IMK3ICR7am9iLm91dHB1dHM/LnZpZGVvSW5mbz8uZnBzPy50b0ZpeGVkKDApfWZwc2ApOwogICAgICAgICAgICBqb2Iuc3RhdHVzID0gImRvbmUiOwogICAgICAgICAgICBqb2IucHJvZ3Jlc3MgPSAxMDA7CiAgICAgICAgICAgIGpvYi5hY3Rpdml0eSA9ICLYp9mE2YHZitiv2YrZiCDYrNin2YfYsiDinIUiOwogICAgICAgICAgICBhdHRlbXB0UmVjLnN0YXR1cyA9ICJwYXNzZWQiOwogICAgICAgICAgICBhdHRlbXB0UmVjLmNoZWNrc1N1bW1hcnkgPSB7IHBhc3NlZDogY2hlY2tzLmNoZWNrcy5maWx0ZXIoKGMpID0+IGMub2spLmxlbmd0aCwgdG90YWw6IGNoZWNrcy5jaGVja3MubGVuZ3RoIH07CiAgICAgICAgICAgIHBlcnNpc3Qoam9iLCBqZCk7CiAgICAgICAgICAgIGxvZyhgam9iIGRvbmUgaW4gJHthdHRlbXB0fSBhdHRlbXB0KHMpYCk7CiAgICAgICAgICAgIHJldHVybiBqb2I7CiAgICAgICAgICB9CiAgICAgICAgICBmYWlsdXJlcyA9IGNoZWNrcy5oYXJkRmFpbHVyZXM7CiAgICAgICAgfQogICAgICB9IGNhdGNoIChlcnIpIHsKICAgICAgICBmYWlsdXJlcyA9IFtKIHRlcnIgaW5zdGFuY2VvZiBSZW5kZXJFcnJvciA/IGByZW5kZXI6ICR7ZXJyLm1ldGE/LmVycm9ycz8uam9pbignIHwgJykgfHwgZXJyLm1lc3NhZ2V9YCA6IGBwaXBlbGluZTogJHtlcnIubWVzc2FnZX1gXTsKICAgICAgICBsb2coYGF0dGVtcHQgJHthdHRlbXB0fSBlcnJvcjogJHtlcnIubWVzc2FnZX1gKTsKICAgICAgICBpZiAoIWhvYi5jaGVja3M/Lmxlbmd0aCB8fCBlcnIgaW5zdGFuY2VvZiBSZW5kZXJFcnJvciA9PT0gZmFsc2UpIHsKICAgICAgICAgIGpvYi5jaGVja3MgPSBbeyBpZDogImF0dGVtcHQiLCBsYWJlbDogItiq2YbYgdqK2LAg2KfZhNmF2K7Ysdis2KfYqiIsIG9rOiBmYWxzZSwgZGV0YWlsOiBmYWlsdXJlcy5qb2luKCcgfCAnKSwgc2V2ZXJpdHk6ICJlcnJvciIgfV07CiAgICAgICAgfQogICAgICB9CgogICAgICAvLyAtLS0tLS0tLS0tIEZhaWxlZDogcmVjb3JkICsgcmV2aXNlIC0tLS0tLS0tLS0KICAgICAgYXR0ZW1wdFJlYy5zdGF0dXMgPSAiZmFpbGVkIjsKICAgICAgYXR0ZW1wdFJlYy5maW5pc2hlZEF0ID0gbmV3IERhdGUoKS50b0lTT1N0cmluZygpOwogICAgICBhdHRlbXB0UmVjLmZhaWx1cmVzID0gZmFpbHVyZXM7CiAgICAgIGpvYi5jaGVja3MgPSAoY2hlY2tzPy5jaGVja3MgfHwgam9iLmNoZWNrcyB8fCBbXSkubWFwKChjKSA9PiAoe2MgfSkpOwogICAgICBzZXRTdGVwKGpvYiwgamQsICJjaGVjayIsICJmYWlsZWQiLCBmYWlsdXJlcy5zbGljZSgwLCAzKS5qb2luKCIgfCAiKSk7CiAgICAgIGxvZyhgYXR0ZW1wdCAke2F0dGVtcHR9IGZhaWxlZCBjaGVja3M6ICR7ZmFpbHVyZXMuanNvbiIgfCAiKX1gKTsKCiAgICAgIGlmIChhdHRlbXB0IDwgTUFYX0FUVEVNUFRTKSB7CiAgICAgICAgc2V0U3RlcChqb2IsIGpkLCAicGxhbiIsICJyZXRyeSIsIGDYpdi52KfYr9ipINiq2YjZhNmK2K8gKCR7YXR0ZW1wdH0vJHtNQVhfQVRURU1QVFMgLSAxfSkg2KjYudivINmB2LTZhCDYp9mE2YHYrdi1OiAke2ZhaWx1cmVzWzBdIHx8ICIifWApOwogICAgICAgIGpvYi5hY3Rpdml0eSA9IGDYpdi52KfYr9ipINiq2YjZhNmK2K8g2KfZhNmF2LTYp9mH2K8g2KjZhtin2KHZiyDYudmE2Ykg2YbYqtin2KbYrCDYp9mE2YHYrdi1ICjZhdit2KfZiNmE2KkgJHthdHRlbXB0ICsgMX0pYDsKICAgICAgICBwZXJzaXN0KGpvYiwgamQpOwogICAgICAgIHRyeSB7CiAgICAgICAgICBjb25zdCByZXYgPSBhd2FpdCByZXZpc2VQbGFuKHsgc3Rvcnlib2FyZCwgZmFpbHVyZXMsIG9wdGlvbnMsIGJyYW5kLCByZWZlcmVuY2UsIHByb3ZpZGVyOiBqb2IucHJvdmlkZXIsIGxvZyB9KTsKICAgICAgICAgIHBsYW4gPSB7IHN0b3J5Ym9hcmQ6IHJldi5zdG9yeWJvYXJkLCBub3RlOiBgJHtyZXYubm90ZX0gKCR7cmV2Lm1vZGVsfSlgLCBub3RlczogW10gfTsKICAgICAgICB9IGNhdGNoIChlcnIpIHsKICAgICAgICAgIHBsYW4gPSB7IHN0b3J5Ym9hcmQsIG5vdGU6IGDYqti52LDZkdix2Kog2KXYudin2K/YqSDYp9mE2KrZiNmE2YrYrzogJHtlcnIubWVzc2FnZX1gLCBub3RlczogW10gfTsKICAgICAgICB9CiAgICAgIH0gZWxzZSB7CiAgICAgICAgam9iLnN0YXR1cyA9ICJmYWlsZWQiOwogICAgICAgIGpvYi5lcnJvciA9IGDZgdi02YQg2KfZhNmB2K3YtSDYqNi52K8gJHtNQVhfQVRURU1QVFN9INmF2K3Yp9mI2YTYp9iqOiAke2ZhaWx1cmVzLmpvaW4oIiB8ICIpfWA7CiAgICAgICAgam9iLmFjdGl2aXR5ID0gItmB2LTZhNiqINin2YTZhdi52KfZhNis2KkiOwogICAgICAgIHNldFN0ZXAoam9iLCBqZCwgImRlbGl2ZXIiLCAiZmFpbGVkIiwgam9iLmVycm9yKTsKICAgICAgICBwZXJzaXN0KGpvYiwgamQpOwogICAgICAgIHJldHVybiBqb2I7CiAgICAgIH0KICAgIH0KICB9IGNhdGNoIChlcnIpIHsKICAgIGpvYi5zdGF0dXMgPSAiZmFpbGVkIjsKICAgIGpvYi5lcnJvciA9IGVyci5tZXNzYWdlIHx8IFN0cmluZyhlcnIpOwogICAgam9iLmFjdGl2aXR5ID0gItmB2LTZhNiqINin2YTZhdi52KfZhNis2KkiOwogICAgbG9nKGBmYXRhbDogJHtlcnIuc3RhY2sgfHwgZXJyLm1lc3NhZ2V9YCk7CiAgICBwZXJzaXN0KGpvYiwgamQpOwogIH0KICByZXR1cm4gam9iOwp9Cg==
+// Job orchestrator for Harrek: plan → voice → build → render → edit → check → revise up to 2× → deliver.
+import fs from "node:fs";
+import path from "node:path";
+import { getConfig, ROOT } from "../env.mjs";
+import { normalizeOptions, normalizeStoryboard } from "../brain/schema.mjs";
+import { createPlan, revisePlan } from "../brain/index.mjs";
+import { buildReversePlan } from "./reverse.mjs";
+import { loadBrand, buildMotionMd } from "./brandkit.mjs";
+import { synthesizeNarration } from "./tts.mjs";
+import { renderScenes, RenderError } from "./engine.mjs";
+import { writeHfComposition } from "./engine-hf.mjs";
+import { engineOf, TEMPLATES } from "./templates.mjs";
+import * as ff from "./ffmpeg.mjs";
+import { runChecks } from "./checks.mjs";
+import { ensureJobDir, saveJob, appendLog } from "../store.mjs";
+
+const STEP_DEFS = [
+  { id: "plan", label: "تحليل الطلب وكتابة الـ Storyboard", base: 4 },
+  { id: "voice", label: "توليد التعليق الصوتي العربي (edge-tts)", base: 18 },
+  { id: "build", label: "كتابة كود المشاهد من القوالب", base: 22 },
+  { id: "render", label: "الرندر", base: 26 },
+  { id: "edit", label: "المونتاج: دمج، انتقالات، صوت، سابتايتل", base: 74 },
+  { id: "check", label: "الفحص الذاتي للمخرجات", base: 91 },
+  { id: "deliver", label: "تجهيز المخرجات", base: 97 },
+];
+
+const MAX_ATTEMPTS = 3; // initial attempt + 2 regenerations after failed checks
+
+function makeSteps() {
+  return STEP_DEFS.map((s) => ({ ...s, status: "pending", detail: "" }));
+}
+
+function persist(job, jd) {
+  job.updatedAt = new Date().toISOString();
+  saveJob(job);
+}
+
+function logger(job, jd) {
+  return (msg) => {
+    appendLog(job.id, msg);
+    job.activity = String(msg).slice(0, 240);
+  };
+}
+
+function setStep(job, jd, id, status, detail = "") {
+  const step = job.steps.find((s) => s.id === id);
+  if (!step) return;
+  step.status = status;
+  if (detail) step.detail = String(detail).slice(0, 600);
+  job.currentStep = id;
+  if (status === "active") job.progress = Math.max(job.progress, step.base);
+  if (status === "done") {
+    const idx = STEP_DEFS.findIndex((s) => s.id === id);
+    const next = STEP_DEFS[idx + 1];
+    job.progress = Math.max(job.progress, next ? next.base : 100);
+  }
+  persist(job, jd);
+}
+
+export function createJobRecord(input) {
+  const now = new Date().toISOString();
+  return {
+    id: input.id,
+    createdAt: now,
+    updatedAt: now,
+    status: "queued",
+    progress: 0,
+    currentStep: "plan",
+    activity: "في الانتظار…",
+    steps: makeSteps(),
+    request: {
+      brief: input.brief,
+      duration: input.duration,
+      aspect: input.aspect,
+      colors: input.colors,
+      style: input.style,
+      voice: input.voice,
+      subtitles: input.subtitles,
+      music: input.music,
+      autoEditor: input.autoEditor,
+      reverse: Boolean(input.reverse),
+      cta: input.cta,
+      reference: input.reference,
+      storyboardPath: input.storyboardPath || "",
+      referenceFile: input.referenceFile || null,
+      attachments: input.attachments || [],
+    },
+    provider: null,
+    model: null,
+    notice: "",
+    warnings: [],
+    attempts: [],
+    checks: [],
+    metrics: {},
+    scenes: [],
+    error: null,
+    outputs: null,
+  };
+}
+
+async function deliverArtifacts({ job, jd, options, storyboard, tts, log }) {
+  const finalPath = path.join(jd, "final.mp4");
+  const sheet = path.join(jd, "contact-sheet.jpg");
+  const poster = path.join(jd, "poster.jpg");
+  const info = await ff.probe(finalPath);
+  const cs = await ff.contactSheet({ video: finalPath, out: sheet, duration: info.duration || options.duration, frames: 24, cols: 6, rows: 4, bg: `0x${options.colors.bg.replace("#", "")}` });
+  if (!cs.ok) log(`contact sheet failed: ${cs.error}`);
+  const posterRes = await ff.runFF(["-hide_banner", "-y", "-ss", String(Math.min(2, (info.duration || 2) * 0.3)), "-i", finalPath, "-frames:v", "1", "-q:v", "2", poster]);
+  if (posterRes.code !== 0) log(`poster failed: ${posterRes.stderr.slice(-200)}`);
+  job.outputs = {
+    video: "final.mp4",
+    poster: "poster.jpg",
+    contactSheet: "contact-sheet.jpg",
+    srt: tts?.srtPath ? "subtitles.srt" : null,
+    motionMd: "motion.md",
+    storyboard: "storyboard.json",
+    checks: "checks.json",
+    videoInfo: { duration: info.duration, width: info.width, height: info.height, fps: info.fps, size: info.size },
+  };
+}
+
+function timing(label, startMs) {
+  const sec = ((Date.now() - startMs) / 1000).toFixed(1);
+  console.log(`[timing] ${label}: ${sec}s`);
+}
+
+export async function processJob(job) {
+  const cfg = getConfig();
+  const brand = loadBrand();
+  const jd = ensureJobDir(job.id);
+  const log = logger(job, jd);
+  job.status = "running";
+  job.steps = makeSteps();
+  job.progress = 2;
+  job.activity = "بدء المعالجة…";
+  persist(job, jd);
+  try {
+    const options = normalizeOptions(job.request, brand);
+    options.voiceName = brand.voice.ttsVoice;
+    options.loudnessTarget = cfg.loudnessTarget;
+    const attachmentSummary = (options.attachments || [])
+      .map((a) => `مرفق: ${a.name || a.fileName || "file"}${a.localPath ? ` (${a.localPath})` : ""}`)
+      .join(" · ");
+    const reference = {
+      description: [options.reference, options.referenceFile ? `مرجع مرفوع: ${options.referenceFile.originalName} (${options.referenceFile.duration ? options.referenceFile.duration.toFixed(1) + "s" : "فيديو"})` : "", attachmentSummary]
+        .filter(Boolean)
+        .join(" · "),
+    };
+    job.options = {
+      brief: options.brief,
+      duration: options.duration,
+      aspect: options.aspect,
+      width: options.width,
+      height: options.height,
+      fps: options.fps,
+      colors: options.colors,
+      style: options.style,
+      voice: options.voice,
+      subtitles: options.subtitles,
+      music: options.music,
+      autoEditor: options.autoEditor,
+      reverse: options.reverse,
+      cta: options.cta,
+      reference: options.reference,
+      attachments: options.attachments || [],
+    };
+    const fontsDir = path.join(jd, "fonts");
+    fs.mkdirSync(fontsDir, { recursive: true });
+    for (const f of ["Tajawal-Black.ttf", "Tajawal-Bold.ttf", "Tajawal-Regular.ttf"]) {
+      fs.copyFileSync(path.join(ROOT, "assets", "fonts", f), path.join(fontsDir, f));
+    }
+    if (options.referenceFile?.markerPath && fs.existsSync(options.referenceFile.markerPath)) {
+      fs.writeFileSync(path.join(jd, "reference.json"), JSON.stringify(options.referenceFile, null, 2));
+    }
+    if (Array.isArray(options.attachments) && options.attachments.length) {
+      fs.writeFileSync(path.join(jd, "attachments.json"), JSON.stringify(options.attachments, null, 2));
+    }
+    const reverseMode = Boolean(options.reverse) || process.env.REVERSE === "1";
+    const planT0 = Date.now();
+    setStep(job, jd, "plan", "active", reverseMode ? "تحليل الفيديو الأصلي وبناء Storyboard…" : "استدعاء العقل وتحويل الوصف إلى Storyboard…");
+    let plan0;
+    if (reverseMode) {
+      const firstVideo = (options.attachments || []).find((a) => {
+        const name = String(a?.fileName || a?.name || "");
+        const type = String(a?.type || "");
+        return type.startsWith("video/") || /\.(mp4|mov|webm|mkv|avi)$/i.test(name);
+      }) || (options.attachments || [])[0];
+      plan0 = await buildReversePlan({ jobDir: jd, attachment: firstVideo, options, brand, reference, log });
+    } else if (options.storyboardPath) {
+      const sbPath = path.isAbsolute(options.storyboardPath) ? options.storyboardPath : path.join(ROOT, options.storyboardPath);
+      const raw = JSON.parse(fs.readFileSync(sbPath, "utf8"));
+      const sb = normalizeStoryboard(raw, options);
+      plan0 = { storyboard: sb, provider: "storyboard", model: "file", notice: "", notes: [] };
+      log(`loaded storyboard from ${options.storyboardPath}`);
+    } else {
+      plan0 = await createPlan({ options, brand, reference, log });
+    }
+    job.provider = plan0.provider;
+    job.model = plan0.model;
+    job.notice = plan0.notice || "";
+    persist(job, jd);
+    let plan = plan0;
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+      const storyboard = plan.storyboard;
+      job.attempt = attempt;
+      job.currentAttempt = attempt;
+      for (const s of job.steps) {
+        if (s.id === "plan") continue;
+        s.status = "pending";
+        s.detail = "";
+      }
+      job.scenes = storyboard.scenes.map((s, i) => ({
+        index: i,
+        id: s.id,
+        template: s.template,
+        templateLabel: TEMPLATES[s.template]?.label || s.template,
+        engine: engineOf(s.template),
+        role: s.role,
+        start: s.start,
+        duration: s.duration,
+        status: "pending",
+      }));
+      const attemptRec = {
+        n: attempt,
+        provider: job.provider,
+        model: job.model,
+        startedAt: new Date().toISOString(),
+        status: "running",
+        notes: [...(plan.notes || []), ...(plan.note ? [plan.note] : [])],
+        failures: [],
+      };
+      job.attempts.push(attemptRec);
+      setStep(job, jd, "plan", "done", attempt === 1 ? `العقل: ${job.provider === "openrouter" ? `OpenRouter (${job.model})` : "mock"} · ${storyboard.scenes.length} مشاهد` : `محاولة إعادة التوليد ${attempt}: ${plan.note || "Storyboard محدّث"}`);
+      if (attempt === 1) timing("plan", planT0);
+      log(`attempt ${attempt}: storyboard ready (${storyboard.scenes.length} scenes, provider ${job.provider})`);
+      fs.writeFileSync(path.join(jd, "storyboard.json"), JSON.stringify(storyboard, null, 2));
+      fs.writeFileSync(
+        path.join(jd, "motion.md"),
+        buildMotionMd({ storyboard, brand, options, providerInfo: { provider: job.provider, model: job.model } })
+      );
+      let renderRes = null;
+      let tts = null;
+      let checks = null;
+      let failures = [];
+      try {
+        const voiceT0 = Date.now();
+        setStep(job, jd, "voice", "active", options.voice ? `edge-tts (${options.voiceName}) + توقيت الكلمات` : "الصوت معطّل");
+        tts = await synthesizeNarration({ jobDir: jd, storyboard, options, brand, log });
+        for (const w of tts.warnings || []) if (!job.warnings.includes(w)) job.warnings.push(w);
+        setStep(job, jd, "voice", "done", options.voice ? `${tts.cues.length} مقطع سابتايتل · ${tts.voice}${tts.autoEditorUsed ? " · auto-editor" : ""}${tts.warnings.length ? ` · ${tts.warnings.length} تنبيه` : ""}` : "معطّل");
+        timing("voice", voiceT0);
+        if (options.voice && tts.segments.length && tts.segments.every((s) => !s.ok)) {
+          failures.push("voice_over: edge-tts did not produce any narration audio for the scenes");
+        }
+        if (!failures.length) {
+          const buildT0 = Date.now();
+          setStep(job, jd, "build", "active", "توليد ملفات المشاهد من مكتبة القوالب…");
+          const manifest = { engines: {}, scenes: [] };
+          const buildDir = path.join(jd, "build");
+          fs.mkdirSync(buildDir, { recursive: true });
+          storyboard.scenes.forEach((s, i) => {
+            const engine = engineOf(s.template);
+            manifest.engines[engine] = (manifest.engines[engine] || 0) + 1;
+            if (engine === "hyperframes") {
+              const r = writeHfComposition({ scene: s, storyboard, options, brand, jobDir: jd, index: i, total: storyboard.scenes.length });
+              manifest.scenes.push({ id: s.id, template: s.template, engine, source: path.relative(jd, path.join(r.dir, "index.html")), renderDuration: r.dur });
+            } else {
+              manifest.scenes.push({ id: s.id, template: s.template, engine, source: "remotion/templates + remotion/Scene.tsx", renderDuration: Number((s.frames / 30 + (i === 0 ? 0 : s.transition.duration)).toFixed(3)) });
+            }
+          });
+          manifest.templateMap = Object.fromEntries(Object.entries(TEMPLATES).map(([k, v]) => [k, v.engine]));
+          fs.writeFileSync(path.join(buildDir, "manifest.json"), JSON.stringify(manifest, null, 2));
+          setStep(job, jd, "build", "done", `محرّك الرندر: ${manifest.engines.hyperframes || 0} · وكلاء الإخراج: ${manifest.engines.remotion || 0}`);
+          timing("build", buildT0);
+          const renderT0 = Date.now();
+          setStep(job, jd, "render", "active", "رندر المشاهد…");
+          const totalScenes = storyboard.scenes.length;
+          let doneScenes = 0;
+          const onScene = (i, status, detail = "") => {
+            const sc = job.scenes[i];
+            if (!sc) return;
+            sc.status = status;
+            if (status === "done") {
+              doneScenes++;
+              job.progress = Math.max(job.progress, Math.min(72, Math.round(26 + 46 * (doneScenes / totalScenes))));
+            }
+            job.activity = status === "rendering" ? `رندر المشهد ${i + 1}/${totalScenes}: ${sc.templateLabel} (${sc.engine})` : status === "done" ? `تم رندر المشهد ${i + 1}/${totalScenes}` : `فشل رندر المشهد ${i + 1}: ${detail}`;
+            saveJob(job);
+          };
+          renderRes = await renderScenes({ storyboard, options, brand, jobDir: jd, log, onScene });
+          setStep(job, jd, "render", "done", `تم رندر ${renderRes.clips.length} مشاهد`);
+          timing("render", renderT0);
+          const editT0 = Date.now();
+          setStep(job, jd, "edit", "active", "دمج المشاهد وانتقالات xfade…");
+          const workDir = path.join(buildDir, "work");
+          fs.mkdirSync(workDir, { recursive: true });
+          let musicFile = null;
+          if (options.music) {
+            musicFile = path.join(workDir, "music.wav");
+            const m = await ff.makeMusicBed({ out: musicFile, duration: options.duration, bpm: storyboard.music.bpm, mood: storyboard.music.mood });
+            if (!m.ok) {
+              job.warnings.push(`تعذّر توليد موسيقى الخلفية: ${m.error}`);
+              musicFile = null;
+            }
+          }
+          const master = path.join(workDir, "video_master.mp4");
+          const xf = await ff.xfadeMaster({ clips: renderRes.clips.map((c) => c.clipPath), scenes: storyboard.scenes, out: master, width: options.width, height: options.height, fps: options.fps, bg: options.colors.bg, log });
+          if (!xf.ok) throw new Error(`xfade/merge failed: ${xf.error}`);
+          let videoForMux = master;
+          const wantSubs = options.subtitles && options.voice && tts.cues.length > 0 && tts.assPath && fs.existsSync(tts.assPath);
+          if (wantSubs) {
+            const subsOut = path.join(workDir, "video_subs.mp4");
+            const b = await ff.burnSubtitles({ video: master, out: subsOut, assFile: tts.assPath, fontsDir: "fonts", fps: options.fps, log });
+            if (b.ok) videoForMux = subsOut;
+            else {
+              job.warnings.push(`تعذّر حرق السابتايتل: ${b.error}`);
+              tts.burnFailed = true;
+            }
+          } else {
+            tts.burnFailed = Boolean(options.subtitles && options.voice);
+          }
+          const mixOut = path.join(workDir, "mix.wav");
+          const segs = (tts.segments || []).filter((s) => s.ok).map((s) => ({ audio: s.audio, start: s.start, tempo: s.tempo }));
+          const mix = await ff.mixAudio({ segments: segs, musicFile, duration: options.duration, workDir, out: mixOut, targetLufs: options.loudnessTarget, log });
+          if (!mix.ok) throw new Error(`audio mix failed: ${mix.error}`);
+          const finalPath = path.join(jd, "final.mp4");
+          const mux = await ff.muxFinal({ video: videoForMux, audio: mixOut, out: finalPath, duration: options.duration, width: options.width, height: options.height, fps: options.fps, log });
+          if (!mux.ok) throw new Error(`mux failed: ${mux.error}`);
+          await deliverArtifacts({ job, jd, options, storyboard, tts, log });
+          setStep(job, jd, "edit", "done", `video_master + ${wantSubs ? "سابتايتل محروق + " : ""}صوت مضبوط على ${options.loudnessTarget} LUFS`);
+          timing("edit", editT0);
+          const checkT0 = Date.now();
+          setStep(job, jd, "check", "active", "فحص المدة، المقاس، الصوت، السابتايتل، الإطارات…");
+          storyboard.scenes.forEach((s) => (s.clipOk = true));
+          checks = await runChecks({ jobDir: jd, video: finalPath, srtPath: tts.srtPath, storyboard, options, tts, enginesUsed: renderRes.enginesUsed, targetLufs: options.loudnessTarget });
+          job.checks = checks.checks;
+          job.metrics = checks.metrics;
+          fs.writeFileSync(path.join(jd, "checks.json"), JSON.stringify({ attempt, ok: checks.ok, checks: checks.checks, metrics: checks.metrics }, null, 2));
+          if (checks.ok) {
+            setStep(job, jd, "check", "done", `${checks.checks.filter((c) => c.ok).length}/${checks.checks.length} فحص ناجح`);
+            timing("check", checkT0);
+            setStep(job, jd, "deliver", "active", "حفظ المخرجات…");
+            setStep(job, jd, "deliver", "done", `MP4 ${job.outputs?.videoInfo?.duration?.toFixed(2)}s · ${job.outputs?.videoInfo?.width}×${job.outputs?.videoInfo?.height} · ${job.outputs?.videoInfo?.fps?.toFixed(0)}fps`);
+            job.status = "done";
+            job.progress = 100;
+            job.activity = "الفيديو جاهز ✅";
+            attemptRec.status = "passed";
+            attemptRec.finishedAt = new Date().toISOString();
+            attemptRec.checksSummary = { passed: checks.checks.filter((c) => c.ok).length, total: checks.checks.length };
+            persist(job, jd);
+            log(`job done in ${attempt} attempt(s)`);
+            return job;
+          }
+          failures = checks.hardFailures;
+        }
+      } catch (err) {
+        failures = [err instanceof RenderError ? `render: ${err.meta?.errors?.join(" | ") || err.message}` : `pipeline: ${err.message}`];
+        log(`attempt ${attempt} error: ${err.message}`);
+        if (!job.checks?.length || err instanceof RenderError) {
+          job.checks = [{ id: "attempt", label: "تنفيذ المحاولة", ok: false, detail: failures.join(" | "), severity: "error" }];
+        }
+      }
+      attemptRec.status = "failed";
+      attemptRec.finishedAt = new Date().toISOString();
+      attemptRec.failures = failures;
+      job.checks = (checks?.checks || job.checks || []).map((c) => ({ ...c }));
+      setStep(job, jd, "check", "failed", failures.slice(0, 3).join(" | "));
+      log(`attempt ${attempt} failed checks: ${failures.join(" | ")}`);
+      if (attempt < MAX_ATTEMPTS) {
+        setStep(job, jd, "plan", "retry", `إعادة توليد (${attempt}/${MAX_ATTEMPTS - 1}) بعد فشل الفحص: ${failures[0] || ""}`);
+        job.activity = `إعادة توليد المشاهد بناءً على نتائج الفحص (محاولة ${attempt + 1})`;
+        persist(job, jd);
+        try {
+          const rev = await revisePlan({ storyboard, failures, options, brand, reference, provider: job.provider, log });
+          plan = { storyboard: rev.storyboard, note: `${rev.note} (${rev.model})`, notes: [] };
+        } catch (err) {
+          plan = { storyboard, note: `تعذّرت إعادة التوليد: ${err.message}`, notes: [] };
+        }
+      } else {
+        job.status = "failed";
+        job.error = `فشل الفحص بعد ${MAX_ATTEMPTS} محاولات: ${failures.join(" | ")}`;
+        job.activity = "فشلت المعالجة";
+        setStep(job, jd, "deliver", "failed", job.error);
+        persist(job, jd);
+        return job;
+      }
+    }
+  } catch (err) {
+    job.status = "failed";
+    job.error = err.message || String(err);
+    job.activity = "فشلت المعالجة";
+    log(`fatal: ${err.stack || err.message}`);
+    persist(job, jd);
+  }
+  return job;
+}

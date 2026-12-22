@@ -1,1 +1,237 @@
-Ly8gSGFycmVrIHdlYiBzZXJ2ZXI6IFJFU1QgQVBJICsgc3RhdGljIFJUTCBVSSArIHNlcXVlbnRpYWwgam9iIHF1ZXVlLgppbXBvcnQgZXhwcmVzcyBmcm9tICJleHByZXNzIjsKaW1wb3J0IG11bHRlciBmcm9tICJtdWx0ZXIiOwppbXBvcnQgZnMgZnJvbSAibm9kZTpmcyI7CmltcG9ydCBwYXRoIGZyb20gIm5vZGU6cGF0aCI7CmltcG9ydCBvcyBmcm9tICJub2RlOm9zIjsKaW1wb3J0IGNyeXB0byBmcm9tICJub2RlOmNyeXB0byI7CmltcG9ydCB7IFJPT1QsIGdldENvbmZpZywgdG9vbEVudiB9IGZyb20gIi4vZW52Lm1qcyI7CmltcG9ydCB7IGxvYWRCcmFuZCwgc2F2ZUJyYW5kLCByZXNldEJyYW5kLCBsb2FkUmVmZXJlbmNlcywgc2F2ZVJlZmVyZW5jZSwgQlJBTkRfREFUQV9ESVIgfSBmcm9tICIuL3BpcGVsaW5lL2JyYW5ka2l0Lm1qcyI7CmltcG9ydCB7IGNyZWF0ZUpvYlJlY29yZCwgcHJvY2Vzc0pvYiB9IGZyb20gIi4vcGlwZWxpbmUvam9iLm1qcyI7CmltcG9ydCB7IG5ld0pvYklkLCBzYXZlSm9iLCBsb2FkSm9iLCBsaXN0Sm9icywgam9iRGlyLCBKT0JTX0RJUiwgT1VUUFVUX0ZJTEVTIH0gZnJvbSAiLi9zdG9yZS5tanMiOwppbXBvcnQgeyBwcm9iZSwgY29udGFjdFNoZWV0LCBydW4gfSBmcm9tICIuL3BpcGVsaW5lL2ZmbXBlZy5tanMiOwppbXBvcnQgeyBBU1BFQ1RTLCBEVVJBVElPTlMsIFNUWUxFUyB9IGZyb20gIi4vYnJhaW4vc2NoZW1hLm1qcyI7CmltcG9ydCB7IFRFTVBMQVRFUyB9IGZyb20gIi4vcGlwZWxpbmUvdGVtcGxhdGVzLm1qcyI7Cgpjb25zdCBjZmcgPSBnZXRDb25maWcoKTsKY29uc3QgYXBwID0gZXhwcmVzcygpOwphcHAuZGlzYWJsZSgieC1wb3dlcmVkLWJ5Iik7CmFwcC51c2UoZXhwcmVzcy5qc29uKHsgbGltaXQ6ICIxbWIiIH0pKTsKCmNvbnN0IFJFRl9ESVIgPSBwYXRoLmpvaW4oUk9PVCwgImRhdGEiLCAicmVmZXJlbmNlcyIpOwpmcy5ta2RpclN5bmMoSk9CU19ESVIsIHsgcmVjdXJzaXZlOiB0cnVlIH0pOwpmcy5ta2RpclN5bmMoUkVGX0RJUiwgeyByZWN1cnNpdmU6IHRydWUgfSk7CmZzLm1rZGlyU3luYyhCUkFORF9EQVRBX0RJUiwgeyByZWN1cnNpdmU6IHRydWUgfSk7Cgpjb25zdCBBTExPV0VEX01JTUUgPSAvXihpbWFnZXx2aWRlb3xhdWRpbylcLy87CmNvbnN0IEFMTE9XRURfRVhUID0gL1wuKHBuZ3xqcGU/Z3xnaWZ8d2VicHxzdmd8bXA0fG1vdnx3ZWJtfG1rdnxtNHZ8bXAzfHdhdnxvZ2d8bTRhfHBkZnx0eHR8bWR8anNvbnxjc3YpJC9pOwpjb25zdCB1cGxvYWQgPSBtdWx0ZXIoewogIHN0b3JhZ2U6IG11bHRlci5kaXNrU3RvcmFnZSh7CiAgICBkZXN0aW5hdGlvbjogKHJlcSwgZmlsZSwgY2IpID0+IGNiKG51bGwsIFJFRl9ESVIpLAogICAgZmlsZW5hbWU6IChyZXEsIGZpbGUsIGNiKSA9PiB7CiAgICAgIGNvbnN0IHNhZmVFeHQgPSBwYXRoLmV4dG5hbWUoZmlsZS5vcmlnaW5hbG5hbWUgfHwgIiIpLnRvTG93ZXJDYXNlKCkucmVwbGFjZSgvW14uYS16MC05XS9nLCAiIikuc2xpY2UoMCwgOCkgfHwgIi5iaW4iOwogICAgICBjYihudWxsLCBgcmVmLSR7RGF0ZS5ub3coKX0tJHtjcnlwdG8ucmFuZG9tQnl0ZXMoMykudG9TdHJpbmcoImhleCIpfSR7c2FmZUV4dH1gKTsKICAgIH0sCiAgfSksCiAgbGltaXRzOiB7IGZpbGVTaXplOiAyNSAqIDEwMjQgKiAxMDI0LCBmaWxlczogMjEgfSwKICBmaWxlRmlsdGVyOiAocmVxLCBmaWxlLCBjYikgPT4gY2IobnVsbCwgQUxMT1dFRF9NSU1FLnRlc3QoZmlsZS5taW1ldHlwZSkgfHwgQUxMT1dFRF9FWFQudGVzdChmaWxlLm9yaWdpbmFsbmFtZSB8fCAiIikpLAp9KTsKCmZ1bmN0aW9uIGF1dG9FZGl0b3JBdmFpbGFibGUoKSB7CiAgcmV0dXJuIFsKICAgIHBhdGguam9pbihvcy5ob21lZGlyKCksICIubG9jYWwiLCAiYmluIiwgImF1dG8tZWRpdG9yIiksCiAgICAiL3Vzci9sb2NhbC9iaW4vYXV0by1lZGl0b3IiLAogICAgIi91c3IvYmluL2F1dG8tZWRpdG9yIiwKICBdLnNvbWUoKHApID0+IGZzLmV4aXN0c1N5bmMocCkpOwp9Cgpjb25zdCBib29sID0gKHYsIGZiKSA9PiAodiA9PT0gdW5kZWZpbmVkIHx8IHYgPT09IG51bGwgfHwgdiA9PT0gIiIgPyBmYiA6ICEodiA9PT0gZmFsc2UgfHwgdiA9PT0gImZhbHNlIiB8fCB2ID09PSAiMCIgfHwgdiA9PT0gMCB8fCB2ID09PSAib2ZmIikpOwoKLy8gLS0tLS0tLS0tLSBzdGF0aWMgLS0tLS0tLS0tLQphcHAudXNlKCIvYnJhbmQiLCBleHByZXNzLnN0YXRpYyhwYXRoLmpvaW4oUk9PVCwgImJyYW5kIikpKTsKYXBwLnVzZSgiL2ZvbnRzIiwgZXhwcmVzcy5zdGF0aWMocGF0aC5qb2luKFJPT1QsICJhc3NldHMiLCAiZm9udHMiKSkpOwphcHAudXNlKCIvcmVmZXJlbmNlcyIsIGV4cHJlc3Muc3RhdGljKFJFRl9ESVIpKTsKYXBwLnVzZShleHByZXNzLnN0YXRpYyhwYXRoLmpvaW4oUk9PVCwgInB1YmxpYyIpKSk7CgovLyAtLS0tLS0tLS0tIEFQSSAtLS0tLS0tLS0tCmFwcC5nZXQoIi9hcGkvaGVhbHRoIiwgKHJlcSwgcmVzKSA9PiB7CiAgY29uc3QgYyA9IGdldENvbmZpZygpOwogIHJlcy5qc29uKHsKICAgIG9rOiB0cnVlLAogICAgYXBwOiAiSGFycmVrIiwKICAgIHByb3ZpZGVyOiB7IG1vZGU6IGMuaGFzT3BlblJvdXRlcktleSA/ICJvcGVucm91dGVyIiA6ICJtb2NrIiwgaGFzS2V5OiBjLmhhc09wZW5Sb3V0ZXJLZXksIG1vZGVsOiBjLm1vZGVsLCBmYWxsYmFja01vZGVsOiBjLmZhbGxiYWNrTW9kZWwsIGJhc2VVcmw6IGMuYmFzZVVybCB9LAogICAgZW52RmlsZVByZXNlbnQ6IGMuZW52RmlsZVByZXNlbnQsCiAgICB2b2ljZTogeyBlbmdpbmU6ICJlZGdlLXR0cyIsIHZvaWNlOiBjLnZvaWNlLCByYXRlOiBjLnJhdGUgfSwKICAgIGxvdWRuZXNzVGFyZ2V0OiBjLmxvdWRuZXNzVGFyZ2V0LAogICAgdG9vbHM6IHsgaHlwZXJmcmFtZXM6IHRydWUsIHJlbW90aW9uOiB0cnVlLCBibGVuZGVyM2Q6IHRydWUsIGZmbXBlZzogdHJ1ZSwgZWRnZVR0czogdHJ1ZSwgYXV0b0VkaXRvcjogYXV0b0VkaXRvckF2YWlsYWJsZSgpLCB3aGlzcGVyeTogZmFsc2UgfSwKICAgIG9wdGlvbnM6IHsgZHVyYXRpb25zOiBEVVJBVElPTlMsIGFzcGVjdHM6IEFTUEVDVFMsIHN0eWxlczogU1RZTEVTLCB0ZW1wbGF0ZXM6IFRFTVBMQVRFUyB9LAogIH0pOwp9KTsKCmFwcC5nZXQoIi9hcGkvYnJhbmQiLCAocmVxLCByZXMpID0+IHsKICByZXMuanNvbih7IGJyYW5kOiBsb2FkQnJhbmQoKSwgcmVmZXJlbmNlczogbG9hZFJlZmVyZW5jZXMoKSB9KTsKfSk7CgphcHAucHV0KCIvYXBpL2JyYW5kIiwgKHJlcSwgcmVzKSA9PiB7CiAgdHJ5IHsKICAgIGNvbnN0IGJyYW5kID0gc2F2ZUJyYW5kKHJlcS5ib2R5IHx8IHt9KTsKICAgIHJlcy5qc29uKHsgYnJhbmQsIHJlZmVyZW5jZXM6IGxvYWRSZWZlcmVuY2VzKCkgfSk7CiAgfSBjYXRjaCAoZXJyKSB7CiAgICByZXMuc3RhdHVzKDQwMCkuanNvbih7IGVycm9yOiBlcnIubWVzc2FnZSB9KTsKICB9Cn0pOwoKYXBwLnBvc3QoIi9hcGkvYnJhbmQvcmVzZXQiLCAocmVxLCByZXMpID0+IHsKICByZXMuanNvbih7IGJyYW5kOiByZXNldEJyYW5kKCksIHJlZmVyZW5jZXM6IGxvYWRSZWZlcmVuY2VzKCkgfSk7Cn0pOwoKYXBwLnBvc3QoIi9hcGkvcmVmZXJlbmNlcyIsIChyZXEsIHJlcykgPT4gewogIGNvbnN0IGRlc2NyaXB0aW9uID0gU3RyaW5nKHJlcS5ib2R5Py5kZXNjcmlwdGlvbiB8fCAiIikucmVwbGFjZSgvXHMrL2csICIgIikudHJpbSgpLnNsaWNlKDAsIDYwMCk7CiAgaWYgKGRlc2NyaXB0aW9uLmxlbmd0aCA8IDMpIHJldHVybiByZXMuc3RhdHVzKDQwMCkuanNvbih7IGVycm9yOiAi2KfZhNmI2LXZgSDZgti12YrYsSDYrNiv2KfZiyIgfSk7CiAgY29uc3QgcmVmID0geyBpZDogY3J5cHRvLnJhbmRvbUJ5dGVzKDQpLnRvU3RyaW5nKCJoZXgiKSwgY3JlYXRlZEF0OiBuZXcgRGF0ZSgpLnRvSVNPU3RyaW5nKCksIGRlc2NyaXB0aW9uLCBraW5kOiAidGV4dCIgfTsKICBzYXZlUmVmZXJlbmNlKHJlZik7CiAgcmVzLmpzb24oeyByZWZlcmVuY2U6IHJlZiwgcmVmZXJlbmNlczogbG9hZFJlZmVyZW5jZXMoKSB9KTsKfSk7CgphcHAuZ2V0KCIvYXBpL2pvYnMiLCAocmVxLCByZXMpID0+IHsKICBjb25zdCBqb2JzID0gbGlzdEpvYnMoKS5tYXAoKGopID0+ICh7CiAgICBpZDogai5pZCwKICAgIGNyZWF0ZWRBdDogai5jcmVhdGVkQXQsCiAgICBzdGF0dXM6IGouc3RhdHVzLAogICAgcHJvZ3Jlc3M6IGoucHJvZ3Jlc3MsCiAgICBicmllZjogai5yZXF1ZXN0Py5icmllZiB8fCBqLm9wdGlvbnM/LmJyaWVmIHx8ICIiLAogICAgZHVyYXRpb246IGoub3B0aW9ucz8uZHVyYXRpb24gPz8gai5yZXF1ZXN0Py5kdXJhdGlvbiwKICAgIGFzcGVjdDogai5vcHRpb25zPy5hc3BlY3QgPz8gai5yZXF1ZXN0Py5hc3BlY3QsCiAgICBwcm92aWRlcjogai5wcm92aWRlcjsKICAgIG1vZGVsOiBqLm1vZGVsLAogICAgbm90aWNlOiBqLm5vdGljZSwKICAgIGVycm9yOiBqLmVycm9yLAogICAgYXR0ZW1wdHM6IGouYXR0ZW1wdHM/Lmxlbmd0aCB8fCAwLAogICAgbWV0cmljczogai5tZXRyaWNzIHx8IHt9LAogICAgb3V0cHV0czogai5vdXRwdXRzIHx8IG51bGwsCiAgICBzY2VuZXM6IChqLnNjZW5lcyB8fCBbXSkubWFwKChzKSA9PiAoeyBpZDogcy5pZCwgdGVtcGxhdGU6IHMudGVtcGxhdGUsIHRlbXBsYXRlTGFiZWw6IHMudGVtcGxhdGVMYWJlbCwgZW5naW5lOiBzLmVuZ2luZSwgZHVyYXRpb246IHMuZHVyYXRpb24gfSkpLAogICAgY2hlY2tzUGFzc2VkOiAoai5jaGVja3MgfHwgW10pLmZpbHRlcigoYykgPT4gYy5vaykubGVuZ3RoLAogICAgY2hlY2tzVG90YWw6IChqLmNoZWNrcyB8fCBbXSkubGVuZ3RoLAogICAgb3B0aW9uczogai5vcHRpb25zIHx8IGoucmVxdWVzdCwKICB9KSk7CiAgcmVzLmpzb24oeyBqb2JzIH0pOwp9KTsKCmFwcC5wb3N0KCIvYXBpL2pvYnMiLCB1cGxvYWQuYW55KCksIGFzeW5jIChyZXEsIHJlcykgPT4gewogICAgdHJ5IHsKICAgICAgY29uc3QgYm9keSA9IHJlcS5ib2R5IHx8IHt9OwogICAgICBjb25zdCBicmllZiA9IFN0cmluZyhib2R5LmJyaWVmIHx8ICIiKS50cmltKCkuc2xpY2UoMCwgMjAwMCk7CiAgICAgIGlmICghYnJpZWYpIHJldHVybiByZXMuc3RhdHVzKDQwMCkuanNvbih7IGVycm9yOiAi2KfZhNmI2LXZgSDYs9ix2K/ZhCDZiNin2YTYqti32KjZitmEINmF2K3Yp9mE2YTYjCDZgtmE2KfZhNmFINmI2YTYp9mE2Yog2KfZhNiq2K3ZhNin2Kog2YXYrdin2YTZhNis2YrYqSIgfSk7CiAgICAgIGNvbnN0IGF0dGFjaG1lbnRMaXN0ID0gKHJlcS5maWxlcyB8fCBbXSkubWFwKChmKSA9PiAoewogICAgICAgIG9yaWdpbmFsTmFtZTogZi5vcmlnaW5hbG5hbWUsCiAgICAgICAgbWltZTogZi5taW1ldHlwZSwKICAgICAgICBzaXplOiBmLnNpemUsCiAgICAgICAgbG9jYWxQYXRoOiBmLnBhdGgsCiAgICAgICAgY3JlYXRlZEF0OiBuZXcgRGF0ZSgpLnRvSVNPU3RyaW5nKCksCiAgICB9KSk7CgogICAgICBjb25zdCBpZCA9IG5ld0pvYklkKCk7CiAgICAgIGNvbnN0IHJlY29yZCA9IGNyZWF0ZUpvYlJlY29yZCh7CiAgICAgICAgaWQsCiAgICAgICAgYnJpZWYsCiAgICAgICAgZHVyYXRpb246IE51bWJlcihib2R5LmR1cmF0aW9uKSB8fCAzMCwKICAgICAgICBhc3BlY3Q6IGJvZHkuYXNwZWN0IHx8ICJwb3J0cmFpdCIsCiAgICAgICAgY29sb3JzOiB7IGJnOiBib2R5LmJnLCBwcmltYXJ5OiBib2R5LnByaW1hcnksIHNlY29uZGFyeTogYm9keS5zZWNvbmRhcnksIGFjY2VudDogYm9keS5hY2NlbnQgfSwKICAgICAgICBzdHlsZTogYm9keS5zdHlsZSB8fCAidGVjaC1uZW9uIiwKICAgICAgICB2b2ljZTogYm9vbChib2R5LnZvaWNlLCB0cnVlKSwKICAgICAgICBzdWJ0aXRsZXM6IGJvb2woYm9keS5zdWJ0aXRsZXMsIHRydWUpLAogICAgICAgIG11c2ljOiBib29sKGJvZHkubXVzaWMsIHRydWUpLAogICAgICAgIGF1dG9FZGl0b3I6IGJvb2woYm9keS5hdXRvRWRpdG9yLCBmYWxzZSksCiAgICAgICAgY3RhOiBTdHJpbmcoYm9keS5jdGEgfHwgIiIpLnRyaW0oKS5zbGljZSgwLCAyNiksCiAgICAgICAgcmVmZXJlbmNlOiBTdHJpbmcoYm9keS5yZWZlcmVuY2UgfHwgIiIpLnRyaW0oKS5zbGljZSgwLCA1MDApLAogICAgICAgIHJlZmVyZW5jZUZpbGUsCiAgICAgICAgYXR0YWNobWVudHM6IGF0dGFjaG1lbnRMaXN0LAogICAgICB9KTsKICAgICAgc2F2ZUpvYihyZWNvcmQpOwogICAgICBlbnF1ZXVlKHJlY29yZCk7CiAgICAgIHJlcy5zdGF0dXMoMjAxKS5qc29uKHsgaWQsIGpvYiByZWNvcmQgfSk7CiAgICB9IGNhdGNoIChlcnIpIHsKICAgICAgZmlsZXMuZm9yRWFjaCgoZikgPT4geyB0cnkgeyBmcy51bmxpbmtTeW5jKGYucGF0aCk7IH0gY2F0Y2gge30gfSk7CiAgICAgIHJlcy5zdGF0dXMoNTAwKS5qc29uKHsgZXJyb3I6IGVyci5tZXNzYWdlIH0pOwogICAgfQp9KTsKCmFwcC5nZXQoIi9hcGkvam9icy86aWQiLCAocmVxLCByZXMpID0+IHsKICBjb25zdCBqb2IgPSBsb2FkSm9iKHJlcS5wYXJhbXMuaWQpOwogIGlmICgham9iKSByZXR1cm4gcmVzLnN0YXR1cyg0MDQpLmpzb24oeyBlcnJvcjogImpvYiBub3QgZm91bmQiIH0pOwogIHJlcy5qc29uKHsgam9iIH0pOwp9KTsKCmFwcC5nZXQoIi9tZWRpYS86aWQvOmZpbGUiLCAocmVxLCByZXMpID0+IHsKICBjb25zdCB7IGlkLCBmaWxlIH0gPSByZXEucGFyYW1zOwogIGNvbnN0IGFsbG93ZWQgPSBuZXcgU2V0KFsLi4uT2JqZWN0LnZhbHVlcyhPVVRQVVRfRklMRVMpLCAicGlwZWxpbmUubG9nIiwgInJlZmVyZW5jZS5qc29uIl0pOwogIGlmICghYWxsb3dlZC5oYXMoZmlsZSkpIHJldHVybiByZXMuc3RhdHVzKDQwNCkuZW5kKCk7CiAgdHJ5IHsKICAgIGNvbnN0IHAgPSBwYXRoLmpvaW4oam9iRGlyKGlkKSwgZmlsZSk7CiAgICBpZiAoIWZzLmV4aXN0c1N5bmMocCkpIHJldHVybiByZXMuc3RhdHVzKDQwNCkuZW5kKCk7CiAgICByZXMuc2VuZEZpbGUocCk7CiAgfSBjYXRjaCB7CiAgICByZXMuc3RhdHVzKDQwNCkuZW5kKCk7CiAgfQp9KTsKCi8vIC0tLS0tLS0tLS0gam9iIHF1ZXVlIChvbmUgcmVuZGVyIGF0IGEgdGltZSBvbiBhIHNtYWxsIG1hY2hpbmUpIC0tLS0tLS0tLS0KbGV0IGNoYWluID0gUHJvbWlzZS5yZXNvbHZlKCk7CmZ1bmN0aW9uIGVucXVldWUoam9iKSB7CiAgY2hhaW4gPSBjaGFpbgogICAgLnRoZW4oKCkgPT4gcHJvY2Vzc0pvYihqb2IpKQogICAgLmNhdGNoKChlcnIpID0+IHsKICAgICAgdHJ5IHsKICAgICAgICBqb2Iuc3RhdHVzID0gImZhaWxlZCI7CiAgICAgICAgam9iLmVycm9yID0gZXJyLm1lc3NhZ2UgfHwgU3RyaW5nKGVycik7CiAgICAgICAgam9iLmFjdGl2aXR5ID0gItmB2LTZhNiqINin2YTZhdi52KfZhNis2KkiOwogICAgICAgIHNhdmVKb2Ioam9iKTsKICAgICAgfSBjYXRjaCB7CiAgICAgICAgLyogaWdub3JlICovCiAgICAgIH0KICAgIH0pOwp9CgphcHAudXNlKChyZXEsIHJlcykgPT4gewogIGlmIChyZXEucGF0aC5zdGFydHNXaXRoKCIvYXBpLyIpKSByZXR1cm4gcmVzLnN0YXR1cyg0MDQpLmpzb24oeyBlcnJvcjogIm5vdCBmb3VuZCIgfSk7CiAgcmVzLnNlbmRGaWxlKHBhdGguam9pbihST09ULCAicHVibGljIiwgImluZGV4Lmh0bWwiKSk7Cn0pOwoKY29uc3QgcG9ydCA9IGNmZy5wb3J0OwphcHAubGlzdGVuKHBvcnQsICIwLjAuMC4wIiwgKCkgPT4gewogIGNvbnNvbGUubG9nKGBbaGFycmVrXSBsaXN0ZW5pbmcgb24gaHR0cDovLzAuMC4wLjA6JHtwb3J0fWApOwogIGNvbnNvbGUubG9nKGBbaGFycmVrXSBicmFpbiBwcm92aWRlcjogJHtjZmcuaGFzT3BlblJvdXRlcktleSA/IGBPcGVuUm91dGVyICgke2NmZy5tb2RlbH0sIGZhbGxiYWNrICR7Y2ZnLmZhbGxiYWNrTW9kZWx9KWAgOiAibW9jayAobm8gT1BFTlJPVVRFUl9BUElfS0VZIGZvdW5kKSJ9YCk7Cn0pOwo=
+// Harrek web server: REST API + static RTL UI + sequential job queue.
+import express from "express";
+import multer from "multer";
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import crypto from "node:crypto";
+import { ROOT, getConfig, toolEnv } from "./env.mjs";
+import { loadBrand, saveBrand, resetBrand, loadReferences, saveReference, BRAND_DATA_DIR } from "./pipeline/brandkit.mjs";
+import { createJobRecord, processJob } from "./pipeline/job.mjs";
+import { newJobId, saveJob, loadJob, listJobs, jobDir, JOBS_DIR, OUTPUT_FILES } from "./store.mjs";
+import { probe, contactSheet, run } from "./pipeline/ffmpeg.mjs";
+import { ASPECTS, DURATIONS, STYLES } from "./brain/schema.mjs";
+import { TEMPLATES } from "./pipeline/templates.mjs";
+
+const cfg = getConfig();
+const app = express();
+app.disable("x-powered-by");
+app.use(express.json({ limit: "1mb" }));
+
+const REF_DIR = path.join(ROOT, "data", "references");
+fs.mkdirSync(JOBS_DIR, { recursive: true });
+fs.mkdirSync(REF_DIR, { recursive: true });
+fs.mkdirSync(BRAND_DATA_DIR, { recursive: true });
+
+const ALLOWED_MIME = /^(image|video|audio)\//;
+const ALLOWED_EXT = /\.(png|jpe?g|gif|webp|svg|mp4|mov|webm|mkv|m4v|mp3|wav|ogg|m4a|pdf|txt|md|json|csv)$/i;
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => cb(null, REF_DIR),
+    filename: (req, file, cb) => {
+      const safeExt = path.extname(file.originalname || "").toLowerCase().replace(/[^.a-z0-9]/g, "").slice(0, 8) || ".bin";
+      cb(null, `ref-${Date.now()}-${crypto.randomBytes(3).toString("hex")}${safeExt}`);
+    },
+  }),
+  limits: { fileSize: 25 * 1024 * 1024, files: 21 },
+  fileFilter: (req, file, cb) => cb(null, ALLOWED_MIME.test(file.mimetype) || ALLOWED_EXT.test(file.originalname || "")),
+});
+
+function autoEditorAvailable() {
+  return [
+    path.join(os.homedir(), ".local", "bin", "auto-editor"),
+    "/usr/local/bin/auto-editor",
+    "/usr/bin/auto-editor",
+  ].some((p) => fs.existsSync(p));
+}
+
+const bool = (v, fb) => (v === undefined || v === null || v === "" ? fb : !(v === false || v === "false" || v === "0" || v === 0 || v === "off"));
+
+// ---------- static ----------
+app.use("/brand", express.static(path.join(ROOT, "brand")));
+app.use("/fonts", express.static(path.join(ROOT, "assets", "fonts")));
+app.use("/references", express.static(REF_DIR));
+app.use(express.static(path.join(ROOT, "public")));
+
+// ---------- API ----------
+app.get("/api/health", (req, res) => {
+  const c = getConfig();
+  res.json({
+    ok: true,
+    app: "Harrek",
+    provider: { mode: c.hasOpenRouterKey ? "openrouter" : "mock", hasKey: c.hasOpenRouterKey, model: c.model, fallbackModel: c.fallbackModel, baseUrl: c.baseUrl },
+    envFilePresent: c.envFilePresent,
+    voice: { engine: "edge-tts", voice: c.voice, rate: c.rate },
+    loudnessTarget: c.loudnessTarget,
+    tools: { hyperframes: true, remotion: true, ffmpeg: true, edgeTts: true, autoEditor: autoEditorAvailable(), whisperx: false },
+    options: { durations: DURATIONS, aspects: ASPECTS, styles: STYLES, templates: TEMPLATES },
+  });
+});
+
+app.get("/api/brand", (req, res) => {
+  res.json({ brand: loadBrand(), references: loadReferences() });
+});
+
+app.put("/api/brand", (req, res) => {
+  try {
+    const brand = saveBrand(req.body || {});
+    res.json({ brand, references: loadReferences() });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post("/api/brand/reset", (req, res) => {
+  res.json({ brand: resetBrand(), references: loadReferences() });
+});
+
+app.post("/api/references", (req, res) => {
+  const description = String(req.body?.description || "").replace(/\s+/g, " ").trim().slice(0, 600);
+  if (description.length < 3) return res.status(400).json({ error: "الوصف قصير جداً" });
+  const ref = { id: crypto.randomBytes(4).toString("hex"), createdAt: new Date().toISOString(), description, kind: "text" };
+  saveReference(ref);
+  res.json({ reference: ref, references: loadReferences() });
+});
+
+app.get("/api/jobs", (req, res) => {
+  const jobs = listJobs().map((j) => ({
+    id: j.id,
+    createdAt: j.createdAt,
+    status: j.status,
+    progress: j.progress,
+    brief: j.request?.brief || j.options?.brief || "",
+    duration: j.options?.duration ?? j.request?.duration,
+    aspect: j.options?.aspect ?? j.request?.aspect,
+    provider: j.provider,
+    model: j.model,
+    notice: j.notice,
+    error: j.error,
+    attempts: j.attempts?.length || 0,
+    metrics: j.metrics || {},
+    outputs: j.outputs || null,
+    scenes: (j.scenes || []).map((s) => ({ id: s.id, template: s.template, templateLabel: s.templateLabel, engine: s.engine, duration: s.duration })),
+    checksPassed: (j.checks || []).filter((c) => c.ok).length,
+    checksTotal: (j.checks || []).length,
+    options: j.options || j.request,
+  }));
+  res.json({ jobs });
+});
+
+app.post("/api/jobs", upload.any(), async (req, res) => {
+    try {
+      const body = req.body || {};
+      const brief = String(body.brief || "").replace(/\s+/g, " ").trim();
+      const files = req.files || [];
+      const refFile = files.find((f) => f.fieldname === "referenceVideo");
+      const attachments = files.filter((f) => f.fieldname === "attachments");
+      if (brief.length < 4) {
+        files.forEach((f) => { try { fs.unlinkSync(f.path); } catch {} });
+        return res.status(400).json({ error: "اكتب وصفاً قصيراً للفيديو (4 أحرف على الأقل)." });
+      }
+      let referenceFile = null;
+      if (refFile) {
+      const info = await probe(refFile.path);
+      const id = crypto.randomBytes(4).toString("hex");
+      const sheetName = `ref-${id}.jpg`;
+      let sheetOk = false;
+      if (info.ok && info.hasVideo) {
+        const cs = await contactSheet({ video: refFile.path, out: path.join(REF_DIR, sheetName), duration: info.duration, frames: 6, cols: 3, rows: 2 });
+        sheetOk = cs.ok;
+      }
+      referenceFile = {
+        originalName: String(refFile.originalname || "reference").slice(0, 120),
+        storedName: refFile.filename,
+        duration: info.duration || 0,
+        width: info.width || 0,
+        height: info.height || 0,
+        sheet: sheetOk ? sheetName : null,
+        createdAt: new Date().toISOString(),
+      };
+      saveReference({ id, createdAt: new Date().toISOString(), kind: "video", description: String(body.reference || "").trim().slice(0, 600) || `فيديو مرجعي: ${referenceFile.originalName}`, video: referenceFile });
+    } else if (String(body.reference || "").trim().length >= 3) {
+      saveReference({ id: crypto.randomBytes(4).toString("hex"), createdAt: new Date().toISOString(), kind: "text", description: String(body.reference).trim().slice(0, 600) });
+    }
+
+    const attachmentList = attachments.map((f) => ({
+      name: String(f.originalname || "file").slice(0, 120),
+      originalName: String(f.originalname || "file").slice(0, 120),
+      storedName: f.filename,
+      mimeType: f.mimetype,
+      type: f.mimetype,
+      size: f.size,
+      localPath: f.path,
+      createdAt: new Date().toISOString(),
+    }));
+
+    const id = newJobId();
+    const record = createJobRecord({
+      id,
+      brief,
+      duration: Number(body.duration) || 30,
+      aspect: body.aspect || "portrait",
+      colors: { bg: body.bg, primary: body.primary, secondary: body.secondary, accent: body.accent },
+      style: body.style || "tech-neon",
+      voice: bool(body.voice, true),
+      subtitles: bool(body.subtitles, true),
+      music: bool(body.music, true),
+      autoEditor: bool(body.autoEditor, false),
+      cta: String(body.cta || "").trim().slice(0, 26),
+      reference: String(body.reference || "").trim().slice(0, 500),
+      referenceFile,
+      attachments: attachmentList,
+    });
+    saveJob(record);
+    enqueue(record);
+    res.status(201).json({ id, job: record });
+  } catch (err) {
+    files.forEach((f) => { try { fs.unlinkSync(f.path); } catch {} });
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get("/api/jobs/:id", (req, res) => {
+  const job = loadJob(req.params.id);
+  if (!job) return res.status(404).json({ error: "job not found" });
+  res.json({ job });
+});
+
+app.get("/media/:id/:file", (req, res) => {
+  const { id, file } = req.params;
+  const allowed = new Set([...Object.values(OUTPUT_FILES), "pipeline.log", "reference.json"]);
+  if (!allowed.has(file)) return res.status(404).end();
+  try {
+    const p = path.join(jobDir(id), file);
+    if (!fs.existsSync(p)) return res.status(404).end();
+    res.sendFile(p);
+  } catch {
+    res.status(404).end();
+  }
+});
+
+// ---------- job queue (one render at a time on a small machine) ----------
+let chain = Promise.resolve();
+function enqueue(job) {
+  chain = chain
+    .then(() => processJob(job))
+    .catch((err) => {
+      try {
+        job.status = "failed";
+        job.error = err.message || String(err);
+        job.activity = "فشلت المعالجة";
+        saveJob(job);
+      } catch {
+        /* ignore */
+      }
+    });
+}
+
+app.use((req, res) => {
+  if (req.path.startsWith("/api/")) return res.status(404).json({ error: "not found" });
+  res.sendFile(path.join(ROOT, "public", "index.html"));
+});
+
+const port = cfg.port;
+app.listen(port, "0.0.0.0", () => {
+  console.log(`[harrek] listening on http://0.0.0.0:${port}`);
+  console.log(`[harrek] brain provider: ${cfg.hasOpenRouterKey ? `OpenRouter (${cfg.model}, fallback ${cfg.fallbackModel})` : "mock (no OPENROUTER_API_KEY found)"}`);
+});
