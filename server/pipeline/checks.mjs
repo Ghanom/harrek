@@ -86,6 +86,49 @@ export async function runChecks({ jobDir, video, srtPath, storyboard, options, t
   const sbErrors = validateStoryboard(storyboard, options);
   add("text_limits", "حدود النص (منع الخروج)", sbErrors.length === 0, sbErrors.length ? sbErrors.slice(0, 3).join(" | ") : "كل النصوص داخل الحدود، والخطوط تتصغّر تلقائياً داخل منطقة الأمان");
 
+  // 5b. Color palette must match the requested colors (no overwrite with defaults).
+  const sbColors = storyboard?.meta?.colors || {};
+  const colorMismatch = ["bg", "primary", "secondary", "accent"].filter((k) => String(sbColors[k] || "").toUpperCase() !== String(options.colors[k] || "").toUpperCase());
+  add("color_palette", "مطابقة لوحة الألوان المطلوبة", colorMismatch.length === 0, colorMismatch.length ? `غير متطابقة: ${colorMismatch.join(", ")}` : `الألوان مطابقة (${options.colors.primary}, ${options.colors.secondary})`);
+
+  // 5c. Scene safe area / text leak from rendered scene-check metrics.
+  const scenes = storyboard.scenes || [];
+  const leakScenes = scenes.filter((s) => s.sceneCheck && (s.sceneCheck.borderStrong > 0.1 || s.sceneCheck.safeViolation > 0.6));
+  add("text_overflow", "تسريب النص خارج الإطار", leakScenes.length === 0, leakScenes.length ? `${leakScenes.length} مشهد يتسرب: ${leakScenes.map((s) => s.id).join(", ")}` : "لا يوجد تسريب نص خارج الإطار");
+
+  // 5d. Layout diversity across scenes (rendered HTML structure differs).
+  let htmls = [];
+  try {
+    const hfDir = path.join(jobDir, "build", "hf");
+    if (fs.existsSync(hfDir)) {
+      for (const d of fs.readdirSync(hfDir)) {
+        const p = path.join(hfDir, d, "index.html");
+        if (fs.existsSync(p)) htmls.push(fs.readFileSync(p, "utf8"));
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  const sigs = new Set(htmls.map((h) => h.replace(/>[^<]+</g, "><").replace(/\d+/g, "#")));
+  const minDiv = scenes.length >= 4 ? 3 : Math.max(2, scenes.length - 1);
+  add("layout_diversity", "تنوع التخطيط بين المشاهد", htmls.length === 0 || sigs.size >= minDiv, htmls.length ? `${sigs.size} تخطيط مختلف من ${htmls.length} مشهد (المطلوب ≥ ${minDiv})` : "لا توجد ملفات HTML");
+
+  // 5e. No cold colors (blue/cyan) outside the requested palette in rendered HTML.
+  const paletteHex = new Set(["bg", "primary", "secondary", "accent"].map((k) => String(options.colors[k] || "").toUpperCase()));
+  const coldHits = [];
+  for (const h of htmls) {
+    const hexes = [...h.matchAll(/#([0-9a-fA-F]{6})\b/g)].map((m) => `#${m[1].toUpperCase()}`);
+    for (const hx of hexes) {
+      if (paletteHex.has(hx)) continue;
+      const r = parseInt(hx.slice(1, 3), 16), g = parseInt(hx.slice(3, 5), 16), b = parseInt(hx.slice(5, 7), 16);
+      // skip near-grayscale neutrals and pure black/white
+      if (Math.max(r, g, b) - Math.min(r, g, b) < 18) continue;
+      const isCold = (b > 150 && b > r + 30 && b > g + 30) || (g > 150 && b > 150 && r < 100);
+      if (isCold) coldHits.push(hx);
+    }
+  }
+  add("no_cold_colors", "بلا ألوان باردة (أزرق/سماوي)", coldHits.length === 0, coldHits.length ? `ألوان باردة: ${[...new Set(coldHits)].slice(0, 5).join(", ")}` : "لا توجد ألوان باردة");
+
   // 6. Engines contributed: AI storyboards are HyperFrames-only; legacy storyboards use both engines.
   const engines = enginesUsed || [];
   const hasAi = (storyboard.scenes || []).some((s) => s.template === AI_TEMPLATE);
