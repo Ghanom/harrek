@@ -1,7 +1,3 @@
-/**
- * Minimal MCP Streamable HTTP (JSON response) server: initialize, tools/list,
- * tools/call, ping. Stateless: one POST = one JSON-RPC message.
- */
 import type { Env } from "./types";
 import { GatewayError } from "./types";
 import {
@@ -14,8 +10,11 @@ import {
   cloudGpuStatus,
   cloudGpuStop,
 } from "./gateway";
+import * as hf from "./hf";
+import * as rm from "./remotion";
+import * as project from "./project";
 
-export const SERVER_INFO = { name: "harrek-cloud3d-gateway", version: "0.1.0" };
+export const SERVER_INFO = { name: "harrek-mcp", version: "0.1.0" };
 const SUPPORTED_PROTOCOLS = ["2024-11-05", "2025-03-26", "2025-06-18"];
 const DEFAULT_PROTOCOL = "2025-03-26";
 
@@ -140,6 +139,23 @@ export const TOOLS: ToolDef[] = [
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     handler: (env) => blenderFiles(env),
   },
+  { name: "hf_list_templates", description: "List legacy HyperFrames templates in library/hf.", inputSchema: { type: "object", properties: {}, additionalProperties: false }, handler: (env) => hf.hfListTemplates(env) },
+  { name: "hf_create_scene", description: "Create an AI HyperFrames scene HTML file in mcp-scenes/<name>.html.", inputSchema: { type: "object", properties: { name: { type: "string" }, html: { type: "string" } }, required: ["name","html"], additionalProperties: false }, handler: (env, args) => hf.hfCreateScene(env, args) },
+  { name: "hf_edit_scene", description: "Edit an existing HyperFrames scene HTML file.", inputSchema: { type: "object", properties: { name: { type: "string" }, html: { type: "string" } }, required: ["name","html"], additionalProperties: false }, handler: (env, args) => hf.hfEditScene(env, args) },
+  { name: "hf_render", description: "Render a HyperFrames scene to mp4 via GitHub Actions. Returns jobId and result URL.", inputSchema: { type: "object", properties: { scene: { type: "string" }, aspect: { type: "string", enum: ["9:16","1:1","16:9"], default: "9:16" }, duration: { type: "number", default: 5 }, fps: { type: "number", default: 30 } }, required: ["scene"], additionalProperties: false }, handler: (env, args) => hf.hfRender(env, args) },
+  { name: "hf_job_status", description: "Get status of an hf_render GitHub Actions run.", inputSchema: { type: "object", properties: { runId: { type: "number" } }, required: ["runId"], additionalProperties: false }, handler: (env, args) => hf.hfJobStatus(env, args) },
+  { name: "hf_job_result", description: "Get the final mp4 URL for an hf render job.", inputSchema: { type: "object", properties: { jobId: { type: "string" } }, required: ["jobId"], additionalProperties: false }, handler: (env, args) => hf.hfJobResult(env, args) },
+  { name: "rm_list_compositions", description: "List available Remotion compositions.", inputSchema: { type: "object", properties: {}, additionalProperties: false }, handler: (env) => rm.rmListCompositions(env) },
+  { name: "rm_create_composition", description: "Create a Remotion composition props file.", inputSchema: { type: "object", properties: { name: { type: "string" }, props: { type: "object" } }, required: ["name"], additionalProperties: false }, handler: (env, args) => rm.rmCreateComposition(env, args) },
+  { name: "rm_edit_props", description: "Edit props for a Remotion composition.", inputSchema: { type: "object", properties: { name: { type: "string" }, props: { type: "object" } }, required: ["name"], additionalProperties: false }, handler: (env, args) => rm.rmEditProps(env, args) },
+  { name: "rm_render", description: "Render a Remotion composition to mp4 via GitHub Actions.", inputSchema: { type: "object", properties: { compositionId: { type: "string", default: "Scene" }, props: { type: "object" }, aspect: { type: "string", enum: ["9:16","1:1","16:9"], default: "9:16" }, duration: { type: "number", default: 4 }, fps: { type: "number", default: 30 } }, additionalProperties: false }, handler: (env, args) => rm.rmRender(env, args) },
+  { name: "rm_job_status", description: "Get status of an rm_render GitHub Actions run.", inputSchema: { type: "object", properties: { runId: { type: "number" } }, required: ["runId"], additionalProperties: false }, handler: (env, args) => rm.rmJobStatus(env, args) },
+  { name: "rm_job_result", description: "Get the final mp4 URL for a Remotion render job.", inputSchema: { type: "object", properties: { jobId: { type: "string" } }, required: ["jobId"], additionalProperties: false }, handler: (env, args) => rm.rmJobResult(env, args) },
+  { name: "project_read_file", description: "Read a file from the repository.", inputSchema: { type: "object", properties: { path: { type: "string" } }, required: ["path"], additionalProperties: false }, handler: (env, args) => project.projectReadFile(env, args) },
+  { name: "project_write_file", description: "Write a file in the repository.", inputSchema: { type: "object", properties: { path: { type: "string" }, content: { type: "string" } }, required: ["path","content"], additionalProperties: false }, handler: (env, args) => project.projectWriteFile(env, args) },
+  { name: "project_list_files", description: "List files in a repository directory.", inputSchema: { type: "object", properties: { path: { type: "string" } }, required: ["path"], additionalProperties: false }, handler: (env, args) => project.projectListFiles(env, args) },
+  { name: "project_delete_file", description: "Delete a file from the repository.", inputSchema: { type: "object", properties: { path: { type: "string" } }, required: ["path"], additionalProperties: false }, handler: (env, args) => project.projectDeleteFile(env, args) },
+  { name: "project_run_command", description: "Run a shell command in the repository via GitHub Actions and return stdout/stderr/exit code.", inputSchema: { type: "object", properties: { command: { type: "string" } }, required: ["command"], additionalProperties: false }, handler: (env, args) => project.projectRunCommand(env, args) },
 ];
 
 type JsonRpcId = string | number | null;
