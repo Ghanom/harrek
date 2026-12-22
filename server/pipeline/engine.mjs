@@ -176,6 +176,7 @@ export async function renderScenes({ storyboard, options, brand, jobDir, log = (
       const clipPath = path.join(clipsDir, `${s.id}_${s.template}_h264.mp4`);
       const r = await renderHfScene({ scene: s, storyboard, options: renderOptions, brand, jobDir, clipPath, isFirst: i === 0, index: i, total, log });
       results[i] = { ...r, engine: "hyperframes" };
+      if (r.sceneCheck) scenes[i].sceneCheck = r.sceneCheck;
       if (!r.ok && r.aiFailure) aiFailure = true;
       if (!r.ok) errors.push(`${s.id} (${s.template}, hyperframes): ${r.error}`);
       onScene(i, r.ok ? "done" : "failed", r.error || "");
