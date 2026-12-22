@@ -113,6 +113,7 @@ const PLANS = {
 // Deterministic, no-LLM planner: builds a storyboard from the brief using fixed templates.
 export function deterministicPlan(options, brief) {
   const b = String(brief || "").trim();
+  const is3D = /(3\s*d|ثلاثي|بلندر|blender|space|فضاء|مكعب ذهبي|golden cube)/i.test(b);
   const chunks = b.split(/[\s،,\.؛;]+/).filter(Boolean);
   const headline = (b.slice(0, 44) || "فكرتك تتحول لفيديو").trim();
   const subtext = (chunks.slice(1, 6).join(" ").slice(0, 60) || "من الفكرة إلى الريل الجاهز").trim();
@@ -133,7 +134,9 @@ export function deterministicPlan(options, brief) {
     quote_result: { role: "result", template: "quote_card", badge: "النتيجة", headline: headline.slice(0, 42), subtext, narration: "و في الأخير، ريل عمودي جاهز للنشر.", motion: "كارت زجاجي بحدّ متدرّج.", transition: { type: "fade", duration: 0.45 }, weight: 4.5 },
     cta_final: { role: "cta", template: "result_cta", badge: "ابدأ الآن", headline: "الفكرة تاعك… تولي فيديو.", subtext: "اكتب الوصف، وخلّي الباقي على حرّك.", cta: options.cta, narration: "الفكرة تاعك تولي فيديو.", motion: "مكعب العلامة يدور فوق العنوان.", transition: { type: "fade", duration: 0.45 }, weight: 5 },
   };
-  const planKeys = options.duration <= 15 ? ["hook_cube", "kinetic_problem", "cards_features", "cta_final"] : options.duration <= 30 ? ["hook_cube", "kinetic_problem", "cards_features", "grid_steps", "quote_result", "cta_final"] : ["hook_cube", "kinetic_problem", "cards_features", "grid_steps", "stat_speed", "quote_result", "cta_final"];
+  const planKeys = is3D
+    ? (options.duration <= 15 ? ["kinetic_problem", "cards_features", "cta_final"] : options.duration <= 30 ? ["kinetic_problem", "cards_features", "grid_steps", "quote_result", "cta_final"] : ["kinetic_problem", "cards_features", "grid_steps", "stat_speed", "quote_result", "cta_final"])
+    : (options.duration <= 15 ? ["hook_cube", "kinetic_problem", "cards_features", "cta_final"] : options.duration <= 30 ? ["hook_cube", "kinetic_problem", "cards_features", "grid_steps", "quote_result", "cta_final"] : ["hook_cube", "kinetic_problem", "cards_features", "grid_steps", "stat_speed", "quote_result", "cta_final"]);
   const items2 = planKeys.map((k) => ({ ...lib[k] }));
   const weightSum = items2.reduce((a, s) => a + s.weight, 0);
   const raw = {
