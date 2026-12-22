@@ -2,9 +2,9 @@
   "mcpServers": {
     "harrek-mcp": {
       "type": "http",
-      "url": "https://harrek-mcp.<your-subdomain>.workers.dev/mcp",
+      "url": "https://harrek-mcp.chalbirobert88.workers.dev/mcp",
       "headers": {
-        "Authorization": "Bearer <MCP_TOKEN>"
+        "Authorization": "Bearer ${HARREK_MCP_TOKEN}"
       }
     }
   }
