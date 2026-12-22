@@ -103,6 +103,7 @@ const TopBrand: React.FC<{c: Harrek3DPalette}> = ({c}) => {
           fontFamily: 'HarrekCairo, Tajawal, sans-serif',
           fontWeight: 900,
           fontSize: 40,
+          direction: 'rtl',
           lineHeight: 1,
           color: c.cream,
           boxShadow: '0 12px 44px rgba(0,0,0,0.45)',
@@ -157,12 +158,13 @@ const HeroTitle: React.FC<{c: Harrek3DPalette; title: string; kicker: string}> =
           alignItems: 'center',
           textAlign: 'center',
           fontFamily: 'HarrekCairo, Tajawal, sans-serif',
+          direction: 'rtl',
         }}
       >
         <div
           style={{
             fontWeight: 900,
-            fontSize: 218,
+            fontSize: 150,
             lineHeight: 1.05,
             letterSpacing: -2,
             opacity: Math.min(1, pop * 1.3),
@@ -171,7 +173,7 @@ const HeroTitle: React.FC<{c: Harrek3DPalette; title: string; kicker: string}> =
             WebkitBackgroundClip: 'text',
             backgroundClip: 'text',
             color: 'transparent',
-            filter: 'drop-shadow(0 14px 48px rgba(0,0,0,0.65)) drop-shadow(0 0 42px rgba(255,107,44,0.35))',
+            filter: 'drop-shadow(0 8px 24px rgba(0,0,0,0.45))',
             paddingBottom: 24,
           }}
         >
@@ -242,6 +244,7 @@ const BottomOverlay: React.FC<{c: Harrek3DPalette; caption: string; cta: string;
             transform: `translateY(${(1 - cap) * 30}px)`,
             textAlign: 'center',
             fontFamily: 'HarrekCairo, Tajawal, sans-serif',
+            direction: 'rtl',
           }}
         >
           <div style={{fontWeight: 900, fontSize: 52, color: c.cream, lineHeight: 1.25}}>
