@@ -25,6 +25,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
+          cache: "npm"
+      - run: npm ci --omit=dev --no-audit --no-fund --ignore-scripts
       - name: Run command
         id: run
         run: |
