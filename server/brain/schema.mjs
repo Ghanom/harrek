@@ -55,9 +55,19 @@ function cleanText(value, max = 400) {
 
 export function normalizeOptions(body, brand) {
   const b = body || {};
-  // Warm brand palette only — client/brand cold colours are ignored.
-  const colors = { bg: "#0B0908", primary: "#FF6B2C", secondary: "#E8B45A", accent: "#C24A2A" };
   const pickColor = (v, fb) => (HEX.test(String(v || "")) ? String(v).toUpperCase() : fb);
+  const brandColors = (brand && brand.colors) || {};
+  const fbBg = pickColor(brandColors.bg, "#0B0908");
+  const fbPrimary = pickColor(brandColors.primary, "#FF6B2C");
+  const fbSecondary = pickColor(brandColors.secondary, "#E8B45A");
+  const fbAccent = pickColor(brandColors.accent, "#C24A2A");
+  const inColors = (b.colors && typeof b.colors === "object") ? b.colors : {};
+  const colors = {
+    bg: pickColor(inColors.bg ?? b.bg, fbBg),
+    primary: pickColor(inColors.primary ?? b.primary, fbPrimary),
+    secondary: pickColor(inColors.secondary ?? b.secondary, fbSecondary),
+    accent: pickColor(inColors.accent ?? b.accent, fbAccent),
+  };
   const aspectKey = ASPECTS[b.aspect] ? b.aspect : "portrait";
   const aspect = ASPECTS[aspectKey];
   // Output size: 1080 keeps the aspect's native size, 720 shrinks the short side to 720 (lighter file, faster edit).
