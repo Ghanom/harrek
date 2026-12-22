@@ -22,7 +22,7 @@ for (const [k, v] of Object.entries(te)) process.env[k] = v;
 ensureFontConfig();
 
 const cfg = getConfig();
-console.log(`[harrek-runner] provider: ${cfg.hasOpenRouterKey ? "openrouter" : "mock"} model=${cfg.model}`);
+console.log(`[harrek-runner] provider: ${cfg.hasGeminiKey ? `gemini model=${cfg.geminiModel}` : cfg.hasOpenRouterKey ? `openrouter model=${cfg.model}` : "mock"}`);
 
 // ---------- read input ----------
 function readInput() {

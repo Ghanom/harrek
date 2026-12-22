@@ -121,7 +121,7 @@ export function buildMotionMd({ storyboard, brand, options, providerInfo }) {
   lines.push("## 2. الفكرة (Story)");
   lines.push(`- الطلب: ${options.brief || "—"}`);
   lines.push(`- النمط: ${options.style} · المدة: ${options.duration}s · المقاس: ${options.width}×${options.height} @ ${options.fps}fps`);
-  lines.push(`- العقل: ${providerInfo.provider === "openrouter" ? `OpenRouter (${providerInfo.model})` : "mock (storyboard تجريبي)"}`);
+  lines.push(`- العقل: ${providerInfo.provider === "gemini" ? `Gemini (${providerInfo.model})` : providerInfo.provider === "openrouter" ? `OpenRouter (${providerInfo.model})` : "mock (storyboard تجريبي)"}`);
   lines.push(`- عدد المشاهد: ${storyboard.scenes.length} · المحركات: ${storyboard.meta.engines.map((e) => ENGINE_AR[e] || e).join(" + ")}`);
   lines.push("");
   lines.push("## 3. ترتيب المشاهد (Shot order)");
