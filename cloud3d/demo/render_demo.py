@@ -193,7 +193,7 @@ print(tool("create_material", {"name": "BeadGold", "base_color": GOLD, "roughnes
 # floor, hero cube, two rings
 tool("add_primitive", {"kind": "plane", "name": "Floor", "location": [0, 0, -1.45], "scale": [25, 25, 1]})
 tool("assign_material", {"object": "Floor", "material": "FloorDark"})
-HERO_SCALE = {"cube": [0.88, 0.88, 0.88], "ico_sphere": [0.95, 0.95, 0.95], "torus": [1.05, 1.05, 1.05]}.get(HERO_KIND, [0.88, 0.88, 0.88])
+HERO_SCALE = {"cube": [1.35, 1.35, 1.35], "ico_sphere": [1.30, 1.30, 1.30], "torus": [1.35, 1.35, 1.35]}.get(HERO_KIND, [1.35, 1.35, 1.35])
 if VARIANT == 1 and HERO_KIND == "cube":
     HERO_SCALE = [1.05, 0.72, 0.72]
 elif VARIANT == 2 and HERO_KIND == "cube":
@@ -209,11 +209,11 @@ if HERO_KIND in ("cube", "torus"):
     print("bevel ->", tool("add_modifier", {"object": "Hero", "type": "bevel",
                                               "properties": {"width": 0.10, "segments": 4}})[0])
 tool("assign_material", {"object": "Hero", "material": "HeroOrange"})
-tool("add_primitive", {"kind": "torus", "name": "RingGold", "smooth": True, "location": [0, 0.55, 0.08],
-                       "rotation_deg": [90, 0, -22], "scale": [0.8, 0.8, 0.8]})
+tool("add_primitive", {"kind": "torus", "name": "RingGold", "smooth": True, "location": [0, 0, 0.45],
+                       "rotation_deg": [90, 0, -22], "scale": [0.85, 0.85, 0.85]})
 tool("assign_material", {"object": "RingGold", "material": "RingGold"})
-tool("add_primitive", {"kind": "torus", "name": "RingClay", "smooth": True, "location": [-1.15, -1.9, -0.80],
-                       "rotation_deg": [52, 24, -30], "scale": [0.36, 0.36, 0.12]})
+tool("add_primitive", {"kind": "torus", "name": "RingClay", "smooth": True, "location": [-0.9, -1.6, -0.5],
+                       "rotation_deg": [52, 24, -30], "scale": [0.32, 0.32, 0.10]})
 tool("assign_material", {"object": "RingClay", "material": "RingClay"})
 
 # orbiting beads: positions are keyframed directly (reliable, no parenting)
@@ -242,32 +242,32 @@ orbit_code = "\n".join([
 print("beads orbit ->", tool("exec_python", {"code": orbit_code})[0])
 
 # camera: 45 mm, Track-To target, push-in with a slight lateral drift
-cam, _ = tool("add_camera", {"name": "Cam", "location": [0.4, -11.5, 1.25], "lens": 45,
+cam, _ = tool("add_camera", {"name": "Cam", "location": [0.2, -8.0, 0.9], "lens": 50,
                              "look_at": [0, 0, 0.55], "set_active": True})
 tool("add_empty", {"name": "CamTarget", "location": [0, 0, 0.55]})
 print("camera_look_at ->", tool("camera_look_at", {"camera": "Cam", "target": "CamTarget"})[0])
-print("camera_move ->", tool("camera_move", {"camera": "Cam", "from_location": [0.4, -11.5, 1.25],
-                                              "to_location": [-0.35, -8.8, 0.85], "start_frame": 1,
+print("camera_move ->", tool("camera_move", {"camera": "Cam", "from_location": [0.2, -8.0, 0.9],
+                                              "to_location": [-0.15, -6.5, 0.6], "start_frame": 1,
                                               "end_frame": FRAMES, "easing": "EASE_IN_OUT"})[0])
 
 # lights: warm key + fill, orange and gold rims, a small top spot for the title
-tool("add_light", {"name": "Key", "type": "AREA", "location": [4.5, -5.0, 5.5], "energy": 1100,
-                   "color": L_KEY, "size": 4.5, "look_at": [0, 0, 0.2]})
-tool("add_light", {"name": "Fill", "type": "AREA", "location": [-5.5, -3.5, 1.5], "energy": 380,
-                   "color": L_FILL, "size": 5.0, "look_at": [0, 0, 0.2]})
-tool("add_light", {"name": "Rim", "type": "AREA", "location": [0.5, 5.5, 3.5], "energy": 1500,
-                   "color": L_RIM, "size": 3.0, "look_at": [0, 0, 0.2]})
-tool("add_light", {"name": "RimGold", "type": "AREA", "location": [-4.5, 3.5, 2.0], "energy": 900,
-                   "color": L_RIMGOLD, "size": 3.0, "look_at": [0, 0, 0.2]})
-tool("add_light", {"name": "Top", "type": "SPOT", "location": [0, -2.0, 6.2], "energy": 600,
-                   "color": L_TOP, "size": 1.5, "look_at": [0, 0, 0.3]})
+tool("add_light", {"name": "Key", "type": "AREA", "location": [4.5, -5.0, 5.5], "energy": 1800,
+                   "color": L_KEY, "size": 5.0, "look_at": [0, 0, 0.2]})
+tool("add_light", {"name": "Fill", "type": "AREA", "location": [-5.5, -3.5, 1.5], "energy": 700,
+                   "color": L_FILL, "size": 5.5, "look_at": [0, 0, 0.2]})
+tool("add_light", {"name": "Rim", "type": "AREA", "location": [0.5, 5.5, 3.5], "energy": 2200,
+                   "color": L_RIM, "size": 3.5, "look_at": [0, 0, 0.2]})
+tool("add_light", {"name": "RimGold", "type": "AREA", "location": [-4.5, 3.5, 2.0], "energy": 1400,
+                   "color": L_RIMGOLD, "size": 3.5, "look_at": [0, 0, 0.2]})
+tool("add_light", {"name": "Top", "type": "SPOT", "location": [0, -2.0, 6.2], "energy": 900,
+                   "color": L_TOP, "size": 1.8, "look_at": [0, 0, 0.3]})
 # lights come up from near-dark -> "appears out of the dark". Energy lives on the light
 # data block, so the object-level keyframe tool cannot reach it (path spans ID blocks);
 # exec_python keyframes the light data directly.
 fade_code = "\n".join([
     "result = []",
-    "for nm, e0, e1, f1 in [('Key', 60, 1100, 40), ('Fill', 15, 380, 44), ('Rim', 50, 1500, 52), "
-    "('RimGold', 25, 900, 52), ('Top', 10, 600, 60)]:",
+    "for nm, e0, e1, f1 in [('Key', 120, 1800, 32), ('Fill', 40, 700, 36), ('Rim', 100, 2200, 44), "
+    "('RimGold', 60, 1400, 44), ('Top', 24, 900, 52)]:",
     "    li = bpy.data.lights[nm]",
     "    li.energy = e0",
     "    li.keyframe_insert('energy', frame=1)",
@@ -278,7 +278,7 @@ fade_code = "\n".join([
 print("light fade ->", tool("exec_python", {"code": fade_code})[0])
 
 # hero: rises + scales up while tumbling around its Z axis
-for fr, loc in ((1, [0, 0, -0.35]), (48, [0, 0, 0.0]), (FRAMES, [0, 0, 0.06])):
+for fr, loc in ((1, [0, 0, -0.25]), (48, [0, 0, 0.05]), (FRAMES, [0, 0, 0.12])):
     tool("keyframe", {"object": "Hero", "frame": fr, "property": "location", "value": loc})
 tool("set_interpolation", {"object": "Hero", "interpolation": "BEZIER", "easing": "EASE_OUT",
                            "property": "location"})
@@ -293,7 +293,7 @@ for fr, s in ((1, hs), (min(56, FRAMES // 3), [v * 1.14 for v in hs]),
 # rings: grow in and tumble around the hero without hiding it or clipping the floor
 for fr, rot in ((1, [90, 0, -22]), (96, [90, 10, 6]), (FRAMES, [90, 4, 24])):
     tool("keyframe", {"object": "RingGold", "frame": fr, "property": "rotation_euler", "value": rot})
-for fr, s in ((1, [0.80, 0.80, 0.80]), (44, [1.30, 1.30, 1.30]), (FRAMES, [1.36, 1.36, 1.36])):
+for fr, s in ((1, [0.85, 0.85, 0.85]), (44, [1.15, 1.15, 1.15]), (FRAMES, [1.20, 1.20, 1.20])):
     tool("keyframe", {"object": "RingGold", "frame": fr, "property": "scale", "value": s})
 tool("set_interpolation", {"object": "RingGold", "interpolation": "BEZIER", "easing": "EASE_OUT",
                            "property": "scale"})
