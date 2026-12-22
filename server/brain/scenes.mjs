@@ -48,6 +48,7 @@ export function validateSceneHtml(html, { options, duration }) {
   if (!(Math.abs(durAttr - duration) <= 0.12)) errors.push(`data-duration must be ${duration}`);
 
   if (!/dir\s*=\s*[\"']rtl[\"']/i.test(h) && !/direction\s*:\s*rtl/i.test(h)) errors.push('Arabic RTL is required (dir="rtl")');
+  if (!/dir\s*=\s*[\"']auto[\"']/i.test(h) && !/unicode-bidi/i.test(h)) errors.push('Arabic bidi handling required (dir="auto" or unicode-bidi)');
   if (!/Tajawal|Cairo/.test(h)) errors.push("local Tajawal/Cairo fonts are required");
   if (!/fonts\/Tajawal-Black\.ttf|fonts\/Cairo\.ttf/.test(h)) errors.push("local font files (fonts/...) are required");
 
@@ -208,8 +209,8 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
   <div class="shape s2"></div>
   <div class="shape s3"></div>
   <div class="badge">حرّك</div>
-  <div class="title">فكرتك تتحول لفيديو</div>
-  <div class="sub">من الفكرة إلى الريل الجاهز</div>
+  <div class="title" dir="auto">فكرتك تتحول لفيديو</div>
+  <div class="sub" dir="auto">من الفكرة إلى الريل الجاهز</div>
 </div>
 <script src="gsap.min.js"></script>
 <script>
