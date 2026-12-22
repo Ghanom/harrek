@@ -42,23 +42,29 @@ jobs:
       GITHUB_REPOSITORY: ${{ github.repository }}
       FFMPEG_PATH: /usr/bin/ffmpeg
       FFPROBE_PATH: /usr/bin/ffprobe
-      HYPERFRAMES_BROWSER_PATH: /usr/bin/chromium
-      HARREK_BROWSER_PATH: /usr/bin/chromium
       HYPERFRAMES_CHROME_SANDBOX: "0"
     steps:
       - uses: actions/checkout@v4
       - name: Resolve system tools
         run: |
           set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg chromium chromium-browser || true
           mkdir -p .cache/ffmpeg
           if [ ! -x .cache/ffmpeg/ffmpeg ]; then
-            sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends ffmpeg chromium
             cp "$(command -v ffmpeg)" "$(command -v ffprobe)" .cache/ffmpeg/
           fi
           echo "${{ github.workspace }}/.cache/ffmpeg" >> "$GITHUB_PATH"
           echo "FFMPEG_PATH=${{ github.workspace }}/.cache/ffmpeg/ffmpeg" >> "$GITHUB_ENV"
           echo "FFPROBE_PATH=${{ github.workspace }}/.cache/ffmpeg/ffprobe" >> "$GITHUB_ENV"
+          browser=""
+          for b in /usr/bin/chromium /usr/bin/chromium-browser /usr/bin/google-chrome /usr/bin/google-chrome-stable; do
+            if [ -x "$b" ]; then browser="$b"; break; fi
+          done
+          if [ -z "$browser" ]; then echo "no chromium found"; exit 1; fi
+          echo "HYPERFRAMES_BROWSER_PATH=$browser" >> "$GITHUB_ENV"
+          echo "HARREK_BROWSER_PATH=$browser" >> "$GITHUB_ENV"
+          echo "browser=$browser"
           .cache/ffmpeg/ffmpeg -version | head -1
       - uses: actions/setup-node@v4
         with:
