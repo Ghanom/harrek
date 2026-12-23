@@ -229,8 +229,8 @@ ocean_mat, _ = make_material("OceanMat", (0.018, 0.012, 0.026), 0.60, (0.010, 0.
 earth.data.materials.append(ocean_mat)
 
 land_mat, _ = make_material("LandMat", (0.160, 0.110, 0.060), 0.68, (0.180, 0.130, 0.060), 0.12)
-green_mat, green_em = make_material("AlgeriaMat", (0.00, 0.48, 0.12), 0.30, (0.10, 1.00, 0.30), 1.20)
-red_mat, red_em = make_material("TunisiaMat", (0.50, 0.04, 0.04), 0.30, (1.00, 0.15, 0.12), 1.20)
+green_mat, green_em = make_material("AlgeriaMat", (0.00, 0.55, 0.12), 0.25, (0.05, 1.00, 0.25), 2.60)
+red_mat, red_em = make_material("TunisiaMat", (0.60, 0.05, 0.05), 0.25, (1.00, 0.12, 0.10), 2.60)
 
 land_features = land_geo.get("features", [])
 country_features = [f for f in countries_geo.get("features", [])
@@ -241,7 +241,7 @@ algeria_obj = make_patch("Algeria", country_features, {"Algeria"}, 1.0, green_ma
 tunisia_obj = make_patch("Tunisia", country_features, {"Tunisia"}, 1.0, red_mat, 0.003)
 
 # rings
-ring_mat, _ = make_material("RingMat", (0.70, 0.68, 0.60), 0.30, (0.95, 0.90, 0.75), 0.02)
+ring_mat, _ = make_material("RingMat", (0.70, 0.68, 0.60), 0.30, (0.95, 0.90, 0.75), 0.01)
 def make_ring(name, major, rot):
     bpy.ops.mesh.primitive_torus_add(major_radius=major, minor_radius=0.0022, location=(0, 0, 0))
     obj = bpy.context.active_object
@@ -296,9 +296,9 @@ def add_light(kind, location, energy, color):
     obj.location = location
     return obj
 
-add_light("AREA", (4.2, -3.4, 6.0), 1100.0, (1.0, 0.96, 0.90))
-add_light("POINT", (-3.2, 2.6, 4.0), 420.0, (0.92, 0.86, 0.72))
-add_light("POINT", (0.0, -4.8, 2.2), 260.0, (0.85, 0.78, 0.62))
+add_light("AREA", (4.2, -3.4, 6.0), 380.0, (1.0, 0.96, 0.90))
+add_light("POINT", (-3.2, 2.6, 4.0), 140.0, (0.92, 0.86, 0.72))
+add_light("POINT", (0.0, -4.8, 2.2), 80.0, (0.85, 0.78, 0.62))
 
 # camera
 cam_data = bpy.data.cameras.new("Camera")
