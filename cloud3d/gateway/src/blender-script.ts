@@ -189,12 +189,28 @@ def render_output(scene):
         scene.render.filepath = path
         bpy.ops.render.render(write_still=True)
         return {"ok": True, "files": [path], "kind": "still"}
-    scene.render.image_settings.file_format = 'FFMPEG'
+    path = os.path.join(OUT_DIR, "preview.mp4")
+    try:
+        scene.render.image_settings.file_format = 'FFMPEG'
+    except (TypeError, ValueError):
+        # Headless CPU build without FFmpeg output support: render PNG frames,
+        # then encode them with the system ffmpeg (installed in the image).
+        import shutil, subprocess
+        frames_dir = os.path.join(OUT_DIR, "frames")
+        os.makedirs(frames_dir, exist_ok=True)
+        scene.render.image_settings.file_format = 'PNG'
+        scene.render.image_settings.color_mode = 'RGB'
+        scene.render.filepath = os.path.join(frames_dir, "f_")
+        bpy.ops.render.render(animation=True)
+        ff = shutil.which("ffmpeg") or "/usr/bin/ffmpeg"
+        subprocess.run([ff, "-y", "-framerate", str(FPS), "-i", os.path.join(frames_dir, "f_%04d.png"),
+                        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", path],
+                       check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        return {"ok": True, "files": [path], "kind": "animation", "encoder": "ffmpeg-cli"}
     scene.render.ffmpeg.format = 'MPEG4'
     scene.render.ffmpeg.codec = 'H264'
     scene.render.ffmpeg.constant_rate_factor = 'HIGH'
     scene.render.ffmpeg.ffmpeg_preset = 'GOOD'
-    path = os.path.join(OUT_DIR, "preview.mp4")
     scene.render.filepath = path
     bpy.ops.render.render(animation=True)
     return {"ok": True, "files": [path], "kind": "animation"}
