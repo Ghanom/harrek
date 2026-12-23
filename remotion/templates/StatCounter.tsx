@@ -33,7 +33,7 @@ export const StatCounter: React.FC<TplProps> = ({scene, colors, brand, u, width,
         fontSize: (wide ? 44 : 40) * u,
         fontWeight: 400,
         lineHeight: 1.5,
-        color: '#CBD5E1',
+        color: '#F4EDE1',
         opacity: interpolate(frame, [14, 32], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}),
       }}
     >
