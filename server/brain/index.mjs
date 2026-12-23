@@ -21,7 +21,9 @@ function scrubText(t) {
 function scrubStoryboard(sb) {
   if (!sb || typeof sb !== "object") return sb;
   if (typeof sb.title === "string") sb.title = stripSitePhrases(scrubText(sb.title));
-  for (const sc of sb.scenes || []) {
+  const _lastIdx = (sb.scenes || []).length - 1;
+  for (const [i, sc] of (sb.scenes || []).entries()) {
+    if (i !== _lastIdx) sc.cta = "";
     for (const k of ["headline", "subtext", "badge", "cta", "narration", "motion"]) {
       if (typeof sc[k] === "string") sc[k] = stripSitePhrases(scrubText(sc[k]));
     }
@@ -98,6 +100,12 @@ export async function revisePlan({ storyboard, failures, options, brand, referen
         break;
       }
     }
+  }
+  // When layout diversity / scene similarity fails, the AI scenes are too similar;
+  // switch to the deterministic template plan which guarantees distinct layouts.
+  if (failures.some((f) => /تنوع|متمايزة|layout|similarity/i.test(String(f)))) {
+    const sb = deterministicPlan(options, options?.brief);
+    return { storyboard: sb, model: "deterministic-templates", note: "تم التبديل للقوالب الثابتة لضمان تنوع التخطيط." };
   }
   // Deterministic repair (mock provider or LLM revision failure).
   const repaired = mockRevise(storyboard, failures, options);
