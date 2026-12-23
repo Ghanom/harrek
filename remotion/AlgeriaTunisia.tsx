@@ -68,13 +68,6 @@ export const AlgeriaTunisia: React.FC = () => {
           <span style={{fontSize: 40 * u, fontWeight: 900, color: '#FCA5A5'}}>تونس</span>
         </div>
       </div>
-
-      {/* Footer note */}
-      <div style={{position: 'absolute', bottom: 86 * u, left: 0, right: 0, textAlign: 'center', opacity: interpolate(frame, [120, 160], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}), pointerEvents: 'none'}}>
-        <div style={{fontSize: 28 * u, fontWeight: 700, color: '#E2E8F0', textShadow: '0 4px 16px rgba(0,0,0,0.7)'}}>
-          حدود <span dir="ltr" style={{unicodeBidi: 'isolate'}}>Natural Earth</span> · ١٠ ثوانٍ · ٣٠ إطار/ثانية · ١٠٨٠×١٩٢٠
-        </div>
-      </div>
     </AbsoluteFill>
   );
 };
