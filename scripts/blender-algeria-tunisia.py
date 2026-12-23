@@ -73,6 +73,64 @@ def make_material(name, base, rough, emission, strength, metallic=0.0):
     em_input.default_value = strength
     return m, em_input
 
+def signed_area(pts):
+    s = 0.0
+    n = len(pts)
+    for i in range(n):
+        x1, y1 = pts[i]
+        x2, y2 = pts[(i + 1) % n]
+        s += x1 * y2 - x2 * y1
+    return s * 0.5
+
+def point_in_triangle(p, a, b, c):
+    def sign(p1, p2, p3):
+        return (p1[0] - p3[0]) * (p2[1] - p3[1]) - (p2[0] - p3[0]) * (p1[1] - p3[1])
+    d1 = sign(p, a, b)
+    d2 = sign(p, b, c)
+    d3 = sign(p, c, a)
+    has_neg = (d1 < 0) or (d2 < 0) or (d3 < 0)
+    has_pos = (d1 > 0) or (d2 > 0) or (d3 > 0)
+    return not (has_neg and has_pos)
+
+def earcut_triangulate(pts):
+    n = len(pts)
+    if n < 3:
+        return []
+    idx = list(range(n))
+    tris = []
+    guard = 0
+    while len(idx) > 3 and guard < n * n:
+        guard += 1
+        found = False
+        for i in range(len(idx)):
+            i0 = idx[(i - 1) % len(idx)]
+            i1 = idx[i]
+            i2 = idx[(i + 1) % len(idx)]
+            a = pts[i0]; b = pts[i1]; c = pts[i2]
+            cross = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+            if cross <= 0:
+                continue
+            ok = True
+            for j in idx:
+                if j in (i0, i1, i2):
+                    continue
+                if point_in_triangle(pts[j], a, b, c):
+                    ok = False
+                    break
+            if ok:
+                tris.append((i0, i1, i2))
+                del idx[i]
+                found = True
+                break
+        if not found:
+            for i in range(1, len(idx) - 1):
+                tris.append((idx[0], idx[i], idx[i + 1]))
+            idx = [idx[0], idx[1], idx[2]]
+            break
+    if len(idx) == 3:
+        tris.append((idx[0], idx[1], idx[2]))
+    return tris
+
 def make_patch(name, features, allowed, radius, material, offset):
     bm = bmesh.new()
     vert_ll = {}
@@ -89,20 +147,24 @@ def make_patch(name, features, allowed, radius, material, offset):
             outer = dedup_ring(poly[0])
             if len(outer) < 3:
                 continue
-            ring_verts = []
-            for lon, lat in outer:
+            pts = list(outer)
+            if signed_area(pts) < 0:
+                pts = pts[::-1]
+            tris = earcut_triangulate(pts)
+            vmap = []
+            for lon, lat in pts:
                 v = bm.verts.new((float(lon), float(lat), 0.0))
-                ring_verts.append(v)
+                vmap.append(v)
                 vert_ll[v] = (float(lon), float(lat))
-            try:
-                bm.faces.new(ring_verts)
-                count += 1
-            except ValueError:
-                pass
+            for (a, b, c) in tris:
+                try:
+                    bm.faces.new([vmap[a], vmap[b], vmap[c]])
+                    count += 1
+                except ValueError:
+                    pass
     if count == 0:
         bm.free()
         return None
-    bmesh.ops.triangulate(bm, faces=bm.faces)
     for v in bm.verts:
         lon, lat = vert_ll[v]
         x, y, z = latlon_to_xyz(lat, lon, radius + offset)
@@ -288,7 +350,7 @@ def pulse_scale(obj, pulse_frame):
     obj.scale = (1.07, 1.07, 1.07)
     obj.keyframe_insert("scale", frame=pulse_frame)
     obj.scale = (1.0, 1.0, 1.0)
-    obj.keyframe_insert("scale", frame=pulse_frame + 26)
+    obj.keyframe_insert("scale", frame=pulse_frame + 14)
     obj.scale = (1.0, 1.0, 1.0)
     obj.keyframe_insert("scale", frame=FRAMES)
 
