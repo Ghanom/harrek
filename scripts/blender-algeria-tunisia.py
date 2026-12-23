@@ -82,7 +82,7 @@ def make_patch(name, features, allowed, radius, material, offset):
         admin = props.get("ADMIN") or props.get("NAME") or props.get("NAME_EN")
         if allowed is not None and admin not in allowed:
             continue
-        polys = geometry_polygons(feat["geometry"])
+        polys = list(geometry_polygons(feat["geometry"]))
         if allowed is not None and len(polys) > 1:
             polys = [max(polys, key=lambda p: len(p[0]))]
         for poly in polys:
@@ -317,6 +317,6 @@ if ENCODE_FINAL:
          "-movflags", "+faststart", out_mp4],
         check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
     )
-    result = {"ok": True, "files": [out_mp4], "kind": "animation", "frames": FRAMES, "frames": FRAMES, "fps": FPS}
+    result = {"ok": True, "files": [out_mp4], "kind": "animation", "frames": FRAMES, "fps": FPS}
 else:
     result = {"ok": True, "files": [], "kind": "frames", "rendered": "%d-%d" % (CHUNK_START, CHUNK_END)}
