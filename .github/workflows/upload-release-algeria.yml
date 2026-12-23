@@ -17,15 +17,6 @@ jobs:
           FP=$(find art -name final.mp4 | head -1)
           echo "FINAL_MP4=$FP" >> $GITHUB_ENV
           ls -lh "$FP"
-      - name: Update tag to new commit
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          git config user.email "actions@github.com"
-          git config user.name "github-actions"
-          git tag -f job-algeria-tunisia-10s-v3 f5bd5dfcbe96904ed0ae7239f00b449cd3754ca4
-          git push -f origin job-algeria-tunisia-10s-v3
       - name: Upload asset to release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
