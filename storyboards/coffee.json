@@ -1,0 +1,51 @@
+{
+  "title": "قهوة مختصة",
+  "music": { "mood": "warm", "bpm": 96 },
+  "scenes": [
+    {
+      "role": "hook",
+      "template": "ai_scene",
+      "headline": "صباحك يبدأ مع *أفضل* قهوة",
+      "subtext": "حبوب عربية 100%",
+      "badge": "مختصة",
+      "narration": "صباحك يبدأ مع قهوة مختصة",
+      "motion": "fade in title with scale",
+      "transition": { "type": "fade", "duration": 0.45 },
+      "duration": 2.5
+    },
+    {
+      "role": "feature",
+      "template": "ai_scene",
+      "headline": "تحميص متوسط يومياً",
+      "subtext": "للاحتفاظ بالنكهة",
+      "badge": "تحميص",
+      "narration": "تحميص متوسط يومياً",
+      "motion": "slide up cards",
+      "transition": { "type": "slide", "duration": 0.45 },
+      "duration": 2.5
+    },
+    {
+      "role": "feature",
+      "template": "ai_scene",
+      "headline": "توصيل يومي إلى بابك",
+      "subtext": "طلبية ساخنة في 30 دقيقة",
+      "badge": "توصيل",
+      "narration": "توصيل يومي إلى بابك",
+      "motion": "count up stat",
+      "transition": { "type": "zoom", "duration": 0.45 },
+      "duration": 2.5
+    },
+    {
+      "role": "cta",
+      "template": "ai_scene",
+      "headline": "ذوق الفرق الحقيقي",
+      "subtext": "اطلب الآن",
+      "badge": "",
+      "cta": "اطلب قهوتك الآن",
+      "narration": "ذوق الفرق الحقيقي",
+      "motion": "cta pulse",
+      "transition": { "type": "wipe", "duration": 0.45 },
+      "duration": 2.5
+    }
+  ]
+}
