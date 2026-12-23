@@ -101,6 +101,9 @@ export function sceneUserPrompt({ scene, storyboard, options, brand, duration, i
     lines.push(typeof refStyle === "string" ? refStyle : JSON.stringify(refStyle));
   }
   lines.push("");
+  const LAYOUTS = ["split left/right (text left, graphics right)", "diagonal (angled shapes top-right to bottom-left)", "side band (vertical color band on the right, text left)", "circular (radial composition, text center)", "stacked (vertical stack, full-width)", "grid (2x2 blocks)", "timeline (horizontal steps)", "chart (ascending bars)"];
+  const assignedLayout = LAYOUTS[index % LAYOUTS.length];
+  lines.push(`MANDATORY LAYOUT FOR THIS SCENE (scene ${index + 1} of ${total}): ${assignedLayout}. You MUST use this exact composition; do not use any other layout. The other scenes use different layouts, so this scene must look distinct.`);
   lines.push(`Invent a fresh layout and motion for THIS scene (scene ${index + 1} of ${total}); it must not look like a stock template. Make the scene feel intentional and art-directed.`);
   if (feedback) {
     lines.push("");
