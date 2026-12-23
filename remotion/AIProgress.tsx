@@ -57,7 +57,7 @@ const Scene1: React.FC<{local: number; u: number; width: number; height: number}
         return <div key={i} style={{position: 'absolute', left: x, top: y, width: 4 * u, height: 4 * u, borderRadius: '50%', background: C.gold, boxShadow: `0 0 12px ${C.gold}`, opacity: 0.7}} />;
       })}
       <div style={{position: 'absolute', bottom: 230 * u, left: 0, right: 0, textAlign: 'center', opacity: interpolate(local, [70, 90], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}}>
-        <div style={{display: 'inline-block', padding: `${12 * u}px ${30 * u}px`, borderRadius: 999, background: `${C.gold}22`, border: `2px solid ${C.gold}`, fontSize: 30 * u, fontWeight: 900, color: C.gold}}>ChatGPT <span style={LTR}>يصل</span> للملايين</div>
+        <div style={{display: 'inline-block', padding: `${12 * u}px ${30 * u}px`, borderRadius: 999, background: `${C.gold}22`, border: `2px solid ${C.gold}`, fontSize: 30 * u, fontWeight: 900, color: C.gold}}><span style={LTR}>ChatGPT</span> <span style={LTR}>يصل</span> للملايين</div>
       </div>
       <div style={{position: 'absolute', bottom: 160 * u, left: 0, right: 0, textAlign: 'center', opacity: interpolate(local, [80, 100], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}}>
         <div style={{fontSize: 26 * u, fontWeight: 700, color: C.cream}}>الذكاء الاصطناعي يولي في يد الجميع</div>
@@ -250,7 +250,7 @@ export const AIProgress: React.FC = () => {
   const sceneLen = 180;
   const sceneIdx = Math.min(4, Math.floor(frame / sceneLen));
   const local = frame - sceneIdx * sceneLen;
-  const opacity = interpolate(local, [0, 12, 168, 180], [0, 1, 1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const opacity = interpolate(local, [0, 8, 172, 180], [0, 1, 1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   const year = [2023, 2024, 2025, 2026, 2026][sceneIdx];
   const scenes = [Scene1, Scene2, Scene3, Scene4, Scene5];
   const SceneComp = scenes[sceneIdx];
@@ -258,6 +258,7 @@ export const AIProgress: React.FC = () => {
     <AbsoluteFill style={{background: C.charcoal, fontFamily: 'Tajawal, Cairo, sans-serif'}}>
       <style dangerouslySetInnerHTML={{__html: fontCss()}} />
       <Audio src={staticFile('ai-voice.mp3')} />
+      <AbsoluteFill style={{background: `radial-gradient(circle at 50% 40%, ${C.charcoal2}, ${C.charcoal})`, pointerEvents: 'none'}} />
       <SceneWrap opacity={opacity} u={u}>
         <SceneComp local={local} u={u} width={width} height={height} />
       </SceneWrap>
