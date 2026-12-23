@@ -266,15 +266,15 @@ earth.name = "EarthOcean"
 ocean_mat, _ = make_material("OceanMat", (0.030, 0.022, 0.016), 0.70, (0.04, 0.03, 0.02), 0.05)
 earth.data.materials.append(ocean_mat)
 
-land_mat, _ = make_material("LandMat", (0.34, 0.22, 0.12), 0.78, (0.42, 0.26, 0.12), 0.55)
-green_mat, green_em = make_material("AlgeriaMat", (0.00, 0.55, 0.08), 0.22, (0.00, 1.00, 0.12), 10.0)
-red_mat, red_em = make_material("TunisiaMat", (0.62, 0.05, 0.02), 0.22, (1.00, 0.05, 0.02), 10.0)
+land_mat, _ = make_material("LandMat", (0.40, 0.26, 0.14), 0.86, (0.20, 0.14, 0.08), 0.22)
+green_mat, green_em = make_material("AlgeriaMat", (0.02, 0.42, 0.06), 0.20, (0.00, 1.00, 0.10), 16.0)
+red_mat, red_em = make_material("TunisiaMat", (0.55, 0.04, 0.02), 0.20, (1.00, 0.04, 0.02), 16.0)
 
 land_features = land_geo.get("features", [])
 country_features = [f for f in countries_geo.get("features", [])
                    if (f.get("properties", {}).get("ADMIN") or f.get("properties", {}).get("NAME")) in ("Algeria", "Tunisia")]
 
-land_obj = make_patch("Land", land_features, None, 1.0, land_mat, 0.001, 0.5, True)
+land_obj = make_patch("Land", land_features, None, 1.0, land_mat, 0.001, 0.5, False)
 algeria_obj = make_patch("Algeria", country_features, {"Algeria"}, 1.0, green_mat, 0.003, 0.25)
 tunisia_obj = make_patch("Tunisia", country_features, {"Tunisia"}, 1.0, red_mat, 0.003, 0.25)
 
@@ -366,7 +366,7 @@ cam.location = cam_pos(28.0, 5.0, 3.0)
 cam.keyframe_insert("location", frame=FRAMES)
 
 # pulse helpers
-def pulse_emission(em_input, pulse_frame, low=6.0, high=12.0, hold=8.0):
+def pulse_emission(em_input, pulse_frame, low=8.0, high=16.0, hold=12.0):
     em_input.default_value = low
     em_input.keyframe_insert("default_value", frame=1)
     em_input.default_value = low
