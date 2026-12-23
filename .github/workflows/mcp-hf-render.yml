@@ -1,4 +1,5 @@
 name: MCP HF Render
+run-name: ${{ inputs.jobId }}
 
 on:
   workflow_dispatch:
