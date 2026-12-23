@@ -158,50 +158,51 @@ jobs:
               except ValueError:
                   return text
 
-          code = base64.b64decode(SCRIPT_B64).decode("utf-8")
-          print("calling exec_python ...", flush=True)
-          t0 = time.time()
-          exec_res = tool("exec_python", {"code": code}, timeout=3600)
-          print("exec_python finished in %.1fs" % (time.time() - t0), flush=True)
-          print("exec_python result:", json.dumps(exec_res)[:2000], flush=True)
-
-          result_obj = exec_res.get("result") if isinstance(exec_res, dict) else None
-          files = []
-          if isinstance(result_obj, dict):
-              files = result_obj.get("files") or []
-          if not files:
-              listed = tool("list_files", {"session_id": JOB_ID, "path": "."})
-              entries = listed.get("entries") or []
-              files = [e.get("path") for e in entries if e.get("type") == "file"]
-          if not files:
-              raise RuntimeError("no output files produced by exec_python")
-          rel = os.path.basename(str(files[0]))
-          print("output file:", rel, flush=True)
-
-          out_name = "final.png" if MODE == "still" or rel.lower().endswith(".png") else "final.mp4"
-          if rel.lower().endswith(".png"):
-              out_name = "final.png"
-          elif rel.lower().endswith(".mp4"):
-              out_name = "final.mp4"
-          dst = os.path.join(OUT_DIR, out_name)
-
-          off = 0
-          chunks = []
-          size = None
-          while True:
-              d = tool("download_file", {"session_id": JOB_ID, "path": rel, "offset": off, "length": 1048576})
-              chunks.append(base64.b64decode(d["data_base64"]))
-              size = d["size"]
-              off = d["next_offset"]
-              if d.get("eof"):
-                  break
-          blob = b"".join(chunks)
-          assert size is None or len(blob) == size, "size mismatch: got %d want %s" % (len(blob), size)
-          with open(dst, "wb") as fh:
-              fh.write(blob)
-          print("downloaded %s: %d bytes" % (dst, len(blob)), flush=True)
-          with open(os.path.join(OUT_DIR, "asset_name.txt"), "w") as fh:
-              fh.write(out_name)
+          base_code = base64.b64decode(SCRIPT_B64).decode("utf-8")
+          chunks_ranges = [(1, 100), (101, 200), (201, 300)]
+          for (cs, ce) in chunks_ranges:
+              code = base_code
+              code = code.replace("CHUNK_START = 1", "CHUNK_START = %d" % cs)
+              code = code.replace("CHUNK_END = FRAMES", "CHUNK_END = %d" % ce)
+              encode = (ce == 300)
+              code = code.replace("ENCODE_FINAL = False", "ENCODE_FINAL = %s" % ("True" if encode else "False"))
+              print("rendering frames %d-%d (encode=%s) ..." % (cs, ce, encode), flush=True)
+              t0 = time.time()
+              exec_res = tool("exec_python", {"code": code}, timeout=3600)
+              print("exec_python finished in %.1fs" % (time.time() - t0), flush=True)
+              print("exec_python result:", json.dumps(exec_res)[:2000], flush=True)
+              result_obj = exec_res.get("result") if isinstance(exec_res, dict) else None
+              files = []
+              if isinstance(result_obj, dict):
+                  files = result_obj.get("files") or []
+              if encode:
+                  if not files:
+                      listed = tool("list_files", {"session_id": JOB_ID, "path": "."})
+                      entries = listed.get("entries") or []
+                      files = [e.get("path") for e in entries if e.get("type") == "file"]
+                  if not files:
+                      raise RuntimeError("no output files produced by exec_python")
+                  rel = os.path.basename(str(files[0]))
+                  print("output file:", rel, flush=True)
+                  out_name = "final.mp4"
+                  dst = os.path.join(OUT_DIR, out_name)
+                  off = 0
+                  data_chunks = []
+                  size = None
+                  while True:
+                      d = tool("download_file", {"session_id": JOB_ID, "path": rel, "offset": off, "length": 1048576})
+                      data_chunks.append(base64.b64decode(d["data_base64"]))
+                      size = d["size"]
+                      off = d["next_offset"]
+                      if d.get("eof"):
+                          break
+                  blob = b"".join(data_chunks)
+                  assert size is None or len(blob) == size, "size mismatch: got %d want %s" % (len(blob), size)
+                  with open(dst, "wb") as fh:
+                      fh.write(blob)
+                  print("downloaded %s: %d bytes" % (dst, len(blob)), flush=True)
+                  with open(os.path.join(OUT_DIR, "asset_name.txt"), "w") as fh:
+                      fh.write(out_name)
           PY
 
       - name: Container logs (always)
