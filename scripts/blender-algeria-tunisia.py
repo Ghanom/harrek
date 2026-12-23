@@ -73,6 +73,18 @@ def make_material(name, base, rough, emission, strength, metallic=0.0):
     em_input.default_value = strength
     return m, em_input
 
+def make_flat_material(name, color, strength):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = (color[0], color[1], color[2], 1.0)
+    em.inputs["Strength"].default_value = strength
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
+    return m, em.inputs["Strength"]
+
 def signed_area(pts):
     s = 0.0
     n = len(pts)
@@ -229,8 +241,8 @@ ocean_mat, _ = make_material("OceanMat", (0.018, 0.012, 0.026), 0.60, (0.010, 0.
 earth.data.materials.append(ocean_mat)
 
 land_mat, _ = make_material("LandMat", (0.160, 0.110, 0.060), 0.68, (0.180, 0.130, 0.060), 0.12)
-green_mat, green_em = make_material("AlgeriaMat", (0.00, 0.55, 0.12), 0.25, (0.05, 1.00, 0.25), 2.60)
-red_mat, red_em = make_material("TunisiaMat", (0.60, 0.05, 0.05), 0.25, (1.00, 0.12, 0.10), 2.60)
+green_mat, green_em = make_flat_material("AlgeriaMat", (0.05, 0.85, 0.20), 1.60)
+red_mat, red_em = make_flat_material("TunisiaMat", (0.90, 0.10, 0.10), 1.60)
 
 land_features = land_geo.get("features", [])
 country_features = [f for f in countries_geo.get("features", [])
@@ -354,8 +366,6 @@ def pulse_scale(obj, pulse_frame):
     obj.scale = (1.0, 1.0, 1.0)
     obj.keyframe_insert("scale", frame=FRAMES)
 
-pulse_emission(green_em, 90)
-pulse_emission(red_em, 180)
 if algeria_obj is not None:
     pulse_scale(algeria_obj, 90)
 if tunisia_obj is not None:
