@@ -31,12 +31,31 @@ export async function ghDispatch(env: GhEnv, workflow: string, inputs: Record<st
   if (!res.ok) throw new Error(`dispatch ${workflow} failed: ${res.status} ${await res.text()}`);
 }
 
+export async function ghFindRun(env: GhEnv, workflow: string, jobId: string, afterMs: number): Promise<number | null> {
+  const owner = ghOwner(env);
+  const repo = ghRepo(env);
+  const res = await ghFetch(env, `/repos/${owner}/${repo}/actions/workflows/${workflow}/runs?event=workflow_dispatch&per_page=30`);
+  if (!res.ok) return null;
+  const data = await res.json() as { workflow_runs?: Array<{ id: number; created_at: string; display_title?: string; name?: string }> };
+  const runs = data.workflow_runs || [];
+  // Prefer the run whose title contains the jobId we dispatched.
+  for (const r of runs) {
+    const title = String(r.display_title ?? r.name ?? "");
+    if (jobId && title.includes(jobId)) return r.id;
+  }
+  // Fall back to the first run created after dispatch (never an older run).
+  for (const r of runs) {
+    if (new Date(r.created_at).getTime() >= afterMs - 5000) return r.id;
+  }
+  return null;
+}
+
 export async function ghLatestRun(env: GhEnv, workflow: string, afterMs: number): Promise<number | null> {
   const owner = ghOwner(env);
   const repo = ghRepo(env);
   const res = await ghFetch(env, `/repos/${owner}/${repo}/actions/workflows/${workflow}/runs?event=workflow_dispatch&per_page=10`);
   if (!res.ok) return null;
-  const data = await res.json() as { workflow_runs?: Array<{ id: number; created_at: string; status: string }> };
+  const data = await res.json() as { workflow_runs?: Array<{ id: number; created_at: string }> };
   const runs = data.workflow_runs || [];
   for (const r of runs) {
     if (new Date(r.created_at).getTime() >= afterMs - 5000) return r.id;
@@ -44,13 +63,13 @@ export async function ghLatestRun(env: GhEnv, workflow: string, afterMs: number)
   return runs[0]?.id ?? null;
 }
 
-export async function ghRun(env: GhEnv, runId: number): Promise<{ status: string; conclusion: string | null }> {
+export async function ghRun(env: GhEnv, runId: number): Promise<{ status: string; conclusion: string | null; display_title: string | null }> {
   const owner = ghOwner(env);
   const repo = ghRepo(env);
   const res = await ghFetch(env, `/repos/${owner}/${repo}/actions/runs/${runId}`);
   if (!res.ok) throw new Error(`get run failed: ${res.status}`);
-  const d = await res.json() as { status: string; conclusion: string | null };
-  return { status: d.status, conclusion: d.conclusion };
+  const d = await res.json() as { status: string; conclusion: string | null; display_title?: string };
+  return { status: d.status, conclusion: d.conclusion, display_title: d.display_title ?? null };
 }
 
 export async function ghReadFile(env: GhEnv, path: string): Promise<{ content: string; sha: string }> {
