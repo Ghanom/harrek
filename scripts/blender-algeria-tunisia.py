@@ -11,7 +11,7 @@ import subprocess
 import urllib.request
 from mathutils import Euler, Vector
 
-JOB_ID = "algeria-tunisia-10s"
+JOB_ID = "algeria-tunisia-10s-v2"
 OUT_DIR = "/work/sessions/" + JOB_ID
 FRAMES = 300
 FPS = 30
