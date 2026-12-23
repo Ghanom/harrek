@@ -28,7 +28,7 @@ CACHE_DIR = "/tmp/harrek-ne-cache"
 os.makedirs(CACHE_DIR, exist_ok=True)
 
 LAND_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_land.geojson"
-COUNTRIES_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_countries.geojson"
+COUNTRIES_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_0_countries.geojson"
 
 def download_json(filename, url):
     path = os.path.join(CACHE_DIR, filename)
@@ -38,7 +38,7 @@ def download_json(filename, url):
         return json.load(fh)
 
 land_geo = download_json("ne_110m_land.geojson", LAND_URL)
-countries_geo = download_json("ne_50m_admin_0_countries.geojson", COUNTRIES_URL)
+countries_geo = download_json("ne_10m_admin_0_countries.geojson", COUNTRIES_URL)
 
 def latlon_to_xyz(lat, lon, radius):
     phi = math.radians(90.0 - lat)
@@ -75,19 +75,27 @@ def make_material(name, base, rough, emission, strength, metallic=0.0):
 
 def make_patch(name, features, allowed, radius, material, offset):
     bm = bmesh.new()
+    vert_ll = {}
     count = 0
     for feat in features:
         props = feat.get("properties", {})
         admin = props.get("ADMIN") or props.get("NAME") or props.get("NAME_EN")
         if allowed is not None and admin not in allowed:
             continue
-        for poly in geometry_polygons(feat["geometry"]):
+        polys = geometry_polygons(feat["geometry"])
+        if allowed is not None and len(polys) > 1:
+            polys = [max(polys, key=lambda p: len(p[0]))]
+        for poly in polys:
             outer = dedup_ring(poly[0])
             if len(outer) < 3:
                 continue
-            verts = [bm.verts.new(latlon_to_xyz(lat, lon, radius + offset)) for lon, lat in outer]
+            ring_verts = []
+            for lon, lat in outer:
+                v = bm.verts.new((float(lon), float(lat), 0.0))
+                ring_verts.append(v)
+                vert_ll[v] = (float(lon), float(lat))
             try:
-                bm.faces.new(verts)
+                bm.faces.new(ring_verts)
                 count += 1
             except ValueError:
                 pass
@@ -95,6 +103,10 @@ def make_patch(name, features, allowed, radius, material, offset):
         bm.free()
         return None
     bmesh.ops.triangulate(bm, faces=bm.faces)
+    for v in bm.verts:
+        lon, lat = vert_ll[v]
+        x, y, z = latlon_to_xyz(lat, lon, radius + offset)
+        v.co = (x, y, z)
     mesh = bpy.data.meshes.new(name)
     bm.to_mesh(mesh)
     bm.free()
@@ -151,12 +163,12 @@ if bg:
 bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0, segments=96, ring_count=48, location=(0, 0, 0))
 earth = bpy.context.active_object
 earth.name = "EarthOcean"
-ocean_mat, _ = make_material("OceanMat", (0.020, 0.014, 0.028), 0.65, (0.012, 0.008, 0.018), 0.05)
+ocean_mat, _ = make_material("OceanMat", (0.018, 0.012, 0.026), 0.60, (0.010, 0.006, 0.016), 0.04)
 earth.data.materials.append(ocean_mat)
 
-land_mat, _ = make_material("LandMat", (0.055, 0.048, 0.040), 0.72, (0.075, 0.060, 0.035), 0.14)
-green_mat, green_em = make_material("AlgeriaMat", (0.05, 0.20, 0.08), 0.42, (0.18, 0.95, 0.38), 0.18)
-red_mat, red_em = make_material("TunisiaMat", (0.20, 0.05, 0.05), 0.42, (0.98, 0.22, 0.18), 0.18)
+land_mat, _ = make_material("LandMat", (0.090, 0.070, 0.050), 0.68, (0.120, 0.095, 0.045), 0.16)
+green_mat, green_em = make_material("AlgeriaMat", (0.02, 0.16, 0.06), 0.38, (0.12, 0.92, 0.32), 0.32)
+red_mat, red_em = make_material("TunisiaMat", (0.18, 0.04, 0.04), 0.38, (0.98, 0.18, 0.14), 0.32)
 
 land_features = land_geo.get("features", [])
 country_features = [f for f in countries_geo.get("features", [])
@@ -167,7 +179,7 @@ algeria_obj = make_patch("Algeria", country_features, {"Algeria"}, 1.0, green_ma
 tunisia_obj = make_patch("Tunisia", country_features, {"Tunisia"}, 1.0, red_mat, 0.003)
 
 # rings
-ring_mat, _ = make_material("RingMat", (0.85, 0.82, 0.70), 0.25, (0.95, 0.90, 0.75), 0.85)
+ring_mat, _ = make_material("RingMat", (0.70, 0.68, 0.60), 0.30, (0.95, 0.90, 0.75), 0.22)
 def make_ring(name, major, rot):
     bpy.ops.mesh.primitive_torus_add(major_radius=major, minor_radius=0.004, location=(0, 0, 0))
     obj = bpy.context.active_object
@@ -276,7 +288,7 @@ def pulse_scale(obj, pulse_frame):
     obj.scale = (1.07, 1.07, 1.07)
     obj.keyframe_insert("scale", frame=pulse_frame)
     obj.scale = (1.0, 1.0, 1.0)
-    obj.keyframe_insert("scale", frame=pulse_frame + 14)
+    obj.keyframe_insert("scale", frame=pulse_frame + 26)
     obj.scale = (1.0, 1.0, 1.0)
     obj.keyframe_insert("scale", frame=FRAMES)
 
@@ -305,6 +317,6 @@ if ENCODE_FINAL:
          "-movflags", "+faststart", out_mp4],
         check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
     )
-    result = {"ok": True, "files": [out_mp4], "kind": "animation", "frames": FRAMES, "fps": FPS}
+    result = {"ok": True, "files": [out_mp4], "kind": "animation", "frames": FRAMES, "frames": FRAMES, "fps": FPS}
 else:
     result = {"ok": True, "files": [], "kind": "frames", "rendered": "%d-%d" % (CHUNK_START, CHUNK_END)}
