@@ -99,7 +99,12 @@ def point_in_poly(px, py, poly):
     return True
 
 
-def make_patch(name, features, allowed, radius, material, offset, step=0.5):
+def terrain_noise(lon, lat):
+    return (math.sin(lon * 1.7 + lat * 0.9) * 0.5 +
+            math.sin(lon * 3.1 - lat * 2.3) * 0.25 +
+            math.sin(lon * 0.4 + lat * 4.1) * 0.25)
+
+def make_patch(name, features, allowed, radius, material, offset, step=0.5, terrain=False):
     """Build a SOLID filled patch.
 
     For every polygon we create a regular lon/lat grid over its bbox, keep
@@ -145,7 +150,10 @@ def make_patch(name, features, allowed, radius, material, offset, step=0.5):
         if (max_x - min_x) < step or (max_y - min_y) < step:
             base = len(all_verts)
             for lon, lat in outer:
-                all_verts.append(latlon_to_xyz(lat, lon, radius + offset))
+                r = radius + offset
+                if terrain:
+                    r += 0.004 * terrain_noise(lon, lat)
+                all_verts.append(latlon_to_xyz(lat, lon, r))
             for i in range(1, len(outer) - 1):
                 all_faces.append((base, base + i, base + i + 1))
             continue
@@ -171,7 +179,10 @@ def make_patch(name, features, allowed, radius, material, offset, step=0.5):
             for ix, lon in enumerate(xs_grid):
                 if point_in_poly(lon, lat, poly):
                     local_idx[(ix, iy)] = len(local_verts)
-                    local_verts.append(latlon_to_xyz(lat, lon, radius + offset))
+                    r = radius + offset
+                    if terrain:
+                        r += 0.004 * terrain_noise(lon, lat)
+                    local_verts.append(latlon_to_xyz(lat, lon, r))
 
         if not local_verts:
             continue
@@ -255,15 +266,15 @@ earth.name = "EarthOcean"
 ocean_mat, _ = make_material("OceanMat", (0.030, 0.022, 0.016), 0.70, (0.04, 0.03, 0.02), 0.05)
 earth.data.materials.append(ocean_mat)
 
-land_mat, _ = make_material("LandMat", (0.24, 0.16, 0.09), 0.80, (0.30, 0.20, 0.10), 0.35)
-green_mat, green_em = make_material("AlgeriaMat", (0.02, 0.40, 0.06), 0.32, (0.00, 1.00, 0.12), 3.0)
-red_mat, red_em = make_material("TunisiaMat", (0.40, 0.04, 0.03), 0.32, (1.00, 0.06, 0.02), 3.0)
+land_mat, _ = make_material("LandMat", (0.34, 0.22, 0.12), 0.78, (0.42, 0.26, 0.12), 0.55)
+green_mat, green_em = make_material("AlgeriaMat", (0.00, 0.55, 0.08), 0.22, (0.00, 1.00, 0.12), 10.0)
+red_mat, red_em = make_material("TunisiaMat", (0.62, 0.05, 0.02), 0.22, (1.00, 0.05, 0.02), 10.0)
 
 land_features = land_geo.get("features", [])
 country_features = [f for f in countries_geo.get("features", [])
                    if (f.get("properties", {}).get("ADMIN") or f.get("properties", {}).get("NAME")) in ("Algeria", "Tunisia")]
 
-land_obj = make_patch("Land", land_features, None, 1.0, land_mat, 0.001, 0.5)
+land_obj = make_patch("Land", land_features, None, 1.0, land_mat, 0.001, 0.5, True)
 algeria_obj = make_patch("Algeria", country_features, {"Algeria"}, 1.0, green_mat, 0.003, 0.25)
 tunisia_obj = make_patch("Tunisia", country_features, {"Tunisia"}, 1.0, red_mat, 0.003, 0.25)
 
@@ -323,9 +334,9 @@ def add_light(kind, location, energy, color):
     obj.location = location
     return obj
 
-add_light("AREA", (4.2, -3.4, 6.0), 380.0, (1.0, 0.96, 0.90))
-add_light("POINT", (-3.2, 2.6, 4.0), 140.0, (0.92, 0.86, 0.72))
-add_light("POINT", (0.0, -4.8, 2.2), 80.0, (0.85, 0.78, 0.62))
+add_light("AREA", (4.2, -3.4, 6.0), 90.0, (1.0, 0.96, 0.90))
+add_light("POINT", (-3.2, 2.6, 4.0), 45.0, (0.92, 0.86, 0.72))
+add_light("POINT", (0.0, -4.8, 2.2), 25.0, (0.85, 0.78, 0.62))
 
 # camera
 cam_data = bpy.data.cameras.new("Camera")
@@ -355,7 +366,7 @@ cam.location = cam_pos(28.0, 5.0, 3.0)
 cam.keyframe_insert("location", frame=FRAMES)
 
 # pulse helpers
-def pulse_emission(em_input, pulse_frame, low=3.0, high=6.0, hold=4.0):
+def pulse_emission(em_input, pulse_frame, low=6.0, high=12.0, hold=8.0):
     em_input.default_value = low
     em_input.keyframe_insert("default_value", frame=1)
     em_input.default_value = low
