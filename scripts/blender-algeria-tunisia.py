@@ -245,19 +245,19 @@ scene.world = world
 world.use_nodes = True
 bg = world.node_tree.nodes.get("Background")
 if bg:
-    bg.inputs[0].default_value = (0.010, 0.012, 0.020, 1.0)
+    bg.inputs[0].default_value = (0.018, 0.014, 0.012, 1.0)
     bg.inputs[1].default_value = 1.0
 
 # ocean sphere
 bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0, segments=96, ring_count=48, location=(0, 0, 0))
 earth = bpy.context.active_object
 earth.name = "EarthOcean"
-ocean_mat, _ = make_material("OceanMat", (0.020, 0.014, 0.028), 0.65, (0.012, 0.008, 0.018), 0.05)
+ocean_mat, _ = make_material("OceanMat", (0.035, 0.028, 0.022), 0.65, (0.05, 0.04, 0.03), 0.08)
 earth.data.materials.append(ocean_mat)
 
-land_mat, _ = make_material("LandMat", (0.055, 0.048, 0.040), 0.72, (0.075, 0.060, 0.035), 0.14)
-green_mat, green_em = make_material("AlgeriaMat", (0.05, 0.20, 0.08), 0.42, (0.18, 0.95, 0.38), 0.18)
-red_mat, red_em = make_material("TunisiaMat", (0.20, 0.05, 0.05), 0.42, (0.98, 0.22, 0.18), 0.18)
+land_mat, _ = make_material("LandMat", (0.20, 0.14, 0.08), 0.85, (0.28, 0.18, 0.09), 0.28)
+green_mat, green_em = make_material("AlgeriaMat", (0.04, 0.30, 0.08), 0.38, (0.10, 1.00, 0.22), 0.85)
+red_mat, red_em = make_material("TunisiaMat", (0.30, 0.06, 0.05), 0.38, (1.00, 0.18, 0.10), 0.85)
 
 land_features = land_geo.get("features", [])
 country_features = [f for f in countries_geo.get("features", [])
@@ -355,7 +355,7 @@ cam.location = cam_pos(28.0, 5.0, 3.0)
 cam.keyframe_insert("location", frame=FRAMES)
 
 # pulse helpers
-def pulse_emission(em_input, pulse_frame, low=0.16, high=2.8, hold=1.05):
+def pulse_emission(em_input, pulse_frame, low=0.85, high=4.0, hold=1.35):
     em_input.default_value = low
     em_input.keyframe_insert("default_value", frame=1)
     em_input.default_value = low
