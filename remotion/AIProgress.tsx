@@ -18,6 +18,7 @@ const SceneWrap: React.FC<{children: React.ReactNode; opacity: number; u: number
   <AbsoluteFill style={{opacity, pointerEvents: 'none'}}>{children}</AbsoluteFill>
 );
 
+// ---------- Scene 1: 2023 الانفجار ----------
 const Scene1: React.FC<{local: number; u: number; width: number; height: number}> = ({local, u, width, height}) => {
   const chatIn = spring({frame: local, fps: 30, config: {damping: 14, mass: 0.7}});
   const typeProgress = interpolate(local, [18, 52], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
@@ -31,6 +32,7 @@ const Scene1: React.FC<{local: number; u: number; width: number; height: number}
         <div style={{fontSize: 74 * u, fontWeight: 900, color: C.gold, textShadow: `0 6px 30px ${C.gold}55`}}>2023: الانفجار</div>
         <div style={{marginTop: 14 * u, fontSize: 34 * u, fontWeight: 700, color: C.cream}}>الذكاء الاصطناعي يدخل المحادثة</div>
       </div>
+      {/* floating chat windows */}
       {sparks.map((i) => {
         const ang = (i / sparks.length) * Math.PI * 2;
         const r = 380 * u + (i % 3) * 40 * u;
@@ -39,6 +41,7 @@ const Scene1: React.FC<{local: number; u: number; width: number; height: number}
         const sz = 60 * u + (i % 4) * 12 * u;
         return <div key={i} style={{position: 'absolute', left: x - sz / 2, top: y - sz / 2, width: sz, height: sz * 0.55, borderRadius: 16 * u, background: `${C.gold}22`, border: `1.5px solid ${C.gold}55`, opacity: 0.55, transform: `rotate(${i * 13}deg)`}} />;
       })}
+      {/* main chat card */}
       <div style={{position: 'absolute', left: width * 0.08, top: height * 0.34, width: width * 0.84, background: 'rgba(20,24,32,0.85)', borderRadius: 28 * u, border: `2px solid ${C.gold}66`, padding: 28 * u, boxShadow: `0 20px 60px rgba(0,0,0,0.6)`, transform: `translateY(${(1 - chatIn) * 40 * u}px) scale(${0.92 + 0.08 * chatIn})`, opacity: chatIn}}>
         <div style={{display: 'flex', alignItems: 'center', gap: 14 * u, marginBottom: 18 * u}}>
           <div style={{width: 46 * u, height: 46 * u, borderRadius: '50%', background: `linear-gradient(135deg, ${C.gold}, ${C.orange})`}} />
@@ -51,13 +54,14 @@ const Scene1: React.FC<{local: number; u: number; width: number; height: number}
           <div style={{fontSize: 26 * u, color: C.cream, lineHeight: 1.4}}>الذكاء الاصطناعي يولي في يد الجميع. إجابة فورية، بأسلوب بشري، على أي سؤال.</div>
         </div>
       </div>
+      {/* gold sparks */}
       {Array.from({length: 22}, (_, i) => {
         const x = (i * 97 + local * 3) % width;
         const y = (i * 53 + local * 2) % (height * 0.9);
         return <div key={i} style={{position: 'absolute', left: x, top: y, width: 4 * u, height: 4 * u, borderRadius: '50%', background: C.gold, boxShadow: `0 0 12px ${C.gold}`, opacity: 0.7}} />;
       })}
       <div style={{position: 'absolute', bottom: 230 * u, left: 0, right: 0, textAlign: 'center', opacity: interpolate(local, [70, 90], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}}>
-        <div style={{display: 'inline-block', padding: `${12 * u}px ${30 * u}px`, borderRadius: 999, background: `${C.gold}22`, border: `2px solid ${C.gold}`, fontSize: 30 * u, fontWeight: 900, color: C.gold}}><span style={LTR}>ChatGPT</span> <span style={LTR}>يصل</span> للملايين</div>
+        <div style={{display: 'inline-block', padding: `${12 * u}px ${30 * u}px`, borderRadius: 999, background: `${C.gold}22`, border: `2px solid ${C.gold}`, fontSize: 30 * u, fontWeight: 900, color: C.gold}}><span style={LTR}>ChatGPT</span> يصل للملايين</div>
       </div>
       <div style={{position: 'absolute', bottom: 160 * u, left: 0, right: 0, textAlign: 'center', opacity: interpolate(local, [80, 100], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}}>
         <div style={{fontSize: 26 * u, fontWeight: 700, color: C.cream}}>الذكاء الاصطناعي يولي في يد الجميع</div>
@@ -66,6 +70,7 @@ const Scene1: React.FC<{local: number; u: number; width: number; height: number}
   );
 };
 
+// ---------- Scene 2: 2024 من النص إلى الصورة والفيديو ----------
 const Scene2: React.FC<{local: number; u: number; width: number; height: number}> = ({local, u, width, height}) => {
   const imgCount = 6;
   return (
@@ -74,10 +79,12 @@ const Scene2: React.FC<{local: number; u: number; width: number; height: number}
         <div style={{fontSize: 62 * u, fontWeight: 900, color: C.gold}}>2024: من النص إلى الصورة والفيديو</div>
         <div style={{marginTop: 14 * u, fontSize: 30 * u, fontWeight: 700, color: C.cream}}>برومبت واحد، عالم كامل</div>
       </div>
+      {/* prompt bar */}
       <div style={{position: 'absolute', left: width * 0.08, top: height * 0.26, width: width * 0.84, background: 'rgba(20,24,32,0.85)', borderRadius: 20 * u, border: `2px solid ${C.orange}66`, padding: 20 * u}}>
         <div style={{fontSize: 26 * u, color: C.gold, fontWeight: 900, marginBottom: 8 * u}}>Prompt</div>
         <div style={{fontSize: 26 * u, color: C.cream, lineHeight: 1.4}}>«صحراء ذهبية عند غروب، رجل يركض، سينمائي»</div>
       </div>
+      {/* image rectangles opening one after another */}
       <div style={{position: 'absolute', left: width * 0.06, top: height * 0.42, width: width * 0.88, display: 'flex', flexWrap: 'wrap', gap: 14 * u, justifyContent: 'center'}}>
         {Array.from({length: imgCount}, (_, i) => {
           const delay = 20 + i * 12;
@@ -93,6 +100,7 @@ const Scene2: React.FC<{local: number; u: number; width: number; height: number}
           );
         })}
       </div>
+      {/* video preview strip */}
       <div style={{position: 'absolute', left: width * 0.12, top: height * 0.78, width: width * 0.76, height: 120 * u, borderRadius: 18 * u, background: `linear-gradient(90deg, ${C.charcoal2}, ${C.gold}33, ${C.orange}33, ${C.charcoal2})`, border: `2px solid ${C.gold}55`, overflow: 'hidden', opacity: interpolate(local, [90, 110], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}}>
         <div style={{position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-50%)', width: 52 * u, height: 52 * u, borderRadius: '50%', background: C.gold, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24 * u, color: C.charcoal, fontWeight: 900}}>▶</div>
         <div style={{position: 'absolute', bottom: 8 * u, left: 16 * u, fontSize: 20 * u, color: C.cream, fontWeight: 700}}>فيديو 4 ثوان</div>
@@ -105,6 +113,7 @@ const Scene2: React.FC<{local: number; u: number; width: number; height: number}
   );
 };
 
+// ---------- Scene 3: 2025 الوكلاء ----------
 const Scene3: React.FC<{local: number; u: number; width: number; height: number}> = ({local, u, width, height}) => {
   const nodes = [
     {x: 0.5, y: 0.42, label: 'وكيل', color: C.gold},
@@ -129,6 +138,7 @@ const Scene3: React.FC<{local: number; u: number; width: number; height: number}
           const off = (local * 2 + i * 20) % (dash * 4);
           return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={C.gold} strokeWidth={2.5 * u} strokeDasharray={`${dash} ${dash}`} strokeDashoffset={-off} opacity={0.7} />;
         })}
+        {/* moving light dots */}
         {edges.map(([a,b], i) => {
           const na = nodes[a], nb = nodes[b];
           const t = ((local + i * 15) % 60) / 60;
@@ -146,6 +156,7 @@ const Scene3: React.FC<{local: number; u: number; width: number; height: number}
           </div>
         );
       })}
+      {/* task chips */}
       <div style={{position: 'absolute', left: width * 0.06, top: height * 0.78, width: width * 0.88, display: 'flex', justifyContent: 'space-between', gap: 12 * u, opacity: interpolate(local, [60, 80], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}}>
         {['يبحث', 'يكتب كود', 'يرتب ملفات'].map((t, i) => (
           <div key={i} style={{flex: 1, textAlign: 'center', padding: `${14 * u}px ${10 * u}px`, borderRadius: 16 * u, background: `${[C.gold, C.orange, C.olive][i]}22`, border: `2px solid ${[C.gold, C.orange, C.olive][i]}`, fontSize: 26 * u, fontWeight: 900, color: [C.gold, C.orange, C.olive][i]}}>{t}</div>
@@ -159,6 +170,7 @@ const Scene3: React.FC<{local: number; u: number; width: number; height: number}
   );
 };
 
+// ---------- Scene 4: 2026 الذكاء في كل مكان ----------
 const Scene4: React.FC<{local: number; u: number; width: number; height: number}> = ({local, u, width, height}) => {
   const items = [
     {label: 'هاتف', x: 0.18, y: 0.28, icon: '📱', color: C.gold},
@@ -186,6 +198,7 @@ const Scene4: React.FC<{local: number; u: number; width: number; height: number}
           </g>;
         })}
       </svg>
+      {/* central heart */}
       <div style={{position: 'absolute', left: width * 0.5 - 80 * u, top: height * 0.5 - 80 * u, width: 160 * u, height: 160 * u, borderRadius: '50%', background: `radial-gradient(circle at 35% 35%, ${C.gold}, ${C.orange})`, boxShadow: `0 0 60px ${C.gold}88`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 70 * u}}>
         🧠
       </div>
@@ -208,6 +221,7 @@ const Scene4: React.FC<{local: number; u: number; width: number; height: number}
   );
 };
 
+// ---------- Scene 5: ختام ----------
 const Scene5: React.FC<{local: number; u: number; width: number; height: number}> = ({local, u, width, height}) => {
   const n = interpolate(local, [0, 60], [2023, 2026], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   const yearInt = Math.round(n);
@@ -219,6 +233,7 @@ const Scene5: React.FC<{local: number; u: number; width: number; height: number}
         <div style={{fontSize: 150 * u, fontWeight: 900, color: C.gold, textShadow: `0 0 60px ${C.gold}88`, lineHeight: 1, ...LTR}}>{yearInt}</div>
         <div style={{marginTop: 24 * u, fontSize: 34 * u, fontWeight: 700, color: C.cream}}>ثلاث سنوات. تحول كامل.</div>
       </div>
+      {/* animated particles */}
       {Array.from({length: 30}, (_, i) => {
         const ang = (i / 30) * Math.PI * 2;
         const r = 260 * u + (i % 5) * 30 * u;
@@ -251,6 +266,7 @@ export const AIProgress: React.FC = () => {
   const sceneIdx = Math.min(4, Math.floor(frame / sceneLen));
   const local = frame - sceneIdx * sceneLen;
   const opacity = interpolate(local, [0, 8, 172, 180], [0, 1, 1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  // year badge (corner)
   const year = [2023, 2024, 2025, 2026, 2026][sceneIdx];
   const scenes = [Scene1, Scene2, Scene3, Scene4, Scene5];
   const SceneComp = scenes[sceneIdx];
@@ -262,9 +278,11 @@ export const AIProgress: React.FC = () => {
       <SceneWrap opacity={opacity} u={u}>
         <SceneComp local={local} u={u} width={width} height={height} />
       </SceneWrap>
+      {/* year counter badge (corner) */}
       <div style={{position: 'absolute', top: 56 * u, right: 56 * u, padding: `${10 * u}px ${24 * u}px`, borderRadius: 999, background: 'rgba(0,0,0,0.55)', border: `2px solid ${C.gold}`, fontSize: 30 * u, fontWeight: 900, color: C.gold, ...LTR, boxShadow: `0 0 20px ${C.gold}44`}}>
         {year}
       </div>
+      {/* harrek tiny mark top-left */}
       <div style={{position: 'absolute', top: 60 * u, left: 56 * u, fontSize: 24 * u, fontWeight: 900, color: C.gold, opacity: 0.7}}>حرّك</div>
     </AbsoluteFill>
   );
