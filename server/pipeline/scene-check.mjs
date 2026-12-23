@@ -5,7 +5,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { runFF } from "./ffmpeg.mjs";
 
-const SAFE_X = 0.06; // content stays inside 9% margin; 6% is the hard reject line
+const SAFE_X = 0.06;
 const SAFE_Y = 0.055;
 const BORDER = 0.015;
 
@@ -17,7 +17,6 @@ function analyzePixels(data, w, h, ch) {
     px[i * 3] = r; px[i * 3 + 1] = g; px[i * 3 + 2] = b;
     lum[i] = 0.2126 * r + 0.7152 * g + 0.0722 * b;
   }
-  // Estimate the background color from the four corners (median-ish average).
   let br = 0, bg = 0, bb = 0, n = 0;
   const k = Math.max(3, Math.round(w * 0.04));
   for (let y = 0; y < h; y++) {
@@ -36,7 +35,7 @@ function analyzePixels(data, w, h, ch) {
 function frameStats(data, w, h, ch) {
   const { lum, px, bg, bgLum } = analyzePixels(data, w, h, ch);
   const total = w * h;
-  let lit = 0, strong = 0, strongOut = 0, strongBorder = 0, maxContrast = 0, sum = 0, sum2 = 0;
+  let lit = 0, strong = 0, strongOut = 0, strongBorder = 0, maxContrast = 0, sum = 0, sum2 = 0, cold = 0;
   const grid = new Array(9).fill(0);
   const gcount = new Array(9).fill(0);
   const mx = Math.floor(w * SAFE_X), my = Math.floor(h * SAFE_Y);
@@ -61,6 +60,19 @@ function frameStats(data, w, h, ch) {
         if (x < mx || x >= w - mx || y < my || y >= h - my) strongOut++;
         if (x < bx || x >= w - bx || y < by || y >= h - by) strongBorder++;
       }
+      {
+        const maxc = Math.max(r, g, b), minc = Math.min(r, g, b);
+        const sat = maxc === 0 ? 0 : (maxc - minc) / maxc;
+        let hue = 0;
+        if (maxc !== minc) {
+          if (maxc === r) hue = ((g - b) / (maxc - minc)) % 6;
+          else if (maxc === g) hue = (b - r) / (maxc - minc) + 2;
+          else hue = (r - g) / (maxc - minc) + 4;
+          hue = Math.round(hue * 60);
+          if (hue < 0) hue += 360;
+        }
+        if (sat > 0.18 && hue >= 180 && hue <= 300) cold++;
+      }
       const cell = Math.min(2, Math.floor((y / h) * 3)) * 3 + Math.min(2, Math.floor((x / w) * 3));
       gcount[cell]++;
     }
@@ -77,6 +89,7 @@ function frameStats(data, w, h, ch) {
     grid,
     litCells: grid.filter((v) => v > 0.12).length,
     mean, std, maxContrast,
+    coldRatio: cold / total,
   };
 }
 
@@ -118,26 +131,24 @@ export async function checkSceneClip({ clipPath, duration, scene, jobDir, log = 
     maxBorderStrong: Math.max(...frames.map((f) => f.st.borderStrong)),
     maxContrast: Math.max(...frames.map((f) => f.st.maxContrast)),
     minStd: Math.min(...late.map((f) => f.st.std)),
+    maxCold: Math.max(...frames.map((f) => f.st.coldRatio)),
   };
 
-  // 1. No empty / flat frames at any sampled moment.
   for (const f of [early, ...late]) {
     if (f.st.std < 4 && f.st.mean < 4) errors.push(`empty/dark frame at ${f.t.toFixed(2)}s`);
     if (f.st.litRatio < 0.02) errors.push(`almost empty frame at ${f.t.toFixed(2)}s (lit ${(f.st.litRatio * 100).toFixed(0)}%)`);
   }
-  // 2. Enough lit/colored area, spread across the frame (>8% lit on settled frames).
   for (const f of late) {
     if (f.st.litRatio < 0.05) errors.push(`frame at ${f.t.toFixed(2)}s is too empty: only ${(f.st.litRatio * 100).toFixed(0)}% lit pixels (need >5%)`);
+    if (f.st.litRatio < 0.5) errors.push(`frame at ${f.t.toFixed(2)}s has too much empty space: ${((1 - f.st.litRatio) * 100).toFixed(0)}% empty (limit 50%)`);
     if (f.st.litCells < 2) errors.push(`frame at ${f.t.toFixed(2)}s has empty regions: lit pixels cover only ${f.st.litCells}/9 zones`);
+    if (f.st.coldRatio > 0.05) errors.push(`frame at ${f.t.toFixed(2)}s has ${(f.st.coldRatio * 100).toFixed(1)}% cold (blue/cyan/purple) pixels (limit 5%)`);
   }
-  // 3. Contrast so text is readable.
   if (metrics.maxContrast < 90) errors.push(`low contrast: strongest foreground/background difference is ${metrics.maxContrast.toFixed(0)} (need >= 90)`);
-  // 4. Content stays inside the safe area; nothing clipped at the frame edges.
   for (const f of frames) {
     if (f.st.safeViolation > 0.6) errors.push(`content outside the safe area at ${f.t.toFixed(2)}s (${(f.st.safeViolation * 100).toFixed(1)}% of foreground pixels in the margin)`);
     if (f.st.borderStrong > 0.1) errors.push(`content clipped/touching the frame edge at ${f.t.toFixed(2)}s`);
   }
-  // 5. Visible motion (entrance / animation) across the scene.
   const diffs = [];
   for (let i = 1; i < frames.length; i++) diffs.push(frameDiff(frames[0].lum, frames[i].lum));
   metrics.maxMotion = Math.max(...diffs);
