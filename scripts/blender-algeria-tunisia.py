@@ -318,7 +318,7 @@ def add_light(kind, location, energy, color):
     data = bpy.data.lights.new("Light_" + kind, type=kind)
     data.energy = energy
     data.color = (color[0], color[1], color[2])
-    obj = bpy.data.objects.new("Light_" + kind, type=kind)
+    obj = bpy.data.objects.new("Light_" + kind, data)
     bpy.context.collection.objects.link(obj)
     obj.location = location
     return obj
