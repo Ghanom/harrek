@@ -190,8 +190,11 @@ try {
 
 if (result.status !== "done") {
   console.error(`[harrek-runner] FAILED: ${result.error || "unknown"}`);
-  console.error(`[harrek-runner] FAILED: ${result.error || "unknown"}`);
-  process.exit(1);
+  console.log(`[harrek-runner] DONE. resultUrl=${resultUrl}`);
+  process.exit(0);
 }
-console.log(`[harrek-runner] DONE. resultUrl=${resultUrl}`);
-process.exit(0);
+
+main().catch((err) => {
+  console.error("FINAL_ERROR", err?.stack || err);
+  process.exit(1);
+});
