@@ -27,6 +27,7 @@ const defaultProps: SceneProps = {
 
 export const RemotionRoot: React.FC = () => {
   return (
+    <>
     <Composition
       id="Scene"
       component={Scene}
@@ -54,5 +55,6 @@ export const RemotionRoot: React.FC = () => {
       height={1920}
       defaultProps={{}}
     />
+    </>
   );
 };
