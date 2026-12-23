@@ -13,6 +13,7 @@ import {
 import * as hf from "./hf";
 import * as rm from "./remotion";
 import * as project from "./project";
+import * as hv from "./harrek-video";
 
 export const SERVER_INFO = { name: "harrek-mcp", version: "0.1.0" };
 const SUPPORTED_PROTOCOLS = ["2024-11-05", "2025-03-26", "2025-06-18"];
@@ -35,6 +36,48 @@ interface ToolDef {
 }
 
 export const TOOLS: ToolDef[] = [
+  {
+    name: "harrek_video",
+    description: "Produce a finished video from a client prompt (Arabic/Darija/French/English). Generates a jobId and triggers the same render.yml workflow the website uses. Returns jobId, status and a follow-up URL.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        brief: { type: "string", description: "Video brief / prompt." },
+        duration: { type: "number", description: "Duration in seconds (10..60). Default 30.", default: 30 },
+        aspect: { type: "string", enum: ["portrait", "square", "landscape"], default: "portrait", description: "Aspect ratio." },
+        cta: { type: "string", description: "Call to action text (max 26 chars)." },
+      },
+      required: ["brief"],
+      additionalProperties: false,
+    },
+    handler: (env, args) => hv.harrekVideo(env, args),
+  },
+  {
+    name: "harrek_video_status",
+    description: "Get the status of a harrek_video job: status, current step, progress, activity, and GitHub Actions run info.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        job_id: { type: "string", description: "Job id returned by harrek_video." },
+      },
+      required: ["job_id"],
+      additionalProperties: false,
+    },
+    handler: (env, args) => hv.harrekVideoStatus(env, args),
+  },
+  {
+    name: "harrek_video_result",
+    description: "Get the final video URL (https://kasso.eu.cc/media/<jobId>/final.mp4) when a harrek_video job succeeds, plus checks and errors on failure.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        job_id: { type: "string", description: "Job id returned by harrek_video." },
+      },
+      required: ["job_id"],
+      additionalProperties: false,
+    },
+    handler: (env, args) => hv.harrekVideoResult(env, args),
+  },
   {
     name: "cloud_gpu_start",
     description:
