@@ -2,6 +2,7 @@ import React from 'react';
 import {Composition} from 'remotion';
 import {Scene, SceneProps} from './Scene';
 import {AlgeriaTunisia} from './AlgeriaTunisia';
+import {AIProgress} from './AIProgress';
 
 const defaultProps: SceneProps = {
   id: 'preview',
@@ -50,6 +51,15 @@ export const RemotionRoot: React.FC = () => {
       id="AlgeriaTunisia"
       component={AlgeriaTunisia}
       durationInFrames={300}
+      fps={30}
+      width={1080}
+      height={1920}
+      defaultProps={{}}
+    />
+    <Composition
+      id="AIProgress"
+      component={AIProgress}
+      durationInFrames={900}
       fps={30}
       width={1080}
       height={1920}
