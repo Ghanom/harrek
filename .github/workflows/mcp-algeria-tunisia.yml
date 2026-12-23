@@ -162,6 +162,7 @@ jobs:
           chunks_ranges = [(1, 100), (101, 200), (201, 300)]
           for (cs, ce) in chunks_ranges:
               code = base_code
+              code = code.replace('JOB_ID = "algeria-tunisia-10s"', 'JOB_ID = "%s"' % JOB_ID)
               code = code.replace("CHUNK_START = 1", "CHUNK_START = %d" % cs)
               code = code.replace("CHUNK_END = FRAMES", "CHUNK_END = %d" % ce)
               encode = (ce == 300)
