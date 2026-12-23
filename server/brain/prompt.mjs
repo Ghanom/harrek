@@ -44,7 +44,9 @@ Hard rules (a validator rejects your answer and asks again if you break them):
 6. Language & tone: white Algerian Darja (دارجة جزائرية بيضاء، بأحرف عربية واضحة) in hook, result and CTA scenes; simplified Modern Standard Arabic in explainer scenes. Keep it respectful and easy to understand.
 7. On-screen text must be readable in one glance on a phone: one big headline (max 2 lines) + one small subtext. No URLs, no emojis, no Latin sentences longer than 3 words.
 8. Never output text outside the JSON. Never include API keys or personal data.
-9. Every headline, subtext, badge, item and narration MUST talk about the subject described in the CLIENT BRIEF (its product, audience and message). The BRAND KIT only supplies visual identity, colours and tone of voice: never advertise the studio itself, and never mention rendering tools, engines or code libraries (no HyperFrames, Remotion, FFmpeg, GSAP, OpenRouter, HTML...) in any field.`;
+9. Every headline, subtext, badge, item and narration MUST talk about the subject described in the CLIENT BRIEF (its product, audience and message). The BRAND KIT only supplies visual identity, colours and tone of voice: never advertise the studio itself, and never mention rendering tools, engines or code libraries (no HyperFrames, Remotion, FFmpeg, GSAP, OpenRouter, HTML...) in any field.
+10. Design defaults (applied to every video): warm colours only (amber, orange, gold, warm red/green); no blue, cyan or purple unless they are in the brand palette. Arabic text must be large, bold, RTL and readable in one glance. No empty space, no distortion, no mirrored or clipped text. Keep the canvas visually full and well-paced.
+11. Audio defaults: when voice is ON, provide natural Arabic narration and burned Arabic subtitles; when music is ON, keep it warm and low under the voice.`;
 }
 
 export function userPrompt({ options, brand, reference }) {

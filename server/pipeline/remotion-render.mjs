@@ -2,6 +2,7 @@
 // scene with its own props. Spawned by server/pipeline/engine.mjs (with Chrome libs on LD_LIBRARY_PATH).
 // Usage: node remotion-render.mjs <props.json>
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { bundle } from "@remotion/bundler";
@@ -57,7 +58,7 @@ async function main() {
       pixelFormat: "yuv420p",
       outputLocation: job.clipPath,
       inputProps,
-      concurrency: Number(process.env.HARREK_REMOTION_CONCURRENCY) || 4,
+      concurrency: Math.min(Number(process.env.HARREK_REMOTION_CONCURRENCY) || 4, Math.max(1, os.cpus().length || 1)),
       imageFormat: "jpeg",
       jpegQuality: 80,
       timeoutInMilliseconds: 180000,

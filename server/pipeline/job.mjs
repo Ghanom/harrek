@@ -4,6 +4,7 @@ import path from "node:path";
 import { getConfig, ROOT } from "../env.mjs";
 import { normalizeOptions, normalizeStoryboard } from "../brain/schema.mjs";
 import { createPlan, revisePlan } from "../brain/index.mjs";
+import { enhanceBrief } from "../brain/enhance.mjs";
 import { buildReversePlan } from "./reverse.mjs";
 import { findMotionImage, runImageMotionJob } from "./image-motion.mjs";
 import { loadBrand, buildMotionMd } from "./brandkit.mjs";
@@ -184,6 +185,14 @@ export async function processJob(job) {
     if (motionImg) {
       log("image-motion: uploaded image detected, animating the photo");
       return await runImageMotionJob({ job, jd, options, brand, img: motionImg, motion: {}, log, setStep, persist, deliverArtifacts });
+    }
+
+    // ---------- Brief enhancement (quality layer) ----------
+    const enhancedBrief = enhanceBrief(options.brief, options);
+    if (enhancedBrief && enhancedBrief !== options.brief) {
+      log("brief-enhancer: expanded short client brief into a full production description");
+      options.brief = enhancedBrief;
+      job.request.brief = enhancedBrief;
     }
 
     // ---------- Plan ----------
@@ -415,7 +424,7 @@ export async function processJob(job) {
 
       if (attempt < MAX_ATTEMPTS) {
         setStep(job, jd, "plan", "retry", `إعادة توليد (${attempt}/${MAX_ATTEMPTS - 1}) بعد فشل الفحص: ${failures[0] || ""}`);
-        job.activity = `إعادة توليد المشاهد بناءً على نتائج الفحص (محاولة ${attempt + 1})`;
+        job.activity = `إعادة توليد المشاهد بناءً على نتائج الفحص ( attempt ${attempt + 1})`;
         persist(job, jd);
         try {
           const rev = await revisePlan({ storyboard, failures, options, brand, reference, provider: job.provider, log });
