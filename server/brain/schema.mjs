@@ -184,7 +184,7 @@ export function normalizeStoryboard(raw, opts) {
       narration: cleanText(s.narration, 500),
       motion: cleanText(s.motion, 240),
       html: template === AI_TEMPLATE && typeof s.html === "string" ? s.html : "",
-      cta: cleanText(stripSitePhrases(s.cta ?? ""), 26),
+      cta: i === rawScenes.length - 1 ? cleanText(stripSitePhrases(s.cta ?? ""), 26) : "",
       number: Number.isFinite(num) ? num : null,
       prefix: cleanText(s.prefix ?? "", 8),
       suffix: cleanText(s.suffix ?? "", 8),
