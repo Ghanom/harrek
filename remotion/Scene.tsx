@@ -18,7 +18,7 @@ export const Scene: React.FC<SceneProps> = (props) => {
   useHarrekFonts();
   const {width, height} = useVideoConfig();
   const u = Math.min(width / 1080, height / 1350);
-  const colors: Colors = props.colors || {bg: '#060913', primary: '#22D3EE', secondary: '#8B5CF6', accent: '#FB923C'};
+  const colors: Colors = props.colors || {bg: '#0B0908', primary: '#FF6B2C', secondary: '#E8B45A', accent: '#C24A2A'};
   const brand = props.brand || {name: 'حرّك', handle: '@harrek.motion'};
   const tplProps = {scene: props, colors, brand, u, width, height};
   let body: React.ReactNode;
