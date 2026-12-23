@@ -12,7 +12,7 @@ export const default3DProps: Harrek3DProps = {
   title: 'إشهار 3D',
   kicker: 'يتولّد من البرومبت',
   caption: 'ثلاثي الأبعاد والعناوين والحركة في مشهد واحد',
-  cta: 'جرّب حرّك دكا',
+  cta: '',
   palette: {
     bg: '#0B0908',
     hero: '#FF6B2C',
