@@ -57,6 +57,7 @@ const job = createJobRecord({
   autoEditor: Boolean(input.autoEditor),
   reverse: input.reverse === true || input.reverse === "true" || process.env.REVERSE === "1" || process.env.REVERSE === "true",
   cta: input.cta || "",
+  language: input.language || "ar",
   storyboardPath: input.storyboardPath || "",
   reference: input.reference || "",
   referenceFile: null,
@@ -188,6 +189,7 @@ try {
 } catch {}
 
 if (result.status !== "done") {
+  console.error(`[harrek-runner] FAILED: ${result.error || "unknown"}`);
   console.error(`[harrek-runner] FAILED: ${result.error || "unknown"}`);
   process.exit(1);
 }
