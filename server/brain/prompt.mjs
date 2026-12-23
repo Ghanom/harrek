@@ -46,7 +46,11 @@ Hard rules (a validator rejects your answer and asks again if you break them):
 8. Never output text outside the JSON. Never include API keys or personal data.
 9. Every headline, subtext, badge, item and narration MUST talk about the subject described in the CLIENT BRIEF (its product, audience and message). The BRAND KIT only supplies visual identity, colours and tone of voice: never advertise the studio itself, and never mention rendering tools, engines or code libraries (no HyperFrames, Remotion, FFmpeg, GSAP, OpenRouter, HTML...) in any field.
 10. Design defaults (applied to every video): warm colours only (amber, orange, gold, warm red/green); no blue, cyan or purple unless they are in the brand palette. Arabic text must be large, bold, RTL and readable in one glance. No empty space, no distortion, no mirrored or clipped text. Keep the canvas visually full and well-paced.
-11. Audio defaults: when voice is ON, provide natural Arabic narration and burned Arabic subtitles; when music is ON, keep it warm and low under the voice.`;
+11. Audio defaults: when voice is ON, provide natural Arabic narration and burned Arabic subtitles; when music is ON, keep it warm and low under the voice.
+12. Colour discipline: the palette is warm only (charcoal background, orange/gold/olive accents). Never invent blue, cyan, teal or purple in CSS, gradients or shapes unless they are in the brand palette. If the palette contains cold tones, ignore them and use warm fallbacks.
+13. CTA discipline: only the last scene may contain a CTA button. No other scene may mention the CTA text, show a button, or repeat CTA words in badge/headline/subtext. The CTA must describe the client's product or offer, never the studio.
+14. Brand discipline: never advertise the studio, never show its handle, logo text, or site CTA ("جرّب حرّك دكا") unless the brief is about the studio.
+15. Fill the canvas: every scene must keep empty space below 50%, spread lit pixels across the frame, and avoid overlapping text rectangles (one clear text block per zone, readable contrast ≥ 4.5:1).`;
 }
 
 export function userPrompt({ options, brand, reference }) {

@@ -52,7 +52,10 @@ HARD RULES (a validator rejects and regenerates the scene if you break them):
 11. Colors: define --bg, --primary, --secondary, --accent in :root with the EXACT hex values given in DATA (not the skeleton example), and use ALL four. Do not introduce any colour outside this palette (no default blue/cyan/purple unless it is in the palette).
 12. Layout diversity: each scene must use a DIFFERENT composition (split, diagonal, side band, circular, stacked, grid, timeline, chart). Vary the position of the headline and graphics. Never repeat the same layout in two scenes.
 13. Fill the canvas with real motion graphics: big animated year numbers, an animated timeline, an ascending chart, a neural network of dots and lines, robot/chip icons, bars and geometric shapes. More than 25% of pixels lit, spread across the whole frame. No large empty areas, no big empty card. High energy, quick transitions, no blue unless in the palette.
-14. Text limits: headline max 2 lines, subtext max 2 lines, small font sizes. Keep all text inside the safe area with auto-fit (clamp font-size with vw units). Never clip.`;
+14. Text limits: headline max 2 lines, subtext max 2 lines, small font sizes. Keep all text inside the safe area with auto-fit (clamp font-size with vw units). Never clip.
+15. CTA: only the last scene may render a CTA button. For non-last scenes, do not render any button and do not put CTA words in badge/headline/subtext.
+16. Branding: never show the studio name, handle, logo text, or site CTA ("جرّب حرّك دكا") unless the brief is about the studio. Do not add a footer advertising the studio; keep the frame focused on the client's subject.
+17. Space and overlap: keep empty space below 50%, spread shapes across the frame, and never let text rectangles overlap. Use one clear text block per zone with readable contrast (≥ 4.5:1).`;
 }
 
 export function sceneUserPrompt({ scene, storyboard, options, brand, duration, index, total, reference, feedback }) {
