@@ -252,12 +252,12 @@ if bg:
 bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0, segments=96, ring_count=48, location=(0, 0, 0))
 earth = bpy.context.active_object
 earth.name = "EarthOcean"
-ocean_mat, _ = make_material("OceanMat", (0.035, 0.028, 0.022), 0.65, (0.05, 0.04, 0.03), 0.08)
+ocean_mat, _ = make_material("OceanMat", (0.030, 0.022, 0.016), 0.70, (0.04, 0.03, 0.02), 0.05)
 earth.data.materials.append(ocean_mat)
 
-land_mat, _ = make_material("LandMat", (0.20, 0.14, 0.08), 0.85, (0.28, 0.18, 0.09), 0.28)
-green_mat, green_em = make_material("AlgeriaMat", (0.04, 0.30, 0.08), 0.38, (0.10, 1.00, 0.22), 0.85)
-red_mat, red_em = make_material("TunisiaMat", (0.30, 0.06, 0.05), 0.38, (1.00, 0.18, 0.10), 0.85)
+land_mat, _ = make_material("LandMat", (0.24, 0.16, 0.09), 0.80, (0.30, 0.20, 0.10), 0.35)
+green_mat, green_em = make_material("AlgeriaMat", (0.02, 0.40, 0.06), 0.32, (0.00, 1.00, 0.12), 3.0)
+red_mat, red_em = make_material("TunisiaMat", (0.40, 0.04, 0.03), 0.32, (1.00, 0.06, 0.02), 3.0)
 
 land_features = land_geo.get("features", [])
 country_features = [f for f in countries_geo.get("features", [])
@@ -323,9 +323,9 @@ def add_light(kind, location, energy, color):
     obj.location = location
     return obj
 
-add_light("AREA", (4.2, -3.4, 6.0), 1100.0, (1.0, 0.96, 0.90))
-add_light("POINT", (-3.2, 2.6, 4.0), 420.0, (0.92, 0.86, 0.72))
-add_light("POINT", (0.0, -4.8, 2.2), 260.0, (0.85, 0.78, 0.62))
+add_light("AREA", (4.2, -3.4, 6.0), 380.0, (1.0, 0.96, 0.90))
+add_light("POINT", (-3.2, 2.6, 4.0), 140.0, (0.92, 0.86, 0.72))
+add_light("POINT", (0.0, -4.8, 2.2), 80.0, (0.85, 0.78, 0.62))
 
 # camera
 cam_data = bpy.data.cameras.new("Camera")
@@ -355,7 +355,7 @@ cam.location = cam_pos(28.0, 5.0, 3.0)
 cam.keyframe_insert("location", frame=FRAMES)
 
 # pulse helpers
-def pulse_emission(em_input, pulse_frame, low=0.85, high=4.0, hold=1.35):
+def pulse_emission(em_input, pulse_frame, low=3.0, high=6.0, hold=4.0):
     em_input.default_value = low
     em_input.keyframe_insert("default_value", frame=1)
     em_input.default_value = low
