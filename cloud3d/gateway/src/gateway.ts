@@ -15,6 +15,16 @@ export const ALLOWED_GPUS: Record<string, { id: string; approxHrUsd: number }> =
   a6000: { id: "NVIDIA RTX A6000", approxHrUsd: 0.79 },
 };
 
+function base64EncodeUtf8(str: string): string {
+  const bytes = new TextEncoder().encode(str);
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
 export const MAX_MINUTES_CAP = 60;
 export const MAX_UPLOAD_MB = 20;
 export const POD_TTL_SECONDS = 2 * 24 * 3600;
@@ -377,7 +387,7 @@ export async function cloudGpuStop(env: Env, args: CloudGpuStopArgs): Promise<Re
     pod_id: rec.id,
     mode,
     status,
-    failed_running_jobs: failedJobs,
+    failed_jobs: failedJobs,
     stopped_at: new Date().toISOString(),
   };
 }
@@ -445,6 +455,60 @@ export async function blenderJobRun(env: Env, args: BlenderJobRunArgs): Promise<
   const fps = args.fps === undefined ? 24 : Number(args.fps);
   if (!Number.isInteger(fps) || fps < 1 || fps > 60) {
     throw new GatewayError("fps must be an integer between 1 and 60", "invalid_fps");
+  }
+
+  // GitHub Actions path (no RunPod, no GPU): used when RUNPOD_API_KEY is missing or RUNPOD_MOCK=1.
+  const useGh = isMock(env) || !env.RUNPOD_API_KEY;
+  if (useGh) {
+    const jobId = randomJobId();
+    const outputDir = `/work/sessions/${jobId}`;
+    const code = buildBlenderScript({
+      prompt: prompt || "Harrek motion title",
+      script: script || undefined,
+      mode: kind,
+      width,
+      height,
+      seconds,
+      samples,
+      fps,
+      outputDir,
+    });
+    const scriptB64 = base64EncodeUtf8(code);
+    const startedAt = Date.now();
+    await (await import("./github")).ghDispatch(env as any, "mcp-blender-job.yml", {
+      jobId,
+      scriptB64,
+      mode: kind,
+      width: String(width),
+      height: String(height),
+      seconds: String(seconds),
+      fps: String(fps),
+      samples: String(samples),
+    });
+    let runId: number | null = null;
+    const { ghFindRun } = await import("./github");
+    for (let i = 0; i < 15 && !runId; i++) {
+      await new Promise((r) => setTimeout(r, 2000));
+      runId = await ghFindRun(env as any, "mcp-blender-job.yml", jobId, startedAt);
+    }
+    if (runId) {
+      try {
+        await env.STATE.put(`runJob:${runId}`, jobId, { expirationTtl: 172800 });
+        await env.STATE.put(`jobRun:${jobId}`, String(runId), { expirationTtl: 172800 });
+        await env.STATE.put(`jobKind:${jobId}`, kind, { expirationTtl: 172800 });
+      } catch {
+        // KV write is best-effort.
+      }
+    }
+    const tag = `job-${jobId}`;
+    const asset = kind === "still" ? "final.png" : "final.mp4";
+    const { releaseAssetUrl } = await import("./github");
+    return {
+      jobId,
+      runId,
+      status: "dispatched",
+      resultUrl: releaseAssetUrl(env as any, tag, asset),
+    };
   }
 
   const state = await resolveActivePod(env, client);
@@ -590,8 +654,41 @@ async function getJob(env: Env, jobId: string): Promise<JobRecord> {
   return job;
 }
 
-export async function blenderJobStatus(env: Env, args: { job_id?: string }): Promise<Record<string, unknown>> {
-  const job = await getJob(env, String(args.job_id ?? ""));
+export async function blenderJobStatus(env: Env, args: { job_id?: string; jobId?: string; runId?: number; run_id?: number }): Promise<Record<string, unknown>> {
+  let runId = Number(args.runId ?? args.run_id);
+  const jobIdArg = String(args.jobId ?? args.job_id ?? "");
+  if (!runId && jobIdArg) {
+    try {
+      const mapped = await env.STATE.get(`jobRun:${jobIdArg}`);
+      if (mapped) runId = Number(mapped);
+    } catch { /* ignore */ }
+  }
+  if (runId) {
+    const { ghRun, releaseAssetUrl } = await import("./github");
+    const r = await ghRun(env as any, runId);
+    let jobId = jobIdArg || null;
+    if (!jobId) {
+      try { jobId = await env.STATE.get(`runJob:${runId}`); } catch { jobId = null; }
+    }
+    if (!jobId && r.display_title) {
+      const dt = r.display_title.trim();
+      if (/^job_[a-f0-9]{4,32}$/i.test(dt)) jobId = dt;
+    }
+    const kind = jobId ? await env.STATE.get(`jobKind:${jobId}`) : null;
+    const asset = kind === "still" ? "final.png" : "final.mp4";
+    const tag = jobId ? `job-${jobId}` : null;
+    const resultUrl = tag ? releaseAssetUrl(env as any, tag, asset) : null;
+    let resultAvailable: boolean | null = null;
+    if (resultUrl && r.status === "completed" && r.conclusion === "success") {
+      try {
+        const head = await fetch(resultUrl, { method: "HEAD" });
+        resultAvailable = head.ok;
+      } catch { resultAvailable = false; }
+    }
+    return { runId, jobId, status: r.status, conclusion: r.conclusion, resultUrl, resultAvailable };
+  }
+  if (!jobIdArg) throw new GatewayError("runId or jobId/job_id is required", "invalid_args");
+  const job = await getJob(env, jobIdArg);
   const firstUrl = job.files?.[0]?.url ?? null;
   return {
     mock: isMock(env),
@@ -613,9 +710,29 @@ export async function blenderJobStatus(env: Env, args: { job_id?: string }): Pro
   };
 }
 
-export async function blenderJobResult(env: Env, args: { job_id?: string; mode?: string }): Promise<Record<string, unknown>> {
+export async function blenderJobResult(env: Env, args: { job_id?: string; jobId?: string; runId?: number; run_id?: number; mode?: string }): Promise<Record<string, unknown>> {
+  let runId = Number(args.runId ?? args.run_id);
+  const jobIdArg = String(args.jobId ?? args.job_id ?? "");
+  if (!runId && jobIdArg) {
+    try {
+      const mapped = await env.STATE.get(`jobRun:${jobIdArg}`);
+      if (mapped) runId = Number(mapped);
+    } catch { /* ignore */ }
+  }
+  if (runId) {
+    let jobId = jobIdArg || null;
+    if (!jobId) {
+      try { jobId = await env.STATE.get(`runJob:${runId}`); } catch { jobId = null; }
+    }
+    const kind = jobId ? await env.STATE.get(`jobKind:${jobId}`) : null;
+    const asset = kind === "still" ? "final.png" : "final.mp4";
+    const tag = jobId ? (jobId.startsWith("job-") ? jobId : `job-${jobId}`) : null;
+    const { releaseAssetUrl } = await import("./github");
+    return { jobId, runId, resultUrl: tag ? releaseAssetUrl(env as any, tag, asset) : null };
+  }
   const client = createRunpodClient(env);
-  const job = await getJob(env, String(args.job_id ?? ""));
+  if (!jobIdArg) throw new GatewayError("job_id is required", "invalid_args");
+  const job = await getJob(env, jobIdArg);
   if (job.status === "running") {
     return { mock: client.mock, job_id: job.jobId, ready: false, status: "running" };
   }
