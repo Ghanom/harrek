@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { getConfig, ROOT } from "../env.mjs";
-import { normalizeOptions, normalizeStoryboard } from "../brain/schema.mjs";
+import { normalizeOptions, normalizeStoryboard, warmifyColors } from "../brain/schema.mjs";
 import { createPlan, revisePlan } from "../brain/index.mjs";
 import { enhanceBrief } from "../brain/enhance.mjs";
 import { buildReversePlan } from "./reverse.mjs";
@@ -27,7 +27,7 @@ const STEP_DEFS = [
   { id: "deliver", label: "تجهيز المخرجات", base: 97 },
 ];
 
-const MAX_ATTEMPTS = 3; // initial attempt + 2 regenerations after failed checks
+const MAX_ATTEMPTS = 3;
 
 function makeSteps() {
   return STEP_DEFS.map((s) => ({ ...s, status: "pending", detail: "" }));
@@ -166,7 +166,6 @@ export async function processJob(job) {
       skills: options.skills,
       attachments: options.attachments || [],
     };
-    // Fonts for libass burning, relative to the job dir.
     const fontsDir = path.join(jd, "fonts");
     fs.mkdirSync(fontsDir, { recursive: true });
     for (const f of ["Tajawal-Black.ttf", "Tajawal-Bold.ttf", "Tajawal-Regular.ttf"]) {
@@ -180,14 +179,12 @@ export async function processJob(job) {
       fs.writeFileSync(path.join(jd, "attachments.json"), JSON.stringify(options.attachments, null, 2));
     }
 
-    // ---------- Uploaded still image + "animate it": dedicated photo-motion path (no LLM quota needed) ----------
     const motionImg = findMotionImage(options);
     if (motionImg) {
       log("image-motion: uploaded image detected, animating the photo");
       return await runImageMotionJob({ job, jd, options, brand, img: motionImg, motion: {}, log, setStep, persist, deliverArtifacts });
     }
 
-    // ---------- Brief enhancement (quality layer) ----------
     const enhancedBrief = enhanceBrief(options.brief, options);
     if (enhancedBrief && enhancedBrief !== options.brief) {
       log("brief-enhancer: expanded short client brief into a full production description");
@@ -195,7 +192,6 @@ export async function processJob(job) {
       job.request.brief = enhancedBrief;
     }
 
-    // ---------- Plan ----------
     const reverseMode = Boolean(options.reverse) || process.env.REVERSE === "1";
     setStep(job, jd, "plan", "active", reverseMode ? "تحليل الفيديو الأصلي وبناء Storyboard…" : "استدعاء العقل وتحويل الوصف إلى Storyboard…");
     let plan0;
@@ -229,7 +225,6 @@ export async function processJob(job) {
       const storyboard = plan.storyboard;
       job.attempt = attempt;
       job.currentAttempt = attempt;
-      // reset per-attempt step states
       for (const s of job.steps) {
         if (s.id === "plan") continue;
         s.status = "pending";
@@ -271,7 +266,6 @@ export async function processJob(job) {
       let failures = [];
 
       try {
-        // ---------- Voice + subtitles ----------
         setStep(job, jd, "voice", "active", options.voice ? `edge-tts (${options.voiceName}) + توقيت الكلمات` : "الصوت معطّل");
         tts = await synthesizeNarration({ jobDir: jd, storyboard, options, brand, log });
         for (const w of tts.warnings || []) if (!job.warnings.includes(w)) job.warnings.push(w);
@@ -281,7 +275,6 @@ export async function processJob(job) {
         }
 
         if (!failures.length) {
-          // ---------- Build (AI scene generation: new HTML+CSS+GSAP per scene; legacy storyboards keep templates) ----------
           setStep(job, jd, "build", "active", "توليد مشهد جديد بالذكاء الاصطناعي لكل مشهد (HTML+CSS+GSAP)…");
           const manifest = { engines: {}, scenes: [] };
           const buildDir = path.join(jd, "build");
@@ -309,7 +302,6 @@ export async function processJob(job) {
           const aiCount = storyboard.scenes.filter(isAiScene).length;
           setStep(job, jd, "build", "done", `${aiCount ? `${aiCount} مشهد مولّد بالذكاء الاصطناعي` : "المشاهد من ملف Storyboard"} · رندر: ${manifest.engines.hyperframes || 0} · وكلاء الإخراج: ${manifest.engines.remotion || 0}`);
 
-          // ---------- Render ----------
           setStep(job, jd, "render", "active", "رندر المشاهد…");
           const totalScenes = storyboard.scenes.length;
           let doneScenes = 0;
@@ -327,7 +319,6 @@ export async function processJob(job) {
           renderRes = await renderScenes({ storyboard, options, brand, jobDir: jd, log, onScene });
           setStep(job, jd, "render", "done", `تم رندر ${renderRes.clips.length} مشاهد`);
 
-          // ---------- Edit (FFmpeg) ----------
           setStep(job, jd, "edit", "active", "دمج المشاهد وانتقالات xfade…");
           const workDir = path.join(buildDir, "work");
           fs.mkdirSync(workDir, { recursive: true });
@@ -369,8 +360,7 @@ export async function processJob(job) {
           await deliverArtifacts({ job, jd, options, storyboard, tts, log });
           setStep(job, jd, "edit", "done", `video_master + ${wantSubs ? "سابتايتل محروق + " : ""}صوت مضبوط على ${options.loudnessTarget} LUFS`);
 
-          // ---------- Self-check ----------
-          setStep(job, jd, "check", "active", "فحص المدة، المقاس، الصوت، السابتايتل، الإطارات…");
+          setStep(job, jd, "check", "active", "فحص المدة، المقاس، الصوت، colour، الفراغ، CTA…");
           storyboard.scenes.forEach((s) => (s.clipOk = true));
           checks = await runChecks({ jobDir: jd, video: finalPath, srtPath: tts.srtPath, storyboard, options, tts, enginesUsed: renderRes.enginesUsed, targetLufs: options.loudnessTarget });
           job.checks = checks.checks;
@@ -397,7 +387,6 @@ export async function processJob(job) {
         failures = [err instanceof RenderError ? `render: ${err.meta?.errors?.join(" | ") || err.message}` : `pipeline: ${err.message}`];
         log(`attempt ${attempt} error: ${err.message}`);
         if (aiFailed) {
-          // No fallback to fixed templates: fail the job with the exact reason.
           attemptRec.status = "failed";
           attemptRec.finishedAt = new Date().toISOString();
           attemptRec.failures = failures;
@@ -414,7 +403,6 @@ export async function processJob(job) {
         }
       }
 
-      // ---------- Failed: record + revise ----------
       attemptRec.status = "failed";
       attemptRec.finishedAt = new Date().toISOString();
       attemptRec.failures = failures;
@@ -423,8 +411,12 @@ export async function processJob(job) {
       log(`attempt ${attempt} failed checks: ${failures.join(" | ")}`);
 
       if (attempt < MAX_ATTEMPTS) {
+        if (failures.some((f) => /باردة|فراغ|CTA|تراكب|تباين/.test(f))) {
+          options.colors = warmifyColors({ bg: "#0B0908", primary: "#FF6B2C", secondary: "#E8B45A", accent: "#C24A2A" });
+          log("quality-layer: auto-corrected palette to warm fallbacks before revise");
+        }
         setStep(job, jd, "plan", "retry", `إعادة توليد (${attempt}/${MAX_ATTEMPTS - 1}) بعد فشل الفحص: ${failures[0] || ""}`);
-        job.activity = `إعادة توليد المشاهد بناءً على نتائج الفحص ( attempt ${attempt + 1})`;
+        job.activity = `إعادة توليد المشاهد بناءً على نتائج الفحص (attempt ${attempt + 1})`;
         persist(job, jd);
         try {
           const rev = await revisePlan({ storyboard, failures, options, brand, reference, provider: job.provider, log });
