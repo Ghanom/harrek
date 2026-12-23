@@ -45,7 +45,7 @@ export const AlgeriaTunisia: React.FC = () => {
           الجزائر وتونس
         </div>
         <div style={{marginTop: 14 * u, fontSize: 34 * u, fontWeight: 700, color: '#D4AF37', textShadow: '0 4px 18px rgba(0,0,0,0.7)'}}>
-          كرة أرضية 3D · motion graphics
+          كرة أرضية ثلاثي الأبعاد · موشن جرافيك
         </div>
       </div>
 
@@ -72,7 +72,7 @@ export const AlgeriaTunisia: React.FC = () => {
       {/* Footer note */}
       <div style={{position: 'absolute', bottom: 86 * u, left: 0, right: 0, textAlign: 'center', opacity: interpolate(frame, [120, 160], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}), pointerEvents: 'none'}}>
         <div style={{fontSize: 28 * u, fontWeight: 700, color: '#E2E8F0', textShadow: '0 4px 16px rgba(0,0,0,0.7)'}}>
-          حدود Natural Earth · 10 ثوان · 1080×1920 · 30fps
+          حدود Natural Earth · 10 ثوانٍ · 30 إطار/ثانية · 1080×1920
         </div>
       </div>
     </AbsoluteFill>
