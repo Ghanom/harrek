@@ -54,7 +54,7 @@ on:
       cta:
         description: "Call to action"
         required: false
-        default: "جرّب حرّك دكا"
+        default: ""
         type: string
       storyboardPath:
         description: "Path to a storyboard JSON file in the repo (optional)"
