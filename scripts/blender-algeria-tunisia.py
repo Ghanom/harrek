@@ -15,6 +15,9 @@ JOB_ID = "algeria-tunisia-10s"
 OUT_DIR = "/work/sessions/" + JOB_ID
 FRAMES = 300
 FPS = 30
+CHUNK_START = 1
+CHUNK_END = FRAMES
+ENCODE_FINAL = False
 WIDTH = 1080
 HEIGHT = 1920
 SAMPLES = 16
@@ -105,12 +108,36 @@ def make_patch(name, features, allowed, radius, material, offset):
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in bpy.types.__dict__ else "BLENDER_EEVEE"
+try:
+    scene.eevee.taa_render_samples = 1
+except Exception:
+    pass
+try:
+    scene.eevee.use_shadows = False
+except Exception:
+    pass
+try:
+    scene.eevee.use_gtao = False
+except Exception:
+    pass
+try:
+    scene.eevee.use_bloom = False
+except Exception:
+    pass
+try:
+    scene.render.threads = os.cpu_count() or 4
+except Exception:
+    pass
+try:
+    scene.render.use_persistent_data = True
+except Exception:
+    pass
 scene.render.resolution_x = WIDTH
 scene.render.resolution_y = HEIGHT
 scene.render.resolution_percentage = 100
 scene.render.fps = FPS
-scene.frame_start = 1
-scene.frame_end = FRAMES
+scene.frame_start = CHUNK_START
+scene.frame_end = CHUNK_END
 
 world = bpy.data.worlds.new("World")
 scene.world = world
@@ -269,13 +296,15 @@ scene.render.filepath = os.path.join(frames_dir, "f_")
 
 bpy.ops.render.render(animation=True)
 
-out_mp4 = os.path.join(OUT_DIR, "final.mp4")
-ffmpeg = shutil.which("ffmpeg") or "/usr/bin/ffmpeg"
-subprocess.run(
-    [ffmpeg, "-y", "-framerate", str(FPS), "-i", os.path.join(frames_dir, "f_%04d.png"),
-     "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
-     "-movflags", "+faststart", out_mp4],
-    check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-)
-
-result = {"ok": True, "files": [out_mp4], "kind": "animation", "frames": FRAMES, "fps": FPS}
+if ENCODE_FINAL:
+    out_mp4 = os.path.join(OUT_DIR, "final.mp4")
+    ffmpeg = shutil.which("ffmpeg") or "/usr/bin/ffmpeg"
+    subprocess.run(
+        [ffmpeg, "-y", "-framerate", str(FPS), "-i", os.path.join(frames_dir, "f_%04d.png"),
+         "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
+         "-movflags", "+faststart", out_mp4],
+        check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    result = {"ok": True, "files": [out_mp4], "kind": "animation", "frames": FRAMES, "fps": FPS}
+else:
+    result = {"ok": True, "files": [], "kind": "frames", "rendered": "%d-%d" % (CHUNK_START, CHUNK_END)}
