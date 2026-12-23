@@ -11,7 +11,7 @@ import subprocess
 import urllib.request
 from mathutils import Euler, Vector
 
-JOB_ID = "algeria-tunisia-10s-v2"
+JOB_ID = "algeria-tunisia-10s"
 OUT_DIR = "/work/sessions/" + JOB_ID
 FRAMES = 300
 FPS = 30
@@ -28,7 +28,7 @@ CACHE_DIR = "/tmp/harrek-ne-cache"
 os.makedirs(CACHE_DIR, exist_ok=True)
 
 LAND_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_land.geojson"
-COUNTRIES_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_0_countries.geojson"
+COUNTRIES_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_countries.geojson"
 
 def download_json(filename, url):
     path = os.path.join(CACHE_DIR, filename)
@@ -38,7 +38,7 @@ def download_json(filename, url):
         return json.load(fh)
 
 land_geo = download_json("ne_110m_land.geojson", LAND_URL)
-countries_geo = download_json("ne_10m_admin_0_countries.geojson", COUNTRIES_URL)
+countries_geo = download_json("ne_50m_admin_0_countries.geojson", COUNTRIES_URL)
 
 def latlon_to_xyz(lat, lon, radius):
     phi = math.radians(90.0 - lat)
@@ -73,118 +73,133 @@ def make_material(name, base, rough, emission, strength, metallic=0.0):
     em_input.default_value = strength
     return m, em_input
 
-def make_flat_material(name, color, strength):
-    m = bpy.data.materials.new(name)
-    m.use_nodes = True
-    nt = m.node_tree
-    nt.nodes.clear()
-    em = nt.nodes.new("ShaderNodeEmission")
-    em.inputs["Color"].default_value = (color[0], color[1], color[2], 1.0)
-    em.inputs["Strength"].default_value = strength
-    out = nt.nodes.new("ShaderNodeOutputMaterial")
-    nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
-    return m, em.inputs["Strength"]
+def point_in_ring(px, py, ring):
+    """Ray-casting point-in-polygon test for one ring (lon,lat points)."""
+    if not ring or len(ring) < 3:
+        return False
+    inside = False
+    xj, yj = ring[-1]
+    for xi, yi in ring:
+        if ((yi > py) != (yj > py)):
+            xint = (xj - xi) * (py - yi) / (yj - yi) + xi
+            if px < xint:
+                inside = not inside
+        xj, yj = xi, yi
+    return inside
 
-def signed_area(pts):
-    s = 0.0
-    n = len(pts)
-    for i in range(n):
-        x1, y1 = pts[i]
-        x2, y2 = pts[(i + 1) % n]
-        s += x1 * y2 - x2 * y1
-    return s * 0.5
 
-def point_in_triangle(p, a, b, c):
-    def sign(p1, p2, p3):
-        return (p1[0] - p3[0]) * (p2[1] - p3[1]) - (p2[0] - p3[0]) * (p1[1] - p3[1])
-    d1 = sign(p, a, b)
-    d2 = sign(p, b, c)
-    d3 = sign(p, c, a)
-    has_neg = (d1 < 0) or (d2 < 0) or (d3 < 0)
-    has_pos = (d1 > 0) or (d2 > 0) or (d3 > 0)
-    return not (has_neg and has_pos)
+def point_in_poly(px, py, poly):
+    """poly = (outer_ring, [hole_rings...])."""
+    outer, holes = poly
+    if not point_in_ring(px, py, outer):
+        return False
+    for hole in holes:
+        if point_in_ring(px, py, hole):
+            return False
+    return True
 
-def earcut_triangulate(pts):
-    n = len(pts)
-    if n < 3:
-        return []
-    idx = list(range(n))
-    tris = []
-    guard = 0
-    while len(idx) > 3 and guard < n * n:
-        guard += 1
-        found = False
-        for i in range(len(idx)):
-            i0 = idx[(i - 1) % len(idx)]
-            i1 = idx[i]
-            i2 = idx[(i + 1) % len(idx)]
-            a = pts[i0]; b = pts[i1]; c = pts[i2]
-            cross = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
-            if cross <= 0:
-                continue
-            ok = True
-            for j in idx:
-                if j in (i0, i1, i2):
-                    continue
-                if point_in_triangle(pts[j], a, b, c):
-                    ok = False
-                    break
-            if ok:
-                tris.append((i0, i1, i2))
-                del idx[i]
-                found = True
-                break
-        if not found:
-            for i in range(1, len(idx) - 1):
-                tris.append((idx[0], idx[i], idx[i + 1]))
-            idx = [idx[0], idx[1], idx[2]]
-            break
-    if len(idx) == 3:
-        tris.append((idx[0], idx[1], idx[2]))
-    return tris
 
-def make_patch(name, features, allowed, radius, material, offset):
-    bm = bmesh.new()
-    vert_ll = {}
-    count = 0
+def make_patch(name, features, allowed, radius, material, offset, step=0.5):
+    """Build a SOLID filled patch.
+
+    For every polygon we create a regular lon/lat grid over its bbox, keep
+    only the grid nodes that are inside the polygon (holes are excluded), and
+    emit two triangles for each grid cell whose four corners are all inside.
+    Tiny polygons that cannot produce a grid fall back to a simple fan.
+    """
+    polys = []
     for feat in features:
         props = feat.get("properties", {})
         admin = props.get("ADMIN") or props.get("NAME") or props.get("NAME_EN")
         if allowed is not None and admin not in allowed:
             continue
-        polys = list(geometry_polygons(feat["geometry"]))
-        if allowed is not None and len(polys) > 1:
-            polys = [max(polys, key=lambda p: len(p[0]))]
-        for poly in polys:
+        for poly in geometry_polygons(feat["geometry"]):
             outer = dedup_ring(poly[0])
             if len(outer) < 3:
                 continue
-            pts = list(outer)
-            if signed_area(pts) < 0:
-                pts = pts[::-1]
-            tris = earcut_triangulate(pts)
-            vmap = []
-            for lon, lat in pts:
-                v = bm.verts.new((float(lon), float(lat), 0.0))
-                vmap.append(v)
-                vert_ll[v] = (float(lon), float(lat))
-            for (a, b, c) in tris:
-                try:
-                    bm.faces.new([vmap[a], vmap[b], vmap[c]])
-                    count += 1
-                except ValueError:
-                    pass
-    if count == 0:
-        bm.free()
+            holes = []
+            for r in poly[1:]:
+                hr = dedup_ring(r)
+                if len(hr) >= 3:
+                    holes.append(hr)
+            polys.append((outer, holes))
+
+    if not polys:
         return None
-    for v in bm.verts:
-        lon, lat = vert_ll[v]
-        x, y, z = latlon_to_xyz(lat, lon, radius + offset)
-        v.co = (x, y, z)
+
+    all_verts = []
+    all_faces = []
+
+    for outer, holes in polys:
+        poly = (outer, holes)
+        xs = [p[0] for p in outer]
+        for h in holes:
+            xs.extend(p[0] for p in h)
+        ys = [p[1] for p in outer]
+        for h in holes:
+            ys.extend(p[1] for p in h)
+        min_x, max_x = min(xs), max(xs)
+        min_y, max_y = min(ys), max(ys)
+
+        # Fallback for tiny polygons: simple fan triangulation.
+        if (max_x - min_x) < step or (max_y - min_y) < step:
+            base = len(all_verts)
+            for lon, lat in outer:
+                all_verts.append(latlon_to_xyz(lat, lon, radius + offset))
+            for i in range(1, len(outer) - 1):
+                all_faces.append((base, base + i, base + i + 1))
+            continue
+
+        xs_grid = []
+        x = min_x
+        while x <= max_x + 1e-9:
+            xs_grid.append(x)
+            x += step
+        if xs_grid and xs_grid[-1] < max_x:
+            xs_grid.append(max_x)
+        ys_grid = []
+        y = min_y
+        while y <= max_y + 1e-9:
+            ys_grid.append(y)
+            y += step
+        if ys_grid and ys_grid[-1] < max_y:
+            ys_grid.append(max_y)
+
+        local_idx = {}
+        local_verts = []
+        for iy, lat in enumerate(ys_grid):
+            for ix, lon in enumerate(xs_grid):
+                if point_in_poly(lon, lat, poly):
+                    local_idx[(ix, iy)] = len(local_verts)
+                    local_verts.append(latlon_to_xyz(lat, lon, radius + offset))
+
+        if not local_verts:
+            continue
+
+        base = len(all_verts)
+        for v in local_verts:
+            all_verts.append(v)
+        for iy in range(len(ys_grid) - 1):
+            for ix in range(len(xs_grid) - 1):
+                a = local_idx.get((ix, iy))
+                b = local_idx.get((ix + 1, iy))
+                c = local_idx.get((ix, iy + 1))
+                d = local_idx.get((ix + 1, iy + 1))
+                if a is None or b is None or c is None or d is None:
+                    continue
+                all_faces.append((base + a, base + b, base + d))
+                all_faces.append((base + a, base + d, base + c))
+
+    if not all_verts or not all_faces:
+        return None
+
     mesh = bpy.data.meshes.new(name)
-    bm.to_mesh(mesh)
-    bm.free()
+    mesh.from_pydata(all_verts, [], all_faces)
     mesh.update()
+    try:
+        mesh.calc_normals()
+    except Exception:
+        pass
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(obj)
     obj.data.materials.append(material)
@@ -237,25 +252,25 @@ if bg:
 bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0, segments=96, ring_count=48, location=(0, 0, 0))
 earth = bpy.context.active_object
 earth.name = "EarthOcean"
-ocean_mat, _ = make_material("OceanMat", (0.018, 0.012, 0.026), 0.60, (0.010, 0.006, 0.016), 0.04)
+ocean_mat, _ = make_material("OceanMat", (0.020, 0.014, 0.028), 0.65, (0.012, 0.008, 0.018), 0.05)
 earth.data.materials.append(ocean_mat)
 
-land_mat, _ = make_material("LandMat", (0.160, 0.110, 0.060), 0.68, (0.180, 0.130, 0.060), 0.12)
-green_mat, green_em = make_flat_material("AlgeriaMat", (0.05, 0.85, 0.20), 1.60)
-red_mat, red_em = make_flat_material("TunisiaMat", (0.90, 0.10, 0.10), 1.60)
+land_mat, _ = make_material("LandMat", (0.055, 0.048, 0.040), 0.72, (0.075, 0.060, 0.035), 0.14)
+green_mat, green_em = make_material("AlgeriaMat", (0.05, 0.20, 0.08), 0.42, (0.18, 0.95, 0.38), 0.18)
+red_mat, red_em = make_material("TunisiaMat", (0.20, 0.05, 0.05), 0.42, (0.98, 0.22, 0.18), 0.18)
 
 land_features = land_geo.get("features", [])
 country_features = [f for f in countries_geo.get("features", [])
                    if (f.get("properties", {}).get("ADMIN") or f.get("properties", {}).get("NAME")) in ("Algeria", "Tunisia")]
 
-land_obj = make_patch("Land", land_features, None, 1.0, land_mat, 0.001)
-algeria_obj = make_patch("Algeria", country_features, {"Algeria"}, 1.0, green_mat, 0.003)
-tunisia_obj = make_patch("Tunisia", country_features, {"Tunisia"}, 1.0, red_mat, 0.003)
+land_obj = make_patch("Land", land_features, None, 1.0, land_mat, 0.001, 0.5)
+algeria_obj = make_patch("Algeria", country_features, {"Algeria"}, 1.0, green_mat, 0.003, 0.25)
+tunisia_obj = make_patch("Tunisia", country_features, {"Tunisia"}, 1.0, red_mat, 0.003, 0.25)
 
 # rings
-ring_mat, _ = make_material("RingMat", (0.70, 0.68, 0.60), 0.30, (0.95, 0.90, 0.75), 0.01)
+ring_mat, _ = make_material("RingMat", (0.85, 0.82, 0.70), 0.25, (0.95, 0.90, 0.75), 0.85)
 def make_ring(name, major, rot):
-    bpy.ops.mesh.primitive_torus_add(major_radius=major, minor_radius=0.0022, location=(0, 0, 0))
+    bpy.ops.mesh.primitive_torus_add(major_radius=major, minor_radius=0.004, location=(0, 0, 0))
     obj = bpy.context.active_object
     obj.name = name
     obj.rotation_euler = rot
@@ -278,7 +293,7 @@ for ring in rings:
 # orbiting particles (lightweight)
 orbit_mat, _ = make_material("OrbitMat", (0.95, 0.90, 0.75), 0.3, (1.0, 0.95, 0.82), 1.2)
 orbs = []
-for i in range(6):
+for i in range(14):
     bpy.ops.mesh.primitive_uv_sphere_add(radius=0.013, segments=10, ring_count=5, location=(0, 0, 0))
     orb = bpy.context.active_object
     orb.name = "Orb%d" % i
@@ -303,14 +318,14 @@ def add_light(kind, location, energy, color):
     data = bpy.data.lights.new("Light_" + kind, type=kind)
     data.energy = energy
     data.color = (color[0], color[1], color[2])
-    obj = bpy.data.objects.new("Light_" + kind, data)
+    obj = bpy.data.objects.new("Light_" + kind, type=kind)
     bpy.context.collection.objects.link(obj)
     obj.location = location
     return obj
 
-add_light("AREA", (4.2, -3.4, 6.0), 380.0, (1.0, 0.96, 0.90))
-add_light("POINT", (-3.2, 2.6, 4.0), 140.0, (0.92, 0.86, 0.72))
-add_light("POINT", (0.0, -4.8, 2.2), 80.0, (0.85, 0.78, 0.62))
+add_light("AREA", (4.2, -3.4, 6.0), 1100.0, (1.0, 0.96, 0.90))
+add_light("POINT", (-3.2, 2.6, 4.0), 420.0, (0.92, 0.86, 0.72))
+add_light("POINT", (0.0, -4.8, 2.2), 260.0, (0.85, 0.78, 0.62))
 
 # camera
 cam_data = bpy.data.cameras.new("Camera")
@@ -340,7 +355,7 @@ cam.location = cam_pos(28.0, 5.0, 3.0)
 cam.keyframe_insert("location", frame=FRAMES)
 
 # pulse helpers
-def pulse_emission(em_input, pulse_frame, low=0.50, high=3.2, hold=1.40):
+def pulse_emission(em_input, pulse_frame, low=0.16, high=2.8, hold=1.05):
     em_input.default_value = low
     em_input.keyframe_insert("default_value", frame=1)
     em_input.default_value = low
@@ -366,6 +381,8 @@ def pulse_scale(obj, pulse_frame):
     obj.scale = (1.0, 1.0, 1.0)
     obj.keyframe_insert("scale", frame=FRAMES)
 
+pulse_emission(green_em, 90)
+pulse_emission(red_em, 180)
 if algeria_obj is not None:
     pulse_scale(algeria_obj, 90)
 if tunisia_obj is not None:
