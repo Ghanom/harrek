@@ -1,4 +1,4 @@
-// Harrek 3D scene planner: turns one Arabic client brief into a Blender scene spec
+// Harrek scene planner: turns one Arabic client brief into a Blender scene spec
 // (warm brand palette, hero shape, motion, timings) plus the Arabic overlay copy
 // that Remotion draws in the browser. No paid services and no fixed template:
 // the same brief always gives the same spec, a different brief gives a different spot.
@@ -24,29 +24,29 @@ const PALETTES = {
 // Themes: keywords in the Arabic brief -> title, caption and a palette/shape preference.
 const THEMES = [
   { id: "coffee", words: ["قهوة", "كافي", "كافيه", "كوفي", "مقهى", "اسبريسو", "كابتشينو"],
-    titles: ["قهوة ياسمين"], captions: ["صباحك يبدا بريحة البن. طعم دافي وراحة في كل رشفة."], palettes: ["coffee", "clay"], shapes: ["ico_sphere", "torus", "cube"], kicker: "ياسمين", cta: "اطلبها اليوم" },
+    titles: ["قهوة ياسمين"], captions: ["صباحك يبدا بريحة البن. طعم دافي وراحة في كل رشفة."], palettes: ["coffee", "clay"], shapes: ["ico_sphere"], kicker: "ياسمين", cta: "اطلبها اليوم" },
   { id: "food", words: ["مطعم", "أكل", "اكل", "بيتزا", "برغر", "برجر", "ساندويتش", "فطور", "غداء", "عشاء", "حلويات", "كيك", "حلا", "مخبزة", "خبز"],
-    titles: ["مطعم 3D", "حلويات 3D", "أكل 3D"], captions: ["طبقك يبان قبل ما يطيب", "شهية تتولّد من البرومبت"], palettes: ["honey", "clay", "gold"], shapes: ["torus", "ico_sphere", "cube"] },
+    titles: ["مطعم", "حلويات", "أكل"], captions: ["طبقك يبان قبل ما يطيب", "شهية تتولّد من الفكرة"], palettes: ["honey", "clay", "gold"], shapes: ["torus", "ico_sphere", "cube"] },
   { id: "car", words: ["سيارة", "سيارات", "كرهبة", "كراهب", "عربية", "دراجة", "شاحنة"],
-    titles: ["سيارة 3D", "كراهب 3D"], captions: ["الجمال يتحرك في مشهد واحد", "لمعة الكرهبة تخرج من كلمة"], palettes: ["gold", "orange", "sand"], shapes: ["cube", "torus"] },
+    titles: ["سيارة", "كراهب"], captions: ["الجمال يتحرك في مشهد واحد", "لمعة الكرهبة تخرج من كلمة"], palettes: ["gold", "orange", "sand"], shapes: ["cube", "torus"] },
   { id: "realestate", words: ["عقار", "شقة", "فيلا", "دار", "عمارة", "أرض", "منزل", "سكن", "إيجار", "بيع"],
-    titles: ["عقار 3D", "فيلا 3D", "دار 3D"], captions: ["الدار تتشاف قبل ما تبنى", "عقارك يتحول لمشهد"], palettes: ["sand", "gold", "orange"], shapes: ["cube", "torus"] },
+    titles: ["عقار", "فيلا", "دار"], captions: ["الدار تتشاف قبل ما تبنى", "عقارك يتحول لمشهد"], palettes: ["sand", "gold", "orange"], shapes: ["cube", "torus"] },
   { id: "fashion", words: ["ملابس", "لباس", "فاشن", "قندورة", "حجاب", "أحذية", "صباط", "حقيبة", "محل ملابس"],
-    titles: ["فاشن 3D", "ملابس 3D"], captions: ["الأناقة في حركة واحدة", "كولكشنك يتحرك"], palettes: ["clay", "sand", "gold"], shapes: ["torus", "cube"] },
+    titles: ["فاشن", "ملابس"], captions: ["الأناقة في حركة واحدة", "كولكشنك يتحرك"], palettes: ["clay", "sand", "gold"], shapes: ["torus", "cube"] },
   { id: "perfume", words: ["عطر", "عطور", "ريحة", "بارفان", "مسك", "عود"],
-    titles: ["عطور 3D", "عطر 3D"], captions: ["الريحة تشاف وتتحرك", "عطرك يخرج من البرومبت"], palettes: ["gold", "coffee", "honey"], shapes: ["ico_sphere", "torus"] },
+    titles: ["عطور", "عطر"], captions: ["الريحة تشاف وتتحرك", "عطرك يخرج من الفكرة"], palettes: ["gold", "coffee", "honey"], shapes: ["ico_sphere", "torus"] },
   { id: "fitness", words: ["رياضة", "قاعة", "جيم", "تدريب", "كمال", "لياقة", "بوكس"],
-    titles: ["رياضة 3D", "قاعة 3D"], captions: ["الطاقة تبان في الصورة", "طاقة تتحرك قدامك"], palettes: ["orange", "clay"], shapes: ["ico_sphere", "cube"] },
-  { id: "tech", words: ["تطبيق", "موقع", "شركة", "เทคโนโลยي", "برمجة", "رقمي", "منصة", "خدمة", "ستوديو", "وكالة"],
-    titles: ["خدمة 3D", "تطبيق 3D", "رقمي 3D"], captions: ["خدمتك في مشهد ثلاثي الأبعاد", "الرقمي ولّا يتحرك"], palettes: ["orange", "gold"], shapes: ["cube", "torus"] },
+    titles: ["رياضة", "قاعة"], captions: ["الطاقة تبان في الصورة", "طاقة تتحرك قدامك"], palettes: ["orange", "clay"], shapes: ["ico_sphere", "cube"] },
+  { id: "tech", words: ["تطبيق", "موقع", "شركة", "технологي", "برمجة", "رقمي", "منصة", "خدمة", "ستوديو", "وكالة"],
+    titles: ["خدمة", "تطبيق", "رقمي"], captions: ["خدمتك في مشهد ", "الرقمي ولّا يتحرك"], palettes: ["orange", "gold"], shapes: ["cube", "torus"] },
   { id: "clinic", words: ["عيادة", "صيدلية", "طبيب", "دواء", "صحة", "أسنان", "تحليل"],
-    titles: ["عيادة 3D", "صيدلية 3D"], captions: ["ثقة تبان من أول ثانية", "خدمة صحية بلمسة 3D"], palettes: ["sand", "honey"], shapes: ["ico_sphere", "cube"] },
+    titles: ["عيادة", "صيدلية"], captions: ["ثقة تبان من أول ثانية", "خدمة صحية بلمسة"], palettes: ["sand", "honey"], shapes: ["ico_sphere", "cube"] },
   { id: "travel", words: ["سفر", "رحلة", "فندق", "تذاكر", "طيران", "سياحة", "أجازة", "اجازة"],
-    titles: ["رحلة 3D", "سفر 3D"], captions: ["جو الرحلة في عشر ثواني", "السفر يبدا من البرومبت"], palettes: ["honey", "gold", "orange"], shapes: ["torus", "ico_sphere"] },
+    titles: ["رحلة", "سفر"], captions: ["جو الرحلة في عشر ثواني", "السفر يبدا من الفكرة"], palettes: ["honey", "gold", "orange"], shapes: ["torus", "ico_sphere"] },
   { id: "education", words: ["مدرسة", "دورة", "تعليم", "تكوين", "جامعة", "كتاب", "درس"],
-    titles: ["تكوين 3D", "دورة 3D"], captions: ["التعلم يبان أوضح في 3D", "درسك يتحول لمشهد"], palettes: ["gold", "sand"], shapes: ["cube", "ico_sphere"] },
+    titles: ["تكوين", "دورة"], captions: ["التعلم يبان أوضح في", "درسك يتحول لمشهد"], palettes: ["gold", "sand"], shapes: ["cube", "ico_sphere"] },
   { id: "shop", words: ["محل", "متجر", "تخفيض", "سولد", "عرض", "سلعة", "سوق", "جمعة"],
-    titles: ["عرض 3D", "محل 3D"], captions: ["العرض يجذب من أول نظرة", "تخفيض يتحرك قدامك"], palettes: ["orange", "honey", "clay"], shapes: ["cube", "torus"] },
+    titles: ["عرض", "محل"], captions: ["العرض يجذب من أول نظرة", "تخفيض يتحرك قدامك"], palettes: ["orange", "honey", "clay"], shapes: ["cube", "torus"] },
 ];
 
 function hash(s) {
@@ -58,12 +58,12 @@ function hash(s) {
   return h;
 }
 
-const brief = BRIEF || "إشهار 3D لعلامة جديدة";
+const brief = BRIEF || "إشهار لعلامة جديدة";
 const words = brief.replace(/[إأآا]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
 const normalized = words.toLowerCase();
 const theme =
   THEMES.find((t) => t.words.some((w) => normalized.includes(w.replace(/[إأآا]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").toLowerCase()))) ||
-  { id: "general", titles: ["إشهار 3D", "علامة 3D"], captions: ["ثلاثي الأبعاد والعناوين والحركة في مشهد واحد", "فكرتك تتحرك من البرومبت"], palettes: ["orange", "gold", "honey", "sand"], shapes: ["cube", "torus", "ico_sphere"] };
+  { id: "general", titles: ["إشهار", "علامة"], captions: [" والعناوين والحركة في مشهد واحد", "فكرتك تتحرك من الفكرة"], palettes: ["orange", "gold", "honey", "sand"], shapes: ["cube", "torus", "ico_sphere"] };
 
 const h = hash(brief);
 const pick = (arr, n = 0) => arr[(h >>> (n * 3)) % arr.length];

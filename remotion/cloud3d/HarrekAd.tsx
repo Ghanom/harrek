@@ -130,6 +130,32 @@ const EndCard: React.FC<{title: string; cta: string; c: typeof FALLBACK}> = ({ti
   );
 };
 
+
+const BlenderOverlay: React.FC<{c: typeof FALLBACK}> = ({c}) => {
+  const frame = useCurrentFrame();
+  const opacity = interpolate(frame, [8, 22], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  return (
+    <AbsoluteFill style={{alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 260, pointerEvents: 'none'}}>
+      <div style={{
+        opacity,
+        padding: '18px 46px 22px',
+        borderRadius: 999,
+        background: 'rgba(17,13,11,0.55)',
+        border: `2px solid ${c.gold}66`,
+        color: c.cream,
+        fontFamily: 'HarrekCairo, Tajawal, sans-serif',
+        fontWeight: 900,
+        fontSize: 58,
+        direction: 'rtl',
+        textShadow: `0 0 24px ${c.hero}66`,
+        boxShadow: '0 14px 40px rgba(0,0,0,0.4)',
+      }}>
+        من أول رشفة
+      </div>
+    </AbsoluteFill>
+  );
+};
+
 export const HarrekAd: React.FC<HarrekAdProps> = ({hook, statement, clip, title, cta, palette}) => {
   useCairo();
   const c = {...FALLBACK, ...(palette || {})};
@@ -143,6 +169,7 @@ export const HarrekAd: React.FC<HarrekAdProps> = ({hook, statement, clip, title,
       </Sequence>
       <Sequence from={HOOK_FRAMES} durationInFrames={BLENDER_FRAMES} premountFor={FPS}>
         <OffthreadVideo src={staticFile(clipSrc)} muted style={{width:'100%',height:'100%'}} />
+        <BlenderOverlay c={c} />
       </Sequence>
       <Sequence from={HOOK_FRAMES + BLENDER_FRAMES} durationInFrames={CAROUSEL_FRAMES} premountFor={FPS}>
         <Carousel c={c} />
