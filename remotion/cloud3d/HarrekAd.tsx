@@ -80,7 +80,7 @@ const Carousel: React.FC<{c: typeof FALLBACK}> = ({c}) => {
     <AbsoluteFill style={{backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center'}}>
       <div style={{
         position: 'absolute', inset: 0,
-        background: `radial-gradient(900px 900px at 50% 45%, ${c.hero}22, transparent 62%)`,
+        background: `radial-gradient(900px 900px at 50% 45%, ${c.hero}44, transparent 62%)`,
       }} />
       <div style={{display: 'flex', flexDirection: 'row', gap: 28, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', padding: '0 60px'}}>
         {items.map((it, i) => (
@@ -100,7 +100,7 @@ const EndCard: React.FC<{title: string; cta: string; c: typeof FALLBACK}> = ({ti
     <AbsoluteFill style={{backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center'}}>
       <div style={{
         position: 'absolute', inset: 0,
-        background: `radial-gradient(1000px 1000px at 50% 48%, ${c.hero}33, transparent 64%)`,
+        background: `radial-gradient(1000px 1000px at 50% 48%, ${c.hero}55, transparent 60%)`,
       }} />
       <div style={{textAlign: 'center', fontFamily: 'HarrekCairo, Tajawal, sans-serif', direction: 'rtl'}}>
         <div style={{
