@@ -27,8 +27,8 @@ export const defaultAdProps: HarrekAdProps = {
   hook: 'hf-intro.mp4',
   statement: 'hf-statement.mp4',
   clip: 'blender-clip.mp4',
-  title: 'قهوة ياسمين',
-  cta: 'اطلبها اليوم',
+  title: '',
+  cta: '',
   palette: {
     bg: '#0B0908',
     hero: '#FF6B2C',

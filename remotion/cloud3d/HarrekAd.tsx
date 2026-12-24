@@ -73,11 +73,7 @@ const Card: React.FC<{text: string; sub: string; c: typeof FALLBACK; delay: numb
 
 const Carousel: React.FC<{c: typeof FALLBACK; items?: CarouselItem[]}> = ({c, items}) => {
   const frame = useCurrentFrame();
-  const resolved = items && items.length ? items : [
-    {text: 'الريحة', sub: 'بن طازج'},
-    {text: 'الطعم', sub: 'دافي ومتوازن'},
-    {text: 'الصباح', sub: 'بداية لطيفة'},
-  ];
+  const resolved = items && items.length ? items : [];
   return (
     <AbsoluteFill style={{backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center'}}>
       <div style={{
@@ -153,7 +149,7 @@ export const HarrekAd: React.FC<HarrekAdProps> = ({hook, statement, clip, title,
         <OffthreadVideo src={staticFile(statementSrc)} muted style={{width:'100%',height:'100%'}} />
       </Sequence>
       <Sequence from={HOOK_FRAMES + BLENDER_FRAMES + CAROUSEL_FRAMES + STATEMENT_FRAMES} durationInFrames={ENDCARD_FRAMES} premountFor={FPS}>
-        <EndCard title={title || 'قهوة ياسمين'} cta={cta || 'اطلبها اليوم'} c={c} />
+        <EndCard title={title || ''} cta={cta || ''} c={c} />
       </Sequence>
     </AbsoluteFill>
   );
