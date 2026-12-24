@@ -17,7 +17,7 @@ export const HOOK_FRAMES = 48;      // 2s HyperFrames hook
 export const BLENDER_FRAMES = 120;  // 5s Blender clip
 export const CAROUSEL_FRAMES = 120; // 5s Remotion carousel
 export const STATEMENT_FRAMES = 72; // 3s HyperFrames statement
-export const ENDCARD_FRAMES = 72;   // 3s Remotion end card
+export const ENDCARD_FRAMES = 120;  // 5s Remotion end card
 export const TOTAL_FRAMES = HOOK_FRAMES + BLENDER_FRAMES + CAROUSEL_FRAMES + STATEMENT_FRAMES + ENDCARD_FRAMES;
 
 const FALLBACK = {bg: '#0B0908', hero: '#FF6B2C', accent: '#C24A2A', cream: '#F4EDE1', gold: '#E8B45A'};
