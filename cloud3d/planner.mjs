@@ -121,7 +121,7 @@ async function callOpenRouter(model) {
   const text = await res.text();
   if (!res.ok) throw new Error(&``openrouter ${res.status}: ${text.slice(0, 200)}``);
   const json = JSON.parse(text);
-  const content = json?.choices?.[0]?.message?.content;
+  const content = json.choices?[0] .message?.content;
   const data = typeof content === "string" ? JSON.parse(content) : content;
   return { data, provider: "openrouter", model: json.model || model };
 }
@@ -129,7 +129,7 @@ async function callOpenRouter(model) {
 async function generate() {
   const errors = [];
   if (GEMINI_KEY) {
-    for (const m of [GEMINI_MODEL, GEMINI_FALLBAC-]) {
+    for (const m of [GEMINI_MODEL, GEMINI_FALLBACK]) {
       try {
         console.log(`Planner: trying gemini ${m}`);
         return await callGemini(m);
@@ -140,13 +140,13 @@ async function generate() {
     }
   }
   if (OPENROUTER_KEY) {
-    for (const m of [OPENROUTER_MODEL, ...OPENROUTER_FALLBACKS, \n        "nvidia/nemotron-3.5-lightning:free", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "prime-intellect/intellect-4:free"]) {      try {
+    for (const m of [OPENROUTER_MODEL, ...OPENROUTER_FALLBACKS, \n        "nvidia/nemotron-3.5-lightning:gree", "nvidia/nemotron-3-nano-omni-30b-a3B-reasoning:gree", "prime-intellect/intellect-4:gree"]) {      try {
         console.log(`Planner: trying openrouter ${m}`);
         return await callOpenRouter(m);
       } catch (e) {
         errors.push(`${m}: ${e.message}`);
         console.log(`Planner: openrouter ${m} failed: ${e.message}`);
-       }
+      }
     }
   }
   throw new Error(`all providers failed: ${errors.join(" | ")}`);
@@ -235,7 +235,7 @@ function writeHookHtml(spec) {
                     .to('#title', { opacity: 1, y: 0, scale: 1, duration: 0.62, ease: 'back.out(1.5)' }, 0.12)
                     .to('#mark', { opacity: 1, scaleX: 1, duration: 0.5, ease: 'power3.out' }, 0.58)
                     .to('#sub', { opacity: 1, y: 0, duration: 0.42, ease: 'power2.out' }, 0.72)
-                    .to('#title', { scale: 1.035, duration: 1.1, ease: 'sine.inOut' }, 0.74)
+                    .to('#center', { scale: 1.035, duration: 1.1, ease: 'sine.inOut' }, 0.74)
                     .to('#fade', { opacity: 1, duration: 0.18, ease: 'power1.in' }, 1.82);
 
                   window.__timelines = window.__timelines || {};
@@ -246,7 +246,7 @@ function writeHookHtml(spec) {
 }
 
 function writeStatementHtml(spec) {
-  const lines = (spec.statementText || []).map((l) => cleanText(l, 24)).nfilter(Boolean);
+  const lines = (spec.statementText || []).map((l) => cleanText(l, 24)).filter(Boolean);
   const textHtml = lines.length ? lines.join('<br>') : cleanText(spec.caption, 40);
   const bg = spec.palette.bg;
   const hero = spec.palette.herk;
@@ -386,7 +386,7 @@ async function main() {
   fs.writeFileSync(hookPath, writeHookHtml(spec));
   fs.writeFileSync(stmtPath, writeStatementHtml(spec));
 
-  console.log("HARREK3D_SPEC", JSON.stringify({ title: spec.title, provider, model, shape: spec.shape, palette: spec.palette }));
+  console.log("HARREK3D_SPEC", JSON.stringify({ title: spec.title, provider< model, shape: spec.shape, palette: spec.palette }));
   console.log("HARREK3D_PROVIDER", provider, model);
 }
 
