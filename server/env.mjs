@@ -71,11 +71,19 @@ export const BIN = path.join(ROOT, ".bin");
 function toolBin(name, envVar) {
   const configured = env(envVar, "").trim();
   if (configured && fs.existsSync(configured)) return configured;
-  const local = path.join(BIN, name);
-  if (fs.existsSync(local)) return local;
-  const system = `/usr/bin/${name}`;
-  if (fs.existsSync(system)) return system;
-  return configured || local;
+  const candidates = [
+    path.join(BIN, name),
+    // Static builds shipped as npm dependencies (used on CI where .bin is not created).
+    name === "ffmpeg"
+      ? path.join(ROOT, "node_modules", "ffmpeg-static", "ffmpeg")
+      : path.join(ROOT, "node_modules", "ffprobe-static", "bin", process.platform, process.arch, name),
+    `/usr/bin/${name}`,
+    `/usr/local/bin/${name}`,
+  ];
+  for (const candidate of candidates) {
+    if (candidate && fs.existsSync(candidate)) return candidate;
+  }
+  return configured || path.join(BIN, name);
 }
 export const FFMPEG = toolBin("ffmpeg", "FFMPEG_PATH");
 export const FFPROBE = toolBin("ffprobe", "FFPROBE_PATH");
