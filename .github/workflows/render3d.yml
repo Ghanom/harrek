@@ -61,7 +61,7 @@ jobs:
           spec = json.load(open("out/spec.json"))
           cta = spec.get("cta") or "اطلب الآن"
           narration = spec.get('narration')
-  text = narration if narration else f"{spec.get('title','')} . {spec.get('caption','')} . {cta}"
+          text = narration if narration else f"{spec.get('title','')} . {spec.get('caption','')} . {cta}"
           open("out/narration.txt", "w", encoding="utf-8").write(text)
           print(text)
           PY
