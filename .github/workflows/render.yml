@@ -31,6 +31,36 @@ on:
         required: false
         type: string
         default: "fast"
+      voice:
+        description: "Voice over (true/false)"
+        required: false
+        type: string
+        default: "true"
+      subtitles:
+        description: "Subtitles (true/false)"
+        required: false
+        type: string
+        default: "true"
+      music:
+        description: "Music (true/false)"
+        required: false
+        type: string
+        default: "true"
+      autoEditor:
+        description: "Auto editor (true/false)"
+        required: false
+        type: string
+        default: "false"
+      reference:
+        description: "Reference note"
+        required: false
+        type: string
+        default: ""
+      attachments:
+        description: "Attachments as JSON"
+        required: false
+        type: string
+        default: "[]"
       colors:
         description: "Colors as JSON"
         required: false
@@ -41,6 +71,11 @@ on:
         required: false
         type: string
         default: "tech-neon"
+      shape:
+        description: "Hero shape (auto/cube/sphere/torus/wave)"
+        required: false
+        type: string
+        default: "auto"
       language:
         description: "Language (ar/fr/en)"
         required: false
