@@ -41,7 +41,7 @@ jobs:
       SPEC_PATH: out/spec.json
       BRIEF: ${{ inputs.brief }}
       SECONDS: ${{ inputs.seconds }}
-      TOTAL_SECONDS: "18"
+      TOTAL_SECONDS: "20"
       HYPERFRAMES_NO_ORPHAN_CLEANUP: "1"
       HYPERFRAMES_CHROME_SANDBOX: "0"
       HARREK_REMOTION_CONCURRENCY: "2"
@@ -126,7 +126,7 @@ jobs:
       - name: Render HyperFrames scenes
         run: |
           set -euo pipefail
-          for scene in hook:intro statement:statement; do
+          for scene in hook:hook statement:statement; do
             name="${scene%%:*}"; src="${scene##*:}";
             hf="build/hf-$name"
             rm -rf "$hf" && mkdir -p "$hf/fonts"
