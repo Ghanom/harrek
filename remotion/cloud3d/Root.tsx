@@ -33,7 +33,7 @@ export const Harrek3DRoot: React.FC = () => {
       height={1920}
       defaultProps={default3DProps}
       calculateMetadata={({props}) => {
-        const cs = Math.max(3, Math.min(10, Number(props.clipSeconds) || 8));
+        const cs = Math.max(3, Math.min(18, Number(props.clipSeconds) || 8));
         return {durationInFrames: INTRO_FRAMES + Math.round(cs * FPS)};
       }}
     />
