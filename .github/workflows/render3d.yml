@@ -52,16 +52,33 @@ jobs:
         with:
           node-version: "24"
 
+      - name: Install edge-tts
+        run: pip install --quiet edge-tts
+
       - name: Plan the scene from the brief
         run: |
           mkdir -p out
           node cloud3d/planner.mjs "$BRIEF" out/spec.json
+
+      - name: Generate voice-over (ar-DZ-IsmaelNeural)
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          spec = json.load(open("out/spec.json"))
+          cta = spec.get("cta") or "اطلب الآن"
+          text = f"{spec.get('title','')}. {spec.get('caption','')}. {cta}"
+          open("out/narration.txt", "w", encoding="utf-8").write(text)
+          print(text)
+          PY
+          edge-tts --voice ar-DZ-IsmaelNeural --file out/narration.txt --write-media out/voice.mp3
 
       - name: Pull image
         run: docker pull "$IMAGE"
 
       - name: Start container and wait for /health
         run: |
+          set -euo pipefail
           docker run -d --name c3d \
             -e MCP_TOKEN=test -e IDLE_STOP_MINUTES=120 \
             -p 21849:21849 "$IMAGE"
@@ -150,6 +167,39 @@ jobs:
           print("FINAL_FFPROBE_OK")
           PY
 
+      - name: Mux voice-over into final.mp4
+        run: |
+          set -euo pipefail
+          if [ -f out/voice.mp3 ]; then
+            TOTAL=$((2 + ${SECONDS}))
+            mv out/final.mp4 out/final-noaudio.mp4
+            ffmpeg -y -i out/final-noaudio.mp4 -i out/voice.mp3 \
+              -filter_complex "[1:a]apad=whole_dur=${TOTAL}[a]" \
+              -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 128k -t "${TOTAL}" -movflags +faststart out/final.mp4
+            ffprobe -v error -print_format json -show_format -show_streams out/final.mp4 > out/final-ffprobe.json
+          fi
+
+      - name: Generate manifest
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          spec = json.load(open("out/spec.json"))
+          manifest = {
+            "engines": {"hyperframes": 1, "blender": 1, "remotion": 1},
+            "scenes": [
+              {"id": "hf-intro", "engine": "hyperframes", "template": "hf_intro", "source": "hf-intro.mp4"},
+              {"id": "blender-clip", "engine": "blender", "template": "blender_3d", "source": "blender-clip.mp4"},
+              {"id": "remotion-overlays", "engine": "remotion", "template": "remotion_overlays", "source": "remotion/cloud3d"},
+            ],
+            "title": spec.get("title"),
+            "caption": spec.get("caption"),
+            "seconds": spec.get("seconds"),
+          }
+          json.dump(manifest, open("out/manifest.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+          print(json.dumps(manifest, ensure_ascii=False))
+          PY
+
       - name: Publish release job-${{ inputs.jobId }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -172,6 +222,8 @@ jobs:
             out/final.mp4
             out/poster.jpg
             out/harrek-demo.mp4
+            out/manifest.json
+            out/narration.txt
             out/stills/*.png
             out/timings.txt
           if-no-files-found: warn
