@@ -148,8 +148,6 @@ jobs:
           mkdir -p "$pub"
           cp out/hf-intro.mp4 "$pub/hf-intro.mp4"
           cp out/hf-statement.mp4 "$pub/hf-statement.mp4"
-          cp out/hf-intro.mp4 "$pub/hf-intro.mp4"
-          cp out/hf-statement.mp4 "$pub/hf-statement.mp4"
           cp out/harrek-demo.mp4 "$pub/blender-clip.mp4"
           cp "assets/fonts/Cairo[slnt,wght].ttf" "$pub/Cairo.ttf"
           ls -la "$pub"
@@ -177,7 +175,7 @@ jobs:
       - name: Sharpen final.mp4
         run: |
           set -euo pipefail
-          ffmpeg -y -i out/final.mp4 -vf "unsharp=5:5:0.8:5:5:0.0" -c:v libx264 -crf 18 -preset medium -pix_fmt yuv420p -an out/final.mp4
+          ffmpeg -y -i out/final.mp4 -vf "unsharp=5:5:0.8:5:5:0.0" -c:v libx264 -crf 18 -preset medium -pix_fmt yuv420p -an out/final-sharp.mp4
           mv out/final-sharp.mp4 out/final.mp4
 
       - name: Mux voice-over into final.mp4
