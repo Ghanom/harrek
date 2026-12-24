@@ -28,9 +28,10 @@ async function main() {
     hook: "hf-intro.mp4",
     statement: "hf-statement.mp4",
     clip: "blender-clip.mp4",
-    title: spec.title || "قهوة ياسمين",
-    cta: spec.cta || "اطلبها اليوم",
+    title: spec.title || "إشهار 3D",
+    cta: spec.cta || "اطلب الآن",
     palette: spec.palette || {bg: "#0B0908", hero: "#FF6B2C", accent: "#C24A2A", cream: "#F4EDE1", gold: "#E8B45A"},
+    carousel: Array.isArray(spec.carousel) ? spec.carousel : undefined,
   };
   const compId = process.env.COMPOSITION_ID || "HarrekAd";
   const composition = await selectComposition({

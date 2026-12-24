@@ -22,6 +22,7 @@ export const TOTAL_FRAMES = HOOK_FRAMES + BLENDER_FRAMES + CAROUSEL_FRAMES + STA
 
 const FALLBACK = {bg: '#0B0908', hero: '#FF6B2C', accent: '#C24A2A', cream: '#F4EDE1', gold: '#E8B45A'};
 
+export type CarouselItem = { text: string; sub: string };
 export type HarrekAdProps = {
   hook?: string;
   statement?: string;
@@ -29,6 +30,7 @@ export type HarrekAdProps = {
   title?: string;
   cta?: string;
   palette?: typeof FALLBACK;
+  carousel?: CarouselItem[];
 };
 
 const isRtl = (s: string) => /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(s || '');
@@ -69,9 +71,9 @@ const Card: React.FC<{text: string; sub: string; c: typeof FALLBACK; delay: numb
   );
 };
 
-const Carousel: React.FC<{c: typeof FALLBACK}> = ({c}) => {
+const Carousel: React.FC<{c: typeof FALLBACK; items?: CarouselItem[]}> = ({c, items}) => {
   const frame = useCurrentFrame();
-  const items = [
+  const resolved = items && items.length ? items : [
     {text: 'الريحة', sub: 'بن طازج'},
     {text: 'الطعم', sub: 'دافي ومتوازن'},
     {text: 'الصباح', sub: 'بداية لطيفة'},
@@ -80,10 +82,10 @@ const Carousel: React.FC<{c: typeof FALLBACK}> = ({c}) => {
     <AbsoluteFill style={{backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center'}}>
       <div style={{
         position: 'absolute', inset: 0,
-        background: `radial-gradient(900px 900px at 50% 45%, ${c.hero}44, transparent 62%)`,
+        background: `radial-gradient(900px 900px at 50% 45%, ${c.hero}22, transparent 62%)`,
       }} />
       <div style={{display: 'flex', flexDirection: 'row', gap: 28, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', padding: '0 60px'}}>
-        {items.map((it, i) => (
+        {resolved.map((it, i) => (
           <Card key={i} text={it.text} sub={it.sub} c={c} delay={8 + i * 14} />
         ))}
       </div>
@@ -100,7 +102,7 @@ const EndCard: React.FC<{title: string; cta: string; c: typeof FALLBACK}> = ({ti
     <AbsoluteFill style={{backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center'}}>
       <div style={{
         position: 'absolute', inset: 0,
-        background: `radial-gradient(1000px 1000px at 50% 48%, ${c.hero}55, transparent 60%)`,
+        background: `radial-gradient(1000px 1000px at 50% 48%, ${c.hero}33, transparent 64%)`,
       }} />
       <div style={{textAlign: 'center', fontFamily: 'HarrekCairo, Tajawal, sans-serif', direction: 'rtl'}}>
         <div style={{
@@ -130,33 +132,7 @@ const EndCard: React.FC<{title: string; cta: string; c: typeof FALLBACK}> = ({ti
   );
 };
 
-
-const BlenderOverlay: React.FC<{c: typeof FALLBACK}> = ({c}) => {
-  const frame = useCurrentFrame();
-  const opacity = interpolate(frame, [8, 22], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  return (
-    <AbsoluteFill style={{alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 260, pointerEvents: 'none'}}>
-      <div style={{
-        opacity,
-        padding: '18px 46px 22px',
-        borderRadius: 999,
-        background: 'rgba(17,13,11,0.55)',
-        border: `2px solid ${c.gold}66`,
-        color: c.cream,
-        fontFamily: 'HarrekCairo, Tajawal, sans-serif',
-        fontWeight: 900,
-        fontSize: 58,
-        direction: 'rtl',
-        textShadow: `0 0 24px ${c.hero}66`,
-        boxShadow: '0 14px 40px rgba(0,0,0,0.4)',
-      }}>
-        من أول رشفة
-      </div>
-    </AbsoluteFill>
-  );
-};
-
-export const HarrekAd: React.FC<HarrekAdProps> = ({hook, statement, clip, title, cta, palette}) => {
+export const HarrekAd: React.FC<HarrekAdProps> = ({hook, statement, clip, title, cta, palette, carousel}) => {
   useCairo();
   const c = {...FALLBACK, ...(palette || {})};
   const hookSrc = hook || 'hf-intro.mp4';
@@ -169,10 +145,9 @@ export const HarrekAd: React.FC<HarrekAdProps> = ({hook, statement, clip, title,
       </Sequence>
       <Sequence from={HOOK_FRAMES} durationInFrames={BLENDER_FRAMES} premountFor={FPS}>
         <OffthreadVideo src={staticFile(clipSrc)} muted style={{width:'100%',height:'100%'}} />
-        <BlenderOverlay c={c} />
       </Sequence>
       <Sequence from={HOOK_FRAMES + BLENDER_FRAMES} durationInFrames={CAROUSEL_FRAMES} premountFor={FPS}>
-        <Carousel c={c} />
+        <Carousel c={c} items={carousel} />
       </Sequence>
       <Sequence from={HOOK_FRAMES + BLENDER_FRAMES + CAROUSEL_FRAMES} durationInFrames={STATEMENT_FRAMES} premountFor={FPS}>
         <OffthreadVideo src={staticFile(statementSrc)} muted style={{width:'100%',height:'100%'}} />
