@@ -1,4 +1,6 @@
-// AI-driven 3D scene planner.
+// AI-driven 3D scene planner. Reads the client brief, calls Gemini (then OpenRouter free
+// models as fallback) to write ALL copy and pick a warm palette + shape. Writes spec.json
+// plus the two HyperFrames HTML files so the rendered scenes carry the AI text.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -9,10 +11,10 @@ const OUT_DIR = path.dirname(path.resolve(OUT_SPEC));
 
 const GEMINI_KEY = (process.env.GEMINI_API_KEY || "").trim();
 const OPENROUTER_KEY = (process.env.OPENROUTER_API_KEY || "").trim();
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-const GEMINI_FALLBACK = process.env.GEMINI_FALLBACK_MODEL || "gemini-3.8-flash";
-const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || "meta/muse-ember-1.1:free";
-const OPENROUTER_FALLBACKS = (process.env.OPENROUTER_FALLBACK_MODELS || "z-ai/glm-5.3:free").split(",").map((s) => s.trim()).filter(Boolean);
+const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.0-flash";
+const GEMINI_FALLBACK = process.env.GEMINI_FALLBACK_MODEL || "gemini-1.5-flash";
+const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || "google/gemini-2.0-flash-exp:free";
+const OPENROUTER_FALLBACKS = (process.env.OPENROUTER_FALLBACK_MODELS || "meta-llama/llama-3.3-70b-instruct:free,qwen/qwen-2.5-72b-instruct:free").split(",").map((s) => s.trim()).filter(Boolean);
 
 const PALETTES = {
   orange: { bg: "#0B0908", hero: "#FF6B2C", ring: "#E8B45A", accent: "#C24A2A", cream: "#F4EDE1", floor: "#1B1411" },
@@ -107,10 +109,10 @@ async function callOpenRouter(model) {
     max_tokens: 1200,
     response_format: { type: "json_object" },
   };
-  const res = await fetch("https://openrouter.ai/v1/chat/completions", {
+  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${OPENROUTER_KEY}`",
+      Authorization: `Bearer ${OPENROUTER_KEY}`,
       "Content-Type": "application/json",
       "HTTP-Referer": "http://localhost:3001",
       "X-Title": "Harrek 3D",
@@ -119,9 +121,9 @@ async function callOpenRouter(model) {
     signal: AbortSignal.timeout(60000),
   });
   const text = await res.text();
-  if (!res.ok) throw new Error(&``openrouter ${res.status}: ${text.slice(0, 200)}``);
+  if (!res.ok) throw new Error(`openrouter ${res.status}: ${text.slice(0, 200)}`);
   const json = JSON.parse(text);
-  const content = json.choices?[0] .message?.content;
+  const content = json?.choices?.[0]?.message?.content;
   const data = typeof content === "string" ? JSON.parse(content) : content;
   return { data, provider: "openrouter", model: json.model || model };
 }
@@ -131,21 +133,22 @@ async function generate() {
   if (GEMINI_KEY) {
     for (const m of [GEMINI_MODEL, GEMINI_FALLBACK]) {
       try {
-        console.log(`Planner: trying gemini ${m}`);
+        console.log(`planner: trying gemini ${m}`);
         return await callGemini(m);
       } catch (e) {
         errors.push(`${m}: ${e.message}`);
-        console.log(`Planner: gemini ${m} failed: ${e.message}`);
+        console.log(`planner: gemini ${m} failed: ${e.message}`);
       }
     }
   }
   if (OPENROUTER_KEY) {
-    for (const m of [OPENROUTER_MODEL, ...OPENROUTER_FALLBACKS, \n        "nvidia/nemotron-3.5-lightning:gree", "nvidia/nemotron-3-nano-omni-30b-a3B-reasoning:gree", "prime-intellect/intellect-4:gree"]) {      try {
-        console.log(`Planner: trying openrouter ${m}`);
+    for (const m of [OPENROUTER_MODEL, ...OPENROUTER_FALLBACKS]) {
+      try {
+        console.log(`planner: trying openrouter ${m}`);
         return await callOpenRouter(m);
       } catch (e) {
         errors.push(`${m}: ${e.message}`);
-        console.log(`Planner: openrouter ${m} failed: ${e.message}`);
+        console.log(`planner: openrouter ${m} failed: ${e.message}`);
       }
     }
   }
@@ -154,158 +157,161 @@ async function generate() {
 
 function fallbackSpec() {
   return {
-    title: "کامقنوت وتهلهز",
-    kicker: "وتهله",
-    caption: "باراد الوع السمار. اللرور التصمام الميوم.",
-    cta: "باراد اليوم",
+    title: "قهوة ياسمين",
+    kicker: "ياسمين",
+    caption: "صباحك يبدا بريحة البن. طعم دافي وراحة في كل رشفة.",
+    cta: "اطلبها اليوم",
     palette: PALETTES.coffee,
     shape: "ico_sphere",
-    hookText: ["٩طما", "وتهله"],
-    hookSub: "باراد ياسمين",
-    statementText: ["٠اراد ا", "الوع السمار."],
+    hookText: ["قهوة", "ياسمين"],
+    hookSub: "صباحك يبدا هنا",
+    statementText: ["صباحك يبدا", "بريحة البن."],
     carousel: [
-      { text: "شباح", sub: "ساه ٩ال" },
-      { text: "اللرور", sub: "بلدية قطال" },
-      { text: "باراد", sub: "رحام ورق" },
+      { text: "الريحة", sub: "بن طازج" },
+      { text: "الطعم", sub: "دافي ومتوازن" },
+      { text: "الصباح", sub: "بداية لطيفة" },
     ],
-    narration: "٩طما. باراد ياسمين. الوع السمار. اللرور التصمام الميوم. باراد اليوم"",
+    narration: "قهوة ياسمين. صباحك يبدا بريحة البن. طعم دافي وراحة في كل رشفة. اطلبها اليوم.",
   };
 }
 
 function writeHookHtml(spec) {
   const lines = (spec.hookText || []).map((l) => cleanText(l, 24)).filter(Boolean);
-  const titleHtml = lines.length ? lines.join('<br/>') : cleanText(spec.title, 24);
-  const sub = cleanText(spec.hookSub || "باراد ياسمين", 40);
+  const titleHtml = lines.length ? lines.join("<br/>") : cleanText(spec.title, 24);
+  const sub = cleanText(spec.hookSub || "صباحك يبدا هنا", 40);
   const bg = spec.palette.bg;
   const hero = spec.palette.hero;
   const gold = spec.palette.ring;
   const cream = spec.palette.cream;
   const accent = spec.palette.accent;
   return `<!doctype html>
-                <html lang="ar" dir="rtl">
-                <head>
-                <meta charset="UTF-8" />
-                <title>Harrek 3D hook</title>
-                <script src="gsap.min.js"></script>
-                <style>
-                  @font-face { font-family: 'Tajawal'; src: url('fonts/Tajawal-Black.ttf'); font-weight: 900; font-display: block; }
-                  @font-face { font-family: 'Tajawal'; src: url('fonts/Tajawal-Bold.ttf'); font-weight: 700; font-display: block; }
-                  @font-face { font-family: 'Tajawal'; src: url('fonts/Tajawal-Regular.ttf'); font-weight: 400; font-display: block; }
-                  @font-face { font-family: 'Cairo'; src: url('fonts/Cairo.ttf'); font-weight: 400 900; font-display: block; }
-                  :root { --bg: ${bg}; --primary: ${hero}; --secondary: ${gold}; --accent: ${accent}; --cream: ${cream}; }
-                  * { box-sizing: border-box; }
-                  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); color: var(--cream); font-family: 'Tajawal', 'Cairo', sans-serif; }
-                  #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
-                  .layer { position: absolute; inset: 0; }
-                  .glow { background: 
-                    radial-gradient(900px 900px at 50% 42%, ${hero}66, transparent 62%),
-                    radial-gradient(700px 700px at 82% 78%, ${gold}33, transparent 60%); }
-                  .grain { background: repeating-linear-gradient(-24deg, rgba(255,255,255,.03) 0 2px, transparent 2px 34px);
-                    -webkit-mask-image: linear-gradient(180deg, #000, transparent 72%); mask-image: linear-gradient(180deg, #000, transparent 72%); }
-                  .vignette { background: radial-gradient(circle at 50% 46%, transparent 38%, rgba(0,0,0,.62) 100%); }
-                  .center { position: absolute; left: 0; right: 0; top: 620px; display: flex; flex-direction: column; align-items: center; text-align: center; }
-                  #title { font-family: 'Tajawal', 'Cairo', sans-serif; font-weight: 900; font-size: 238px; line-height: 1; margin: 0;
-                    color: var(--cream); text-shadow: 0 0 24px ${hero}44; padding-bottom: 20px; }
-                  #mark { width: 360px; height: 12px; border-radius: 99px; margin-top: 6px; transform-origin: 50% 50%; 
-                    background: linear-gradient(90deg, var(--primary), var(--secondary) 55%, var(--accent)); box-shadow: 0 0 40px ${hero}66; }
-                  #sub { margin: 40px 0 0 0 trim; font-weight: 700; font-size: 56px; color: rgba(244,237,225,.88); }
-                  #fade { position: absolute; inset: 0; background: var(--bg); opacity: 0; }
-                 </style>
-                </head>
-                <body>
-                <div id="root" data-composition-id="main" data-start="0" data-duration="2" data-width="1080" data-height="1920" data-fps="24">
-                  <div class="layer glow" id="glow"></div>
-                  <div class="layer grain"></div>
-                  <div class="center">
-                    <h1 id="title">${titleHtml}</h1>
-                    <div id="mark"></div>
-                    <p id="sub">${sub}</p>
-                  </div>
-                  <div class="layer vignette"></div>
-                  <div id="fade"></div>
-                </div>
-                <script>
-                  var tl = gsap.timeline({ paused: true });
-                  gsap.set('#glow', { opacity: 0.35, scale: 0.85, transformOrigin: '50% 42%' });
-                  gsap.set('#title', { opacity: 0, y: 70, scale: 0.86, transformOrigin: '50% 60%' });
-                  gsap.set('#mark', { scaleX: 0, opacity: 0 });
-                  gsap.set('#sub', { opacity: 0, y: 34 });
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<title>Harrek 3D hook</title>
+<script src="gsap.min.js"></script>
+<style>
+  @font-face { font-family: 'Tajawal'; src: url('fonts/Tajawal-Black.ttf'); font-weight: 900; font-display: block; }
+  @font-face { font-family: 'Tajawal'; src: url('fonts/Tajawal-Bold.ttf'); font-weight: 700; font-display: block; }
+  @font-face { font-family: 'Tajawal'; src: url('fonts/Tajawal-Regular.ttf'); font-weight: 400; font-display: block; }
+  @font-face { font-family: 'Cairo'; src: url('fonts/Cairo.ttf'); font-weight: 400 900; font-display: block; }
+  :root { --bg: ${bg}; --primary: ${hero}; --secondary: ${gold}; --accent: ${accent}; --cream: ${cream}; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); color: var(--cream); font-family: 'Tajawal', 'Cairo', sans-serif; }
+  #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
+  .layer { position: absolute; inset: 0; }
+  .glow { background:
+      radial-gradient(900px 900px at 50% 42%, ${hero}66, transparent 62%),
+      radial-gradient(700px 700px at 82% 78%, ${gold}33, transparent 60%); }
+  .grain { background: repeating-linear-gradient(-24deg, rgba(255,255,255,.03) 0 2px, transparent 2px 34px);
+    -webkit-mask-image: linear-gradient(180deg, #000, transparent 72%); mask-image: linear-gradient(180deg, #000, transparent 72%); }
+  .vignette { background: radial-gradient(circle at 50% 46%, transparent 38%, rgba(0,0,0,.62) 100%); }
+  .center { position: absolute; left: 0; right: 0; top: 620px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  #title { font-family: 'Tajawal', 'Cairo', sans-serif; font-weight: 900; font-size: 230px; line-height: 1; margin: 0;
+    color: var(--cream); text-shadow: 0 0 24px ${hero}44; padding-bottom: 20px; }
+  #mark { width: 360px; height: 12px; border-radius: 99px; margin-top: 6px; transform-origin: 50% 50%;
+    background: linear-gradient(90deg, var(--primary), var(--secondary) 55%, var(--accent)); box-shadow: 0 0 40px ${hero}66; }
+  #sub { margin: 40px 0 0; font-weight: 700; font-size: 56px; color: rgba(244,237,225,.88); }
+  #fade { position: absolute; inset: 0; background: var(--bg); opacity: 0; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="2" data-width="1080" data-height="1920" data-fps="24">
+  <div class="layer glow" id="glow"></div>
+  <div class="layer grain"></div>
+  <div class="center">
+    <h1 id="title">${titleHtml}</h1>
+    <div id="mark"></div>
+    <p id="sub">${sub}</p>
+  </div>
+  <div class="layer vignette"></div>
+  <div id="fade"></div>
+</div>
+<script>
+  var tl = gsap.timeline({ paused: true });
+  gsap.set('#glow', { opacity: 0.35, scale: 0.85, transformOrigin: '50% 42%' });
+  gsap.set('#title', { opacity: 0, y: 70, scale: 0.86, transformOrigin: '50% 60%' });
+  gsap.set('#mark', { scaleX: 0, opacity: 0 });
+  gsap.set('#sub', { opacity: 0, y: 34 });
 
-                  tl.to('glow', { opacity: 1, scale: 1, duration: 0.8, ease: 'power2.out' }, 0)
-                    .to('#title', { opacity: 1, y: 0, scale: 1, duration: 0.62, ease: 'back.out(1.5)' }, 0.12)
-                    .to('#mark', { opacity: 1, scaleX: 1, duration: 0.5, ease: 'power3.out' }, 0.58)
-                    .to('#sub', { opacity: 1, y: 0, duration: 0.42, ease: 'power2.out' }, 0.72)
-                    .to('#center', { scale: 1.035, duration: 1.1, ease: 'sine.inOut' }, 0.74)
-                    .to('#fade', { opacity: 1, duration: 0.18, ease: 'power1.in' }, 1.82);
+  tl.to('#glow', { opacity: 1, scale: 1, duration: 0.8, ease: 'power2.out' }, 0)
+    .to('#title', { opacity: 1, y: 0, scale: 1, duration: 0.62, ease: 'back.out(1.5)' }, 0.12)
+    .to('#mark', { opacity: 1, scaleX: 1, duration: 0.5, ease: 'power3.out' }, 0.58)
+    .to('#sub', { opacity: 1, y: 0, duration: 0.42, ease: 'power2.out' }, 0.72)
+    .to('#title', { scale: 1.035, duration: 1.1, ease: 'sine.inOut' }, 0.74)
+    .to('#fade', { opacity: 1, duration: 0.18, ease: 'power1.in' }, 1.82);
 
-                  window.__timelines = window.__timelines || {};
-                  window.__timelines['main'] = tl;
-                </script>
-                </body>
-                </html>`;
+  window.__timelines = window.__timelines || {};
+  window.__timelines['main'] = tl;
+</script>
+</body>
+</html>`;
+  return html;
 }
 
 function writeStatementHtml(spec) {
   const lines = (spec.statementText || []).map((l) => cleanText(l, 24)).filter(Boolean);
-  const textHtml = lines.length ? lines.join('<br>') : cleanText(spec.caption, 40);
+  const textHtml = lines.length ? lines.join("<br/>") : cleanText(spec.caption, 40);
   const bg = spec.palette.bg;
-  const hero = spec.palette.herk;
+  const hero = spec.palette.hero;
   const gold = spec.palette.ring;
   const cream = spec.palette.cream;
   const accent = spec.palette.accent;
   return `<!doctype html>
-                <html lang="ar" dir="rtl">
-                <head>
-                <meta charset="UTF-8" />
-                <title>Harrek 3D statement</title>
-                <script src="gsap.min.js"></script>
-                <style>
-                  @font-face { font-family: 'Tajawal'; src: url('fonts/Tajawal-Black.ttf'); font-weight: 900; font-display: block; }
-                  @font-face { font-family: 'Tajawal'; src: url('fonts/Tajawal-Bold.ttf'); font-weight: 700; font-display: block; }
-                  @font-face { font-family: 'Tajawal'; src: url('fonts/Tajawal-Regular.ttf'); font-weight: 400; font-display: block; }
-                  @font-face { font-family: 'Cairo'; src: url('fonts/Cairo.ttf'); font-weight: 400 900; font-display: block; }
-                  :root { --bg: ${bg}; --primary: ${hero}; --secondary: ${gold}; --accent: ${accent}; --cream: ${cream}; }
-                  * { box-sizing: border-box; }
-                  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); color: var(--cream); font-family: 'Tajawal', 'Cairo', sans-serif; }
-                  #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
-                  .layer { position: absolute; inset: 0; }
-                  .glow { background: 
-                    radial-gradient(1000px 1000px at 50% 50%, ${hero}66, transparent 60%),
-                    radial-gradient(700px 700px at 20% 80%, ${accent}44, transparent 62%); }
-                  .grain { background: repeating-linear-gradient(-24deg, rgba(255,255,255,.025) 0 2px, transparent 2px 38px);
-                    -webkit-mask-image: linear-gradient(180deg, #000, transparent 80%); mask-image: linear-gradient(180deg, #000, transparent 80%); }
-                  .center { position: absolute; left: 0; right: 0; top: 760px; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 90px; }
-                  #line { font-family: 'Tajawal', 'Cairo', sans-serif; font-weight: 900; font-size: 118px; line-height: 1.15; margin: 0; color: var(--cream); }
-                  #mark { width: 260px; height: 10px; border-radius: 99px; margin-top: 46px; transform-origin: 50% 50%; 
-                    background: linear-gradient(90deg, var(--primary), var(--secondary)); box-shadow: 0 0 36px ${hero}66; }
-                  #fade { position: absolute; inset: 0; background: var(--bg); opacity: 0; }
-                  </style>
-                  </head>
-                  <body>
-                  <div id="root" data-composition-id="main" data-start="0" data-duration="3" data-width="1080" data-height="1920" data-fps="24">
-                    <div class="layer glow" id="glow"></div>
-                    <div class="layer grain"></div>
-                    <div class="center">
-                      <p id="line">${textHtml}</p>
-                      <div id="mark"></div>
-                    </div>
-                    <div id="fade"></div>
-                  </div>
-                  <script>
-                    var tl = gsap.timeline({ paused: true });
-                    gsap.set('#glow', { opacity: 0.4, scale: 0.95, transformOrigin: '50% 50%' });
-                    gsap.set('#center', { opacity: 0, y: 40 });
-                    gsap.set('#mark', { scaleX: 0, opacity: 0 });
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<title>Harrek 3D statement</title>
+<script src="gsap.min.js"></script>
+<style>
+  @font-face { font-family: 'Tajawal'; src: url('fonts/Tajawal-Black.ttf'); font-weight: 900; font-display: block; }
+  @font-face { font-family: 'Tajawal'; src: url('fonts/Tajawal-Bold.ttf'); font-weight: 700; font-display: block; }
+  @font-face { font-family: 'Tajawal'; src: url('fonts/Tajawal-Regular.ttf'); font-weight: 400; font-display: block; }
+  @font-face { font-family: 'Cairo'; src: url('fonts/Cairo.ttf'); font-weight: 400 900; font-display: block; }
+  :root { --bg: ${bg}; --primary: ${hero}; --secondary: ${gold}; --accent: ${accent}; --cream: ${cream}; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); color: var(--cream); font-family: 'Tajawal', 'Cairo', sans-serif; }
+  #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
+  .layer { position: absolute; inset: 0; }
+  .glow { background:
+      radial-gradient(1000px 1000px at 50% 50%, ${hero}66, transparent 60%),
+      radial-gradient(700px 700px at 20% 80%, ${accent}44, transparent 62%); }
+  .grain { background: repeating-linear-gradient(-24deg, rgba(255,255,255,.025) 0 2px, transparent 2px 38px);
+    -webkit-mask-image: linear-gradient(180deg, #000, transparent 80%); mask-image: linear-gradient(180deg, #000, transparent 80%); }
+  .center { position: absolute; left: 0; right: 0; top: 760px; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 90px; }
+  #line { font-family: 'Tajawal', 'Cairo', sans-serif; font-weight: 900; font-size: 118px; line-height: 1.15; margin: 0; color: var(--cream); }
+  #mark { width: 260px; height: 10px; border-radius: 99px; margin-top: 46px; transform-origin: 50% 50%;
+    background: linear-gradient(90deg, var(--primary), var(--secondary)); box-shadow: 0 0 36px ${hero}66; }
+  #fade { position: absolute; inset: 0; background: var(--bg); opacity: 0; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="3" data-width="1080" data-height="1920" data-fps="24">
+  <div class="layer glow" id="glow"></div>
+  <div class="layer grain"></div>
+  <div class="center">
+    <p id="line">${textHtml}</p>
+    <div id="mark"></div>
+  </div>
+  <div id="fade"></div>
+</div>
+<script>
+  var tl = gsap.timeline({ paused: true });
+  gsap.set('#glow', { opacity: 0.4, scale: 0.95 });
+  gsap.set('#line', { opacity: 0, y: 40 });
+  gsap.set('#mark', { scaleX: 0, opacity: 0 });
 
-                    tl.to('#glow', { opacity: 1, scale: 1, duration: 0.9, ease: 'power2.out' }, 0)
-                       .to('#center', { opacity: 1, y: 0, duration: 0.7, ease: 'power2.out' }, 0.2)
-                       .to('#mark', { opacity: 1, scaleX: 1, duration: 0.5, ease: 'power3.out' }, 0.9)
-                       .to('#fade', { opacity: 1, duration: 0.2, ease: 'power1.in' }, 2.8);
+  tl.to('#glow', { opacity: 1, scale: 1, duration: 0.9, ease: 'power2.out' }, 0)
+    .to('#line', { opacity: 1, y: 0, duration: 0.7, ease: 'power2.out' }, 0.2)
+    .to('#mark', { opacity: 1, scaleX: 1, duration: 0.5, ease: 'power3.out' }, 0.9)
+    .to('#fade', { opacity: 1, duration: 0.2, ease: 'power1.in' }, 2.8);
 
-                    window.__timelines['main'] = tl;
-                  </script>
-                  </body>
-                  </html>`;
+  window.__timelines = window.__timelines || {};
+  window.__timelines['main'] = tl;
+</script>
+</body>
+</html>`;
+  return html;
 }
 
 async function main() {
@@ -339,7 +345,7 @@ async function main() {
       title: cleanText(d.title, 24) || fallbackSpec().title,
       kicker: cleanText(d.kicker, 12) || fallbackSpec().kicker,
       caption: cleanText(d.caption, 80) || fallbackSpec().caption,
-      cta: cleanText(d.cta, 24) || "٣– اليوم",
+      cta: cleanText(d.cta, 24) || "اطلبها اليوم",
       hookText: Array.isArray(d.hookText) ? d.hookText.map((x) => cleanText(x, 24)).filter(Boolean) : [cleanText(d.title, 24)],
       hookSub: cleanText(d.hookSub, 40) || "صباحك يبدا هنا",
       statementText: Array.isArray(d.statementText) ? d.statementText.map((x) => cleanText(x, 24)).filter(Boolean) : [cleanText(d.caption, 40)],
@@ -367,7 +373,7 @@ async function main() {
       caption: fb.caption,
       cta: fb.cta,
       hookText: fb.hookText,
-      ookSub: fb.hookSub,
+      hookSub: fb.hookSub,
       statementText: fb.statementText,
       carousel: fb.carousel,
       narration: fb.narration,
@@ -377,7 +383,7 @@ async function main() {
   }
 
   fs.mkdirSync(OUT_DIR, { recursive: true });
-  fs.writeFileSync(path.join(OUT_DIR, "spec.json"), JSON.stringify( spec, null, 2) + "\n");
+  fs.writeFileSync(path.join(OUT_DIR, "spec.json"), JSON.stringify(spec, null, 2) + "\n");
 
   const hookPath = path.join(process.cwd(), "cloud3d", "demo", "hf-hook", "index.html");
   const stmtPath = path.join(process.cwd(), "cloud3d", "demo", "hf-statement", "index.html");
@@ -386,7 +392,7 @@ async function main() {
   fs.writeFileSync(hookPath, writeHookHtml(spec));
   fs.writeFileSync(stmtPath, writeStatementHtml(spec));
 
-  console.log("HARREK3D_SPEC", JSON.stringify({ title: spec.title, provider< model, shape: spec.shape, palette: spec.palette }));
+  console.log("HARREK3D_SPEC", JSON.stringify({ title: spec.title, provider, model, shape: spec.shape, palette: spec.palette }));
   console.log("HARREK3D_PROVIDER", provider, model);
 }
 
