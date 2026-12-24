@@ -106,6 +106,9 @@ jobs:
   render:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      FFMPEG_PATH: /usr/bin/ffmpeg
+      FFPROBE_PATH: /usr/bin/ffprobe
     steps:
       - uses: actions/checkout@v4
       - name: Setup Node
@@ -116,6 +119,8 @@ jobs:
         run: npm install
       - name: Install edge-tts
         run: pip install --quiet edge-tts
+      - name: Ensure ffmpeg
+        run: ffmpeg -version | head -1 && ffprobe -version | head -1
       - name: Run job
         env:
           JOB_INPUT_JSON: ${{ toJson(github.event.inputs) }}
