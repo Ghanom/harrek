@@ -114,6 +114,8 @@ jobs:
           node-version: '20'
       - name: Install deps
         run: npm install
+      - name: Install edge-tts
+        run: pip install --quiet edge-tts
       - name: Run job
         env:
           JOB_INPUT_JSON: ${{ toJson(github.event.inputs) }}
