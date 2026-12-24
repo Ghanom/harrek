@@ -26,18 +26,25 @@ export function detectColorsFromBrief(brief: string): Record<string, string> {
   const out: Record<string, string> = {};
   const lower = brief.toLowerCase();
   const rules: Array<[string[], string]> = [
-    [["أزرق", "blue", "bleu"], "#2563EB"],
-    [["ذهبي", "gold", "doré", "dore"], "#E8B45A"],
-    [["أحمر", "red", "rouge"], "#DC2626"],
-    [["أخضر", "green", "vert"], "#16A34A"],
-    [["برتقالي", "orange"], "#FF6B2C"],
-    [["بنفسجي", "violet", "purple"], "#7C3AED"],
-    [["وردي", "rose", "pink"], "#E85D75"],
-    [["أبيض", "white", "blanc"], "#F5EFE6"],
-    [["أسود", "black", "noir"], "#0B0908"],
+    [["أزرق", "زرقاء", "blue", "bleu"], "#2563EB"],
+    [["ذهبي", "ذهبية", "gold", "doré", "dore"], "#E8B45A"],
+    [["أحمر", "حمراء", "red", "rouge"], "#DC2626"],
+    [["أخضر", "خضراء", "green", "vert"], "#16A34A"],
+    [["برتقالي", "برتقالية", "orange"], "#FF6B2C"],
+    [["بنفسجي", "بنفسجية", "violet", "purple"], "#7C3AED"],
+    [["وردي", "وردية", "rose", "pink"], "#E85D75"],
+    [["أبيض", "بيضاء", "white", "blanc"], "#F5EFE6"],
+    [["أسود", "سوداء", "black", "noir"], "#0B0908"],
   ];
   for (const [words, hex] of rules) {
     if (words.some((w) => lower.includes(w))) { out.primary = hex; break; }
+  }
+  // "خلفية زرقاء" / "fond bleu" / "blue background" -> background color, not the primary.
+  const bgMatch = /(?:خلفية|fond|background|arrière-plan)[^,,.]{0,24}/.exec(lower);
+  if (bgMatch) {
+    for (const [words, hex] of rules) {
+      if (words.some((w) => bgMatch[0].includes(w))) { out.bg = hex; break; }
+    }
   }
   return out;
 }
