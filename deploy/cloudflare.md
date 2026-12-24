@@ -31,8 +31,8 @@ Repository → Settings → Secrets and variables → Actions.
 3. Build settings:
    - Framework preset: None
    - Build command: (leave empty)
-   - Build output directory: `video-tools/public`  (أو `public` إن كان repo root = video-tools)
-   - Root directory: `video-tools` (إن كان repo يحتوي video-tools/)
+   - Build output directory: `public`
+   - Root directory: (leave empty, repo root)
 4. Deploy.
 5. Pages → Custom domains → Add → yourdomain.com (أو subdomain). Cloudflare sets DNS automatically (since DNS on Cloudflare).
 
