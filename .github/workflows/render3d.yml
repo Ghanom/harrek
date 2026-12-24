@@ -1,1 +1,237 @@
-__RENDER3D_YML__
+name: Harrek 3D render (Blender + HyperFrames + Remotion, CPU)
+
+# One client brief -> one 3D spot. Free CPU runner only: no GPU, no RunPod, no card.
+#   1. cloud3d/planner.mjs turns the Arabic brief into a scene spec (warm brand palette,
+#      hero shape, motion, timings) + the Arabic overlay copy.
+#   2. Blender 5.3.0 (container image, CYCLES CPU) renders the 3D clip.
+#   3. HyperFrames renders the 2 s intro card.
+#   4. Remotion composes both clips + brand chip, title, caption, progress line and CTA.
+# The result is published as a GitHub Release tagged `job-<jobId>` with asset final.mp4,
+# so /media/<jobId>/final.mp4 works exactly like the 2D pipeline.
+
+on:
+  workflow_dispatch:
+    inputs:
+      jobId:
+        description: "Harrek job id"
+        required: true
+        type: string
+      brief:
+        description: "Client brief (Arabic)"
+        required: true
+        type: string
+      seconds:
+        description: "Clip seconds (4-10)"
+        required: false
+        default: "6"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      IMAGE: ghcr.io/ghanom/harrek-cloud3d:latest
+      MCP_BASE: http://127.0.0.1:21849
+      MCP_TOKEN: test
+      OUT_DIR: out
+      SPEC_PATH: out/spec.json
+      BRIEF: ${{ inputs.brief }}
+      SECONDS: ${{ inputs.seconds }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      HYPERFRAMES_NO_ORPHAN_CLEANUP: "1"
+      HYPERFRAMES_CHROME_SANDBOX: "0"
+      HARREK_REMOTION_CONCURRENCY: "2"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install edge-tts
+        run: pip install --quiet edge-tts
+
+      - name: Plan the scene from the brief
+        run: |
+          mkdir -p out
+          node cloud3d/planner.mjs "$BRIEF" out/spec.json
+
+      - name: Generate voice-over (ar-DZ-IsmaelNeural)
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          spec = json.load(open("out/spec.json"))
+          cta = spec.get("cta") or "اطلب الآن"
+          narration = spec.get('narration')
+  text = narration if narration else f"{spec.get('title','')} . {spec.get('caption','')} . {cta}"
+          open("out/narration.txt", "w", encoding="utf-8").write(text)
+          print(text)
+          PY
+          edge-tts --voice ar-DZ-IsmaelNeural --file out/narration.txt --write-media out/voice.mp3
+
+      - name: Pull image
+        run: docker pull "$IMAGE"
+
+      - name: Start container and wait for /health
+        run: |
+          set -euo pipefail
+          docker run -d --name c3d \
+            -e MCP_TOKEN=test -e IDLE_STOP_MINUTES=120 \
+            -p 21849:21849 "$IMAGE"
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /tmp/health.json -w '%{http_code}' "$MCP_BASE/health" || true)
+            if [ "$code" = "200" ]; then
+              echo "health 200 after $((i * 2))s:"; cat /tmp/health.json; echo
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::/health did not return 200 within 120s"
+          docker logs --tail 80 c3d
+          exit 1
+
+      - name: Check ffmpeg + ffprobe + browser
+        run: |
+          if ! command -v ffprobe >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          fi
+          ffprobe -version | head -1
+          browser=""
+          for b in /usr/bin/chromium /usr/bin/chromium-browser /usr/bin/google-chrome /usr/bin/google-chrome-stable; do
+            if [ -x "$b" ]; then browser="$b"; break; fi
+          done
+          if [ -z "$browser" ]; then
+            sudo apt-get install -y --no-install-recommends chromium || { sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends chromium; }
+            browser=/usr/bin/chromium
+          fi
+          echo "browser=$browser"
+          echo "HYPERFRAMES_BROWSER_PATH=$browser" >> "$GITHUB_ENV"
+          echo "HARREK_BROWSER_PATH=$browser" >> "$GITHUB_ENV"
+
+      - name: Install Node deps
+        run: npm ci --omit=dev --no-audit --no-fund --ignore-scripts
+
+      - name: Blender scene + Cycles render
+        run: python3 cloud3d/demo/render_demo.py
+
+      - name: Blender container logs (always)
+        if: always()
+        run: docker logs --tail 40 c3d 2>&1 || true
+
+      - name: Render HyperFrames intro
+        run: |
+          set -euo pipefail
+          hf=build/hf-intro
+          rm -rf "$hf" && mkdir -p "$hf/fonts"
+          cp cloud3d/demo/hf-intro/index.html "$hf/index.html"
+          cp node_modules/gsap/dist/gsap.min.js "$hf/gsap.min.js"
+          cp assets/fonts/Tajawal-Black.ttf assets/fonts/Tajawal-Bold.ttf assets/fonts/Tajawal-Regular.ttf "$hf/fonts/"
+          cp "assets/fonts/Cairo[slnt,wght].ttf" "$hf/fonts/Cairo.ttf"
+          cd "$hf"
+          timeout 240 ../../node_modules/.bin/hyperframes render -o intro.mp4 --fps 24 --crf 18 --workers 1 --quiet
+          cp intro.mp4 "$GITHUB_WORKSPACE/out/hf-intro.mp4"
+
+      - name: Prepare Remotion public assets
+        run: |
+          set -euo pipefail
+          pub=remotion/cloud3d/public
+          mkdir -p "$pub"
+          cp out/hf-intro.mp4 "$pub/hf-intro.mp4"
+          cp out/harrek-demo.mp4 "$pub/blender-clip.mp4"
+          cp "assets/fonts/Cairo[slnt,wght].ttf" "$pub/Cairo.ttf"
+          ls -la "$pub"
+
+      - name: Remotion final render
+        run: |
+          set -euo pipefail
+          OUT_NAME=final.mp4 node cloud3d/demo/render_final.mjs
+          ffprobe -v error -print_format json -show_format -show_streams out/final.mp4 > out/final-ffprobe.json
+
+      - name: Check final MP4
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os
+          info = json.load(open("out/final-ffprobe.json"))
+          spec = json.load(open("out/spec.json"))
+          v = next(s for s in info["streams"] if s["codec_type"] == "video")
+          want = 48 + int(spec["seconds"]) * 24
+          print("final:", v.get("codec_name"), v.get("width"), v.get("height"), v.get("avg_frame_rate"), v.get("nb_frames"), v.get("duration"), v.get("pix_fmt"))
+          assert v.get("codec_name") == "h264" and v.get("pix_fmt") in ("yuv420p", "yuvj420p")
+          assert (v.get("width"), v.get("height")) == (1080, 1920)
+          assert v.get("avg_frame_rate") in ("24/1", "24") and int(v.get("nb_frames", 0)) == want, (v.get("nb_frames"), want)
+          print("FINAL_FFPROBE_OK")
+          PY
+
+      - name: Mux voice-over into final.mp4
+        run: |
+          set -euo pipefail
+          if [ -f out/voice.mp3 ]; then
+            TOTAL=$((2 + ${SECONDS}))
+            mv out/final.mp4 out/final-noaudio.mp4
+            ffmpeg -y -i out/final-noaudio.mp4 -i out/voice.mp3 \
+              -filter_complex "[1:a]apad=whole_dur=${TOTAL}[a]" \
+              -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 128k -t "${TOTAL}" -movflags +faststart out/final.mp4
+            ffprobe -v error -print_format json -show_format -show_streams out/final.mp4 > out/final-ffprobe.json
+          fi
+
+      - name: Generate manifest
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          spec = json.load(open("out/spec.json"))
+          manifest = {
+            "engines": {"hyperframes": 1, "blender": 1, "remotion": 1},
+            "scenes": [
+              {"id": "hf-intro", "engine": "hyperframes", "template": "hf_intro", "source": "hf-intro.mp4"},
+              {"id": "blender-clip", "engine": "blender", "template": "blender_3d", "source": "blender-clip.mp4"},
+              {"id": "remotion-overlays", "engine": "remotion", "template": "remotion_overlays", "source": "remotion/cloud3d"},
+            ],
+            "title": spec.get("title"),
+            "caption": spec.get("caption"),
+            "seconds": spec.get("seconds"),
+          }
+          json.dump(manifest, open("out/manifest.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+          print(json.dumps(manifest, ensure_ascii=False))
+          PY
+
+      - name: Publish release job-${{ inputs.jobId }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          ffmpeg -y -v error -ss 3 -i out/final.mp4 -frames:v 1 -vf scale=720:-1 out/poster.jpg || cp out/probe.png out/poster.jpg
+          tag="job-${{ inputs.jobId }}"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Harrek 3D ${{ inputs.jobId }}" --notes "Harrek 3D render for job ${{ inputs.jobId }}"
+          mkdir -p rel && cp out/final.mp4 rel/final.mp4 && cp out/poster.jpg rel/poster.jpg
+          gh release upload "$tag" rel/final.mp4 rel/poster.jpg --clobber
+
+      - name: Upload artifacts (debug)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: harrek-3d-${{ inputs.jobId }}
+          path: |
+            out/spec.json
+            out/final-ffprobe.json
+            out/final.mp4
+            out/poster.jpg
+            out/harrek-demo.mp4
+            out/manifest.json
+            out/narration.txt
+            out/stills/*.png
+            out/timings.txt
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Cleanup
+        if: always()
+        run: docker rm -f c3d || true
