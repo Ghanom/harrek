@@ -1,7 +1,7 @@
 // Storyboard schema: option normalization, strict normalization, validation, and deterministic repair.
 import { TEMPLATES, engineOf, AI_TEMPLATE } from "../pipeline/templates.mjs";
 
-const SITE_PHRASES = ["حرّك", "فكرتك تتحول", "من الفكرة إلى الريل", "جرّب حرّك", "ابدأ مجاناً", "استوديو حرّك", "@harrek"];
+const SITE_PHRASES = ["حرّك", "فكرتك تتحول", "من الفكرة إلى الريل", "جرّب حرّك", "ابدأ مجاناً", "استوديو حرّك", "@harrek", "كاسو", "Kasso", "جرّب كاسو"];
 
 export function stripSitePhrases(text) {
   if (typeof text !== "string") return text;

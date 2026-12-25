@@ -19,7 +19,7 @@ export const Scene: React.FC<SceneProps> = (props) => {
   const {width, height} = useVideoConfig();
   const u = Math.min(width / 1080, height / 1350);
   const colors: Colors = props.colors || {bg: '#0B0908', primary: '#FF6B2C', secondary: '#E8B45A', accent: '#C24A2A'};
-  const brand = props.brand || {name: 'حرّك', handle: '@harrek.motion'};
+  const brand = props.brand || {name: 'كاسو', handle: '@harrek.motion'};
   const tplProps = {scene: props, colors, brand, u, width, height};
   let body: React.ReactNode;
   switch (props.template) {

@@ -12,7 +12,7 @@ const defaultProps: SceneProps = {
   height: 1920,
   fps: 30,
   headline: 'الفكرة تاعك… تولي فيديو.',
-  subtext: 'اكتب الوصف، وخلّي الباقي على حرّك.',
+  subtext: 'اكتب الوصف، وخلّي الباقي على كاسو.',
   badge: 'ابدأ الآن',
   items: ['وصف واحد إلى Storyboard', 'HyperFrames + Remotion', 'صوت عربي وسابتايتل', 'فحص ذاتي قبل التسليم'],
   number: 10,
@@ -21,7 +21,7 @@ const defaultProps: SceneProps = {
   cta: '',
   style: 'tech-neon',
   colors: {bg: '#0B0908', primary: '#FF6B2C', secondary: '#E8B45A', accent: '#C24A2A'},
-  brand: {name: 'حرّك', nameEn: 'Harrek', handle: '@harrek.motion', tagline: 'Motion Graphics بالكود'},
+  brand: {name: 'كاسو', nameEn: 'Kasso', handle: '@harrek.motion', tagline: 'Motion Graphics بالكود'},
   index: 0,
   total: 1,
 };

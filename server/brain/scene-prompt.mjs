@@ -91,7 +91,7 @@ export function sceneUserPrompt(args = {}) {
     fps: options.fps,
     colors: options.colors,
     style: options.style,
-    brand: { name: brand?.name || "حرّك", handle: brand?.handle || "@harrek.motion" },
+    brand: { name: brand?.name || "كاسو", handle: brand?.handle || "@harrek.motion" },
     role: scene.role,
     headline: scene.headline,
     subtext: scene.subtext,

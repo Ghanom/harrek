@@ -220,7 +220,7 @@ export async function runChecks({ jobDir, video, srtPath, storyboard, options, t
   add("scene_clips", "رندر كل المشاهد", clipOk, clipOk ? `${storyboard.scenes.length} مشاهد مرندرة بنجاح` : "بعض المشاهد لم تُرندر");
 
   // 5i. No site branding / studio CTA in client video scenes.
-  const sitePhrases = ["حرّك", "فكرتك تتحول", "من الفكرة إلى الريل", "جرّب حرّك", "ابدأ مجاناً", "استوديو حرّك", "@harrek"];
+  const sitePhrases = ["حرّك", "فكرتك تتحول", "من الفكرة إلى الريل", "جرّب حرّك", "ابدأ مجاناً", "استوديو حرّك", "@harrek", "كاسو", "Kasso", "جرّب كاسو"];
   const brandingScenes = (storyboard.scenes || []).filter((s) => sitePhrases.some((p) => [s.headline, s.subtext, s.badge, s.cta].map((x) => String(x || "")).some((t) => t.includes(p))));
   add("no_site_branding", "بلا شعار الموقع", brandingScenes.length === 0, brandingScenes.length ? `مشاهد بشعار الموقع: ${brandingScenes.map((s) => s.id).join(", ")}` : "لا يوجد شعار الموقع");
 

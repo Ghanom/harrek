@@ -244,7 +244,7 @@ const Scene5: React.FC<{local: number; u: number; width: number; height: number}
       <div style={{position: 'absolute', top: 60 * u, left: 0, right: 0, textAlign: 'center', opacity: logoIn, transform: `translateY(${(1 - logoIn) * -20 * u}px)`}}>
         <div style={{display: 'inline-flex', alignItems: 'center', gap: 14 * u, padding: `${12 * u}px ${28 * u}px`, borderRadius: 999, background: 'rgba(255,255,255,0.06)', border: `2px solid ${C.gold}66`}}>
           <div style={{width: 34 * u, height: 34 * u, borderRadius: 9 * u, background: `linear-gradient(135deg, ${C.gold}, ${C.orange})`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Cairo, monospace', fontWeight: 900, fontSize: 16 * u, color: C.charcoal, ...LTR}}>&lt;/&gt;</div>
-          <div style={{fontSize: 26 * u, fontWeight: 900, color: C.gold}}>حرّك</div>
+          <div style={{fontSize: 26 * u, fontWeight: 900, color: C.gold}}>كاسو</div>
         </div>
       </div>
       <div style={{position: 'absolute', bottom: 230 * u, left: 0, right: 0, textAlign: 'center', opacity: interpolate(local, [75, 95], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}}>
@@ -283,7 +283,7 @@ export const AIProgress: React.FC = () => {
         {year}
       </div>
       {/* harrek tiny mark top-left */}
-      <div style={{position: 'absolute', top: 60 * u, left: 56 * u, fontSize: 24 * u, fontWeight: 900, color: C.gold, opacity: 0.7}}>حرّك</div>
+      <div style={{position: 'absolute', top: 60 * u, left: 56 * u, fontSize: 24 * u, fontWeight: 900, color: C.gold, opacity: 0.7}}>كاسو</div>
     </AbsoluteFill>
   );
 };

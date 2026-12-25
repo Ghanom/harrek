@@ -118,7 +118,7 @@ const TopBrand: React.FC<{c: Harrek3DPalette}> = ({c}) => {
             boxShadow: `0 0 20px ${c.hero}`,
           }}
         />
-        <span style={{paddingBottom: 6}}>حرّك</span>
+        <span style={{paddingBottom: 6}}>كاسو</span>
         <span
           style={{
             fontSize: 22,
