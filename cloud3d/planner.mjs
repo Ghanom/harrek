@@ -41,7 +41,9 @@ function isCold(hex) {
     if (hue < 0) hue += 360;
   }
   const sat = max === 0 ? 0 : (max - min) / max;
-  return sat > 0.18 && hue >= 180 && hue <= 300;
+  if (sat <= 0.12) return false; // neutral allowed
+  // cold = green/cyan/blue/purple (not warm)
+  return hue > 70 && hue < 300;
 }
 function warmifyPalette(p) {
   const out = { ...p };
@@ -57,6 +59,14 @@ function cleanText(t, max = 200) {
   if (typeof t !== "string") return "";
   return t.replace(/\s+/g, " ").trim().slice(0, max);
 }
+function validBpyScript(s) {
+  if (typeof s !== "string" || s.length < 200) return false;
+  if (!/Hero/.test(s)) return false;
+  if (!/bpy|bmesh/.test(s)) return false;
+  const bad = ["os.system", "subprocess", "__import__", "eval(", "exec(", "open(", "requests.", "urllib", "socket.", "shutil"];
+  for (const b of bad) if (s.includes(b)) return false;
+  return true;
+}
 
 
 function loadSkillRefs() {
@@ -69,10 +79,22 @@ function loadSkillRefs() {
     try {
       if (fs2.existsSync(f)) {
         const txt = fs2.readFileSync(f, "utf8");
-        out.push(`### SKILL: ${n}\n` + txt.slice(0, 1800));
+        const limit = n === "blender-bpy" ? 6000 : (n === "hyperframes" ? 3000 : 1800);
+        out.push(`### SKILL: ${n}\n` + txt.slice(0, limit));
       }
     } catch (e) {}
   }
+  // hyperframes references (motion, look, format, story, captions, review)
+  const hfRefs = path.join(base, "hyperframes", "references");
+  try {
+    if (fs2.existsSync(hfRefs)) {
+      for (const f of fs2.readdirSync(hfRefs)) {
+        if (!f.endsWith(".md")) continue;
+        const txt = fs2.readFileSync(path.join(hfRefs, f), "utf8");
+        out.push(`### HYPERFRAMES REF: ${f}\n` + txt.slice(0, 2000));
+      }
+    }
+  } catch (e) {}
   return out.join("\n\n");
 }
 const SKILL_REFS = loadSkillRefs();
@@ -85,13 +107,18 @@ Fields:
 - caption: Arabic sentence (<= 80 chars), warm tone
 - cta: Arabic CTA (<= 24 chars), single CTA overall
 - palette: object with bg, hero, ring, accent, cream, floor (hex warm colors only; NO blue/cyan/violet)
-- shape: one of "ico_sphere", "cube", "torus"
 - hookText: array of 1-2 short Arabic lines for the intro card (<= 24 chars each)
 - hookSub: short Arabic sub line (<= 40 chars)
 - statementText: array of 1-2 short Arabic lines for the statement card (<= 24 chars each)
 - carousel: array of exactly 3 objects {text, sub} (Arabic, text <= 12 chars, sub <= 20 chars)
 - narration: Arabic Darija white voice-over (<= 220 chars) combining title + caption + cta
-Rules: warm colors only. RTL Arabic. No technical words. No blue/cyan/violet.\n\nREFERENCE SKILLS (use their rules for HTML/CSS/GSAP, Arabic typography, bidi/RTL, and Blender):\n${SKILL_REFS}`;
+- bpyScript: a Python (bpy) script string that builds the 3D hero product for this brief. Requirements:
+   * Runs inside an existing Blender scene (floor already exists). Do NOT delete existing objects. Build ONLY the hero product (and optional small props), named exactly "Hero".
+   * Use bpy data API + bmesh. Delete Hero via bpy.data.objects.remove(obj, do_unlink=True), never bpy.ops. Avoid bpy.ops entirely; if unavoidable wrap in temp_override. No external files, no network, no os/subprocess/exec/eval/open.
+   * Geometry must match the product and be recognisable: coffee brief -> coffee cup (cylinder body + handle + base); perfume brief -> perfume bottle (body + neck + cap). Adapt to the brief. Do NOT use a single primitive as the whole hero; build real parts (walls, base, handle, neck, cap, label panel) via bmesh verts/faces or multiple joined primitives. At least 2 distinct parts.
+   * Size ~1-2 units, centered near origin (z around 0). Warm colors only; do not create blue/cyan/violet materials.
+   * End with the object linked to the scene collection and selected/active. Script length >= 200 chars.\n   * Build at least two distinct parts and join them into one 'Hero' object OR parent them to 'Hero' empty. Example coffee: cylinder body + torus handle. Example perfume: box body + cylinder neck + cylinder cap. Use real dimensions (metres).\n   * Example (coffee, adapt freely):\n     body mesh = bmesh cone (radius1=.45, radius2=.35, depth=.8); handle = create a torus mesh (major=.35, minor=.06) and translate to side (x=.55); join handle into body via bmesh or keep as child parented to Hero.\n   * Example (perfume): body = cube scaled (.35,.25,1.0); neck = cone radius=.12 depth=.25; cap = cone radius=.18 depth=.15; translate/stack them.\n   * Double-check identifiers: use bpy (not bpuy), bmesh (not bmeh). No typos.\n   * Do NOT add version assertions (bpy.app.version). Write version-agnostic code. Avoid 4.x/5.x-specific engine names.
+Rules: warm colors only. RTL Arabic. No technical words in visible text. No blue/cyan/violet.\n\nREFERENCE SKILLS (use their rules for HTML/CSS/GSAP, Arabic typography, bidi/RTL, and Blender bpy):\n${SKILL_REFS}`;
 
 const USER = `Brief: ${BRIEF || "إشهار منتج"}
 Seconds: ${SECONDS}
@@ -169,6 +196,9 @@ async function main() {
       const carousel = Array.isArray(data.carousel) && data.carousel.length >= 3
         ? data.carousel.slice(0, 3).map((c) => ({ text: cleanText(c?.text, 12), sub: cleanText(c?.sub, 20) }))
         : fallbackSpec().carousel;
+      let bpyScript = typeof data.bpyScript === "string" ? data.bpyScript : "";
+      bpyScript = bpyScript.replace(/\bbpuy\b/g, "bpy").replace(/\bbmeh\b/g, "bmesh");
+      if (!validBpyScript(bpyScript)) throw new Error("invalid/missing bpyScript");
       spec = {
         brief: BRIEF,
         theme: "ai",
@@ -178,7 +208,7 @@ async function main() {
         clipFrames: 12 * SECONDS,
         blender: { width: 540, height: 960, samples: 6, frameBudget: 2700 },
         palette: warmifyPalette(data.palette || {}),
-        shape: ["ico_sphere", "cube", "torus"].includes(data.shape) ? data.shape : "ico_sphere",
+        shape: "ai",
         spinDir: 1,
         variant: 0,
         beads: 5,
@@ -193,6 +223,7 @@ async function main() {
         narration: cleanText(data.narration, 220) || `${cleanText(data.title, 24)}. ${cleanText(data.caption, 80)}. ${cleanText(data.cta, 24)}`,
         hookHtml: typeof data.hookHtml === "string" ? data.hookHtml : "",
         statementHtml: typeof data.statementHtml === "string" ? data.statementHtml : "",
+        bpyScript,
       };
       provider = p;
       model = m;
@@ -203,36 +234,9 @@ async function main() {
     }
   }
   if (!spec) {
-    const fb = fallbackSpec();
-    spec = {
-      brief: BRIEF,
-      theme: "fallback",
-      seconds: SECONDS,
-      fps: 24,
-      clipFps: 12,
-      clipFrames: 12 * SECONDS,
-      blender: { width: 540, height: 960, samples: 6, frameBudget: 2700 },
-      palette: fb.palette,
-      shape: fb.shape,
-      spinDir: 1,
-      variant: 0,
-      beads: 5,
-      title: fb.title,
-      kicker: fb.kicker,
-      caption: fb.caption,
-      cta: fb.cta,
-      hookText: fb.hookText,
-      hookSub: fb.hookSub,
-      statementText: fb.statementText,
-      carousel: fb.carousel,
-      narration: fb.narration,
-      hookHtml: "",
-      statementHtml: "",
-    };
-    provider = "fallback";
-    model = "deterministic";
+    console.error("PLANNER_ERROR: no AI provider produced a valid spec");
+    process.exit(1);
   }
-
   spec.provider = provider;
   spec.model = model;
   console.log("HARREK3D_PROVIDER", provider, model);
@@ -283,10 +287,10 @@ function writeHookHtml(spec) {
 :root{--bg:${palette.bg};--primary:${palette.hero};--secondary:${palette.ring};--accent:${palette.accent};--cream:${palette.cream}}
 *{box-sizing:border-box}html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:var(--bg);color:var(--cream);font-family:'Tajawal',sans-serif}
 #root{position:relative;width:1080px;height:1920px;overflow:hidden;background:var(--bg)}
-.bg{position:absolute;inset:0;background:radial-gradient(circle at 20% 15%,color-mix(in srgb,var(--primary) 35%,transparent),transparent 60%),radial-gradient(circle at 85% 85%,color-mix(in srgb,var(--secondary) 40%,transparent),transparent 60%),var(--bg)}
+.bg{position:absolute;inset:0;background:radial-gradient(circle at 20% 15%,color-mix(in srgb,var(--primary) 18%,transparent),transparent 60%),radial-gradient(circle at 85% 85%,color-mix(in srgb,var(--secondary) 22%,transparent),transparent 60%),var(--bg)}
 .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:24px;padding:9%}
-h1{margin:0;font-weight:900;font-size:120px;line-height:1.1;color:var(--primary)}
-p{margin:0;font-size:44px;color:var(--cream)}
+h1{margin:0;font-weight:900;font-size:120px;line-height:1.1;color:var(--cream);text-shadow:0 6px 30px rgba(0,0,0,.9),0 2px 8px rgba(0,0,0,.8)}
+p{margin:0;font-size:44px;color:var(--cream);text-shadow:0 4px 18px rgba(0,0,0,.85)}
 </style></head>
 <body><div id="root" data-composition-id="main" data-start="0" data-duration="2" data-width="1080" data-height="1920" data-fps="24">
   <div class="bg"></div>
@@ -317,9 +321,9 @@ function writeStatementHtml(spec) {
 :root{--bg:${palette.bg};--primary:${palette.hero};--secondary:${palette.ring};--accent:${palette.accent};--cream:${palette.cream}}
 *{box-sizing:border-box}html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:var(--bg);color:var(--cream);font-family:'Tajawal',sans-serif}
 #root{position:relative;width:1080px;height:1920px;overflow:hidden;background:var(--bg)}
-.bg{position:absolute;inset:0;background:radial-gradient(circle at 30% 20%,color-mix(in srgb,var(--primary) 30%,transparent),transparent 60%),radial-gradient(circle at 80% 80%,color-mix(in srgb,var(--secondary) 35%,transparent),transparent 60%),var(--bg)}
+.bg{position:absolute;inset:0;background:radial-gradient(circle at 30% 20%,color-mix(in srgb,var(--primary) 16%,transparent),transparent 60%),radial-gradient(circle at 80% 80%,color-mix(in srgb,var(--secondary) 20%,transparent),transparent 60%),var(--bg)}
 .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:20px;padding:9%}
-h1{margin:0;font-weight:900;font-size:96px;line-height:1.15;color:var(--cream)}
+h1{margin:0;font-weight:900;font-size:96px;line-height:1.15;color:var(--cream);text-shadow:0 6px 30px rgba(0,0,0,.9),0 2px 8px rgba(0,0,0,.8)}
 </style></head>
 <body><div id="root" data-composition-id="main" data-start="0" data-duration="3" data-width="1080" data-height="1920" data-fps="24">
   <div class="bg"></div>
