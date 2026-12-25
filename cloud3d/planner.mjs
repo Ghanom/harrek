@@ -141,7 +141,7 @@ async function callGemini(model) {
   const body = {
     contents: [{ role: "user", parts: [{ text: USER }] }],
     systemInstruction: { parts: [{ text: SYSTEM }] },
-    generationConfig: { temperature: 0.7, maxOutputTokens: 1200, responseMimeType: "application/json" },
+    generationConfig: { temperature: 0.7, maxOutputTokens: 3000, responseMimeType: "application/json" },
   };
   const res = await fetch(url, {
     method: "POST",
@@ -166,7 +166,7 @@ async function callOpenRouter(model) {
       { role: "user", content: USER },
     ],
     temperature: 0.7,
-    max_tokens: 1200,
+    max_tokens: 3000,
   };
   const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
