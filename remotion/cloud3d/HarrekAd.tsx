@@ -65,8 +65,8 @@ const Card: React.FC<{text: string; sub: string; c: typeof FALLBACK; delay: numb
       boxShadow: '0 18px 50px rgba(0,0,0,0.45)',
       minWidth: 260,
     }}>
-      <div style={{fontWeight: 900, fontSize: 74, color: c.cream, lineHeight: 1.1}}>{text}</div>
-      <div style={{marginTop: 14, fontWeight: 700, fontSize: 34, color: c.gold}}>{sub}</div>
+      <div style={{fontWeight: 900, fontSize: 74, color: c.cream, lineHeight: 1.1, textShadow: '0 4px 18px rgba(0,0,0,0.85)'}}>{text}</div>
+      <div style={{marginTop: 14, fontWeight: 700, fontSize: 34, color: c.gold, textShadow: '0 3px 12px rgba(0,0,0,0.8)'}}>{sub}</div>
     </div>
   );
 };
@@ -103,6 +103,7 @@ const EndCard: React.FC<{title: string; cta: string; c: typeof FALLBACK}> = ({ti
       <div style={{textAlign: 'center', fontFamily: 'HarrekCairo, Tajawal, sans-serif', direction: 'rtl'}}>
         <div style={{
           fontWeight: 900, fontSize: 150, lineHeight: 1.05, color: c.cream,
+          filter: 'drop-shadow(0 6px 24px rgba(0,0,0,0.85))',
           opacity: Math.min(1, p * 1.3), transform: `translateY(${(1-p)*60}px) scale(${0.86+p*0.14})`,
           background: `linear-gradient(180deg, ${c.cream} 30%, ${c.gold} 100%)`,
           WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
