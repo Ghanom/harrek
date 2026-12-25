@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { buildSkillContext } from "../lib/skills.mjs";
+import { spawnSync } from "node:child_process";
 
 const BRIEF = (process.env.BRIEF || process.argv[2] || "").trim();
 const SECONDS = Math.min(18, Math.max(4, Number(process.env.SECONDS) || 6));
@@ -64,11 +65,21 @@ function validBpyScript(s) {
   if (typeof s !== "string" || s.length < 200) return false;
   if (!/Hero/.test(s)) return false;
   if (!/bpy|bmesh/.test(s)) return false;
-  const bad = ["os.system", "subprocess", "__import__", "eval(", "exec(", "open(", "requests.", "urllib", "socket.", "shutil"];
+  const bad = ["os.system", "subprocess", "__import__", "eval(", "exec(", "open(", "requests.", "urllib", "socket.", "shutil", "bpy.ops", "create_torus", "create_cylinder", "create_tube", "temp_override"];
   for (const b of bad) if (s.includes(b)) return false;
+  if (!/bmesh\.ops\.create_(cube|cone|uvsphere|icosphere|circle|grid)/.test(s)) return false;
+  if (/\bbpy\.(view_layer|collection|scene|objects)\b/.test(s)) return false;
   return true;
 }
 
+
+function pySyntaxOk(src) {
+  try {
+    const r = spawnSync("python3", ["-c", "import sys;compile(sys.stdin.read(),'bpyScript','exec')"], { input: src, encoding: "utf8" });
+    if (r.status !== 0) console.log("planner: python syntax error:", String(r.stderr || "").split("\n").slice(-3).join(" | "));
+    return r.status === 0;
+  } catch (e) { return true; }
+}
 
 const SKILL_REFS = buildSkillContext(BRIEF, 5000, "blender");
 
@@ -85,13 +96,14 @@ Fields:
 - statementText: array of 1-2 short Arabic lines for the statement card (<= 24 chars each)
 - carousel: array of exactly 3 objects {text, sub} (Arabic, text <= 12 chars, sub <= 20 chars)
 - narration: Arabic Darija white voice-over (<= 220 chars) combining title + caption + cta
-REFERENCE SKILLS (concise rules extracted from .claude/skills; follow them for HTML/CSS/GSAP, Arabic typography, bidi/RTL, and Blender bpy):\n${SKILL_REFS}\n\nPRODUCT SHAPE RULE (general): do not invent a new product shape when the brief resembles a tested product. For a coffee cup use the proven cup: wide cone on top + handle in X-Z + letter ring in X-Y. For a perfume bottle keep the whole bottle inside the frame. Reuse these proven rules.\n\n- bpyScript: a Python (bpy) script string that builds the 3D hero product for this brief. Requirements:
+- bpyScript: a Python (bpy) script string that builds the 3D hero product for this brief. Requirements:
        * Runs inside an existing Blender scene (floor already exists). Do NOT delete existing objects except an old 'Hero'. Build ONLY the hero product (and optional small props), named exactly "Hero".
    * Use bpy data API + bmesh. Delete an existing Hero at the start via bpy.data.objects.remove(obj, do_unlink=True). Never use bpy.ops (no join, no temp_override). No external files, no network, no os/subprocess/exec/eval/open.
    * Geometry must match the product and be recognisable: coffee brief -> coffee cup (cylinder body + handle + base); perfume brief -> perfume bottle (body + neck + cap). Adapt to the brief. Do NOT use a single primitive as the whole hero; build real parts (walls, base, handle, neck, cap, label panel) via bmesh verts/faces or multiple joined primitives. At least 2 distinct parts.
    * Size ~1-2 units, centered near origin (z around 0). Warm colors only; do not create blue/cyan/violet materials.
-   * End with the object linked to the scene collection and selected/active. Script length >= 200 chars.\n   * Build ALL parts inside ONE bmesh and finish with bm.to_mesh(mesh) on a SINGLE object named 'Hero'. Do NOT use bpy.ops, do NOT join objects, do NOT create multiple objects or meshes. One mesh, one object, one Hero.\n   * Use bmesh.ops.create_cube / create_cone / create_uvsphere to add primitives into the SAME bmesh. Translate only the newly added vertices (snapshot len(bm.verts) before each primitive, then move verts from that index onward). No separate mesh data blocks, no object creation per part.\n   * Coffee cup example (single bmesh, adapt freely): mesh + object 'Hero'; bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, radius1=.45, radius2=.35, depth=.8, segments=24); (body already at origin); prev=len(bm.verts); bmesh.ops.create_torus(bm, major_radius=.35, minor_radius=.06, major_segments=24, minor_segments=8); for v in list(bm.verts)[prev:]: v.co.x += .55; bm.to_mesh(mesh); bm.free().\n   * Perfume bottle example (single bmesh, adapt freely): bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0); for v in bm.verts: v.co.x*=.4; v.co.y*=.4; v.co.z*=1.5; prev=len(bm.verts); bmesh.ops.create_cone(bm, cap_ends=True, radius1=.2, radius2=.12, depth=.25, segments=16); for v in list(bm.verts)[prev:]: v.co.z += .95; prev2=len(bm.verts); bmesh.ops.create_cone(bm, cap_ends=True, radius1=.28, radius2=.28, depth=.15, segments=16); for v in list(bm.verts)[prev2:]: v.co.z += 1.15; bm.to_mesh(mesh); bm.free().\n   * Avoid bpy.ops entirely. Avoid temp_override. Avoid object.join() and bpy.data.objects.remove for parts. Only remove an old 'Hero' at the start via bpy.data.objects.remove(obj, do_unlink=True).\n   * Double-check identifiers: use bpy (not bpuy), bmesh (not bmeh). No typos.\n   * Do NOT add version assertions (bpy.app.version). Write version-agnostic code. Avoid 4.x/5.x-specific engine names.
-Rules: warm colors only. RTL Arabic. No technical words in visible text. No blue/cyan/violet.`;
+   * End with the object linked to the scene collection and selected/active. Script length >= 200 chars.\n   * Build ALL parts inside ONE bmesh and finish with bm.to_mesh(mesh) on a SINGLE object named 'Hero'. Do NOT use bpy.ops, do NOT join objects, do NOT create multiple objects or meshes. One mesh, one object, one Hero.\n   * Use bmesh.ops.create_cube / create_cone / create_uvsphere to add primitives into the SAME bmesh. Translate only the newly added vertices (snapshot len(bm.verts) before each primitive, then move verts from that index onward). No separate mesh data blocks, no object creation per part.\n   * ALLOWED bmesh.ops ONLY: create_cube, create_cone, create_uvsphere, create_icosphere, create_circle, create_grid. NEVER call bmesh.ops.create_torus, create_cylinder, create_tube or any other operator: they DO NOT EXIST and crash with 'operator ... doesn't exist'. For a ring or a handle, place a circle of small create_cube segments in a loop (see coffee example).\n   * Coffee cup example (single bmesh, adapt freely): mesh + object 'Hero'; bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, radius1=.38, radius2=.55, depth=.85, segments=32); (body already at origin); import math\n   def ring(bm, cx, cz, r=.11, n=12, s=.06):\n       for i in range(n):\n           a = 2*math.pi*i/n\n           prev = len(bm.verts)\n           bmesh.ops.create_cube(bm, size=s)\n           for v in list(bm.verts)[prev:]:\n               v.co.x += cx + r*math.cos(a)\n               v.co.z += cz + r*math.sin(a)\n   ring(bm, .62, .02, r=.17, n=22, s=.075)  # handle on the +X side; cubes must overlap so the ring looks solid\n   def ring_xy(bm, cz, r, n, s):\n       for i in range(n):\n           a = 2*math.pi*i/n\n           prev = len(bm.verts)\n           bmesh.ops.create_cube(bm, size=s)\n           for v in list(bm.verts)[prev:]:\n               v.co.x += r*math.cos(a); v.co.y += r*math.sin(a); v.co.z += cz\n   ring_xy(bm, .43, r=.55, n=32, s=.07)   # horizontal rim at the top (x/y circle, not x/z)\n   bm.to_mesh(mesh); bm.free().\n   * API rule: object access always goes through bpy.context (bpy.context.view_layer, bpy.context.collection, bpy.context.scene). NEVER write bpy.view_layer / bpy.collection / bpy.scene / bpy.objects: they raise AttributeError and kill the render.\n   * Plane rule: a handle sits in the X-Z plane (varies x and z, y fixed). A rim or a base circle sits in the X-Y plane (varies x and y, z fixed). Putting a rim in x/z turns it into a floating arc above the cup: wrong.\n   * Smooth rule: any circle or ring made of small cubes needs enough segments so the cubes OVERLAP (segment length < cube size). A dotted or broken ring looks cheap.\n   * Cap rule: a bottle cap or atomizer must be short and wide (its height must not exceed twice its width). No long thin spikes: NEVER use a cone for a cap or a neck if radius2 is smaller than 0.6 * radius1. A cone that tapers to a sharp tip above the bottle ruins the silhouette. Use a cylinder-like cone (radius1 == radius2) or a cube for the cap, and a short cone (radius2 = 0.7..0.9 * radius1) for the shoulder only.
+   * Proportion rule: the whole hero must fit in a box where height <= 2.4 * width. A perfume bottle is body (cube, height about 1.4-1.8, width about 0.5-0.7), a short shoulder taper, a short cap (height about 0.25, width about 0.35). No needle, no spike, no thin rod on top. The hero must stay inside the frame: total height (with cap) <= 2.2 units.\n   * Silhouette rule: the hero MUST read as the product, not as a plain box. A cup needs a tapered cone body that is WIDER AT THE TOP (radius1=bottom=0.38, radius2=top=0.55), a rim ring at the top, and a handle ring on the +X side. A cube body is WRONG for a cup.\n   * A bottle needs a flat base, straight body, a shoulder taper and a neck or cap on top. Never ship a bare cube as the product body.\n   * Perfume bottle example (single bmesh, adapt freely): bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0); for v in bm.verts: v.co.x*=.4; v.co.y*=.4; v.co.z*=1.5; prev=len(bm.verts); bmesh.ops.create_cone(bm, cap_ends=True, radius1=.2, radius2=.12, depth=.25, segments=16); for v in list(bm.verts)[prev:]: v.co.z += .95; prev2=len(bm.verts); bmesh.ops.create_cone(bm, cap_ends=True, radius1=.28, radius2=.28, depth=.15, segments=16); for v in list(bm.verts)[prev2:]: v.co.z += 1.12; bm.to_mesh(mesh); bm.free().  # cap: short cylinder on top, never a spike\n   * Avoid bpy.ops entirely. Avoid temp_override. Avoid object.join() and bpy.data.objects.remove for parts. Only remove an old 'Hero' at the start via bpy.data.objects.remove(obj, do_unlink=True).\n   * Double-check identifiers: use bpy (not bpuy), bmesh (not bmeh). No typos.\n   * Do NOT add version assertions (bpy.app.version). Write version-agnostic code. Avoid 4.x/5.x-specific engine names.
+Rules: warm colors only. RTL Arabic. No technical words in visible text. No blue/cyan/violet.\n\nREFERENCE SKILLS (use their rules for HTML/CSS/GSAP, Arabic typography, bidi/RTL, and Blender bpy):\n${SKILL_REFS}`;
 
 const USER = `Brief: ${BRIEF || "إشهار منتج"}
 Seconds: ${SECONDS}
@@ -171,7 +183,16 @@ async function main() {
         : fallbackSpec().carousel;
       let bpyScript = typeof data.bpyScript === "string" ? data.bpyScript : "";
       bpyScript = bpyScript.replace(/\bbpuy\b/g, "bpy").replace(/\bbmeh\b/g, "bmesh");
-      if (!validBpyScript(bpyScript)) throw new Error("invalid/missing bpyScript");
+      if (!validBpyScript(bpyScript) || !pySyntaxOk(bpyScript)) {
+        const why = [];
+        if (bpyScript.length < 200) why.push("len<200");
+        if (!/Hero/.test(bpyScript)) why.push("no Hero");
+        if (!/bpy|bmesh/.test(bpyScript)) why.push("no bpy");
+        for (const b of ["os.system", "subprocess", "__import__", "eval(", "exec(", "open(", "requests.", "urllib", "socket.", "shutil", "bpy.ops", "create_torus", "create_cylinder", "create_tube", "temp_override"])
+          if (bpyScript.includes(b)) why.push("banned:" + b);
+        if (!/bmesh\.ops\.create_(cube|cone|uvsphere|icosphere|circle|grid)/.test(bpyScript)) why.push("no allowed bmesh.ops");
+        throw new Error("invalid/missing bpyScript (" + (why.join(",") || "unknown") + ") head=" + JSON.stringify(bpyScript.slice(0, 160)));
+      }
       spec = {
         brief: BRIEF,
         theme: "ai",
