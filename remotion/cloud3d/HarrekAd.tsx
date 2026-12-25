@@ -75,7 +75,7 @@ const Carousel: React.FC<{c: typeof FALLBACK; items?: CarouselItem[]}> = ({c, it
   const frame = useCurrentFrame();
   const resolved = items && items.length ? items : [];
   return (
-    <AbsoluteFill style={{backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center'}}>
+    <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center'}}>
       <div style={{
         position: 'absolute', inset: 0,
         background: `radial-gradient(900px 900px at 50% 45%, ${c.hero}22, transparent 62%)`,
@@ -95,7 +95,7 @@ const EndCard: React.FC<{title: string; cta: string; c: typeof FALLBACK}> = ({ti
   const p = spring({frame, fps, config: {damping: 12, stiffness: 120, mass: 0.8}});
   const ctaPop = spring({frame: frame - 24, fps, config: {damping: 13, stiffness: 140, mass: 0.7}});
   return (
-    <AbsoluteFill style={{backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center'}}>
+    <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center'}}>
       <div style={{
         position: 'absolute', inset: 0,
         background: `radial-gradient(1000px 1000px at 50% 48%, ${c.hero}33, transparent 64%)`,
@@ -142,6 +142,13 @@ export const HarrekAd: React.FC<HarrekAdProps> = ({hook, statement, clip, title,
       </Sequence>
       <Sequence from={HOOK_FRAMES} durationInFrames={BLENDER_FRAMES} premountFor={FPS}>
         <OffthreadVideo src={staticFile(clipSrc)} muted style={{width:'100%',height:'100%'}} />
+      </Sequence>
+      {/* the product keeps moving behind every text scene, so the ad never goes empty */}
+      <Sequence from={HOOK_FRAMES} durationInFrames={TOTAL_FRAMES - HOOK_FRAMES} premountFor={FPS}>
+        <AbsoluteFill style={{opacity: 0.55, filter: 'blur(6px) saturate(1.15)'}}>
+          <OffthreadVideo src={staticFile(clipSrc)} muted loop style={{width: '100%', height: '100%','objectFit': 'cover'}} />
+        </AbsoluteFill>
+        <AbsoluteFill style={{background: `linear-gradient(180deg, ${c.bg}dd 0%, ${c.bg}55 38%, ${c.bg}66 62%, ${c.bg}e6 100%)`}} />
       </Sequence>
       <Sequence from={HOOK_FRAMES + BLENDER_FRAMES} durationInFrames={CAROUSEL_FRAMES} premountFor={FPS}>
         <Carousel c={c} items={carousel} />

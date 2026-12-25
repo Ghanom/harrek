@@ -348,7 +348,7 @@ for fr, loc in ((1, [0, 0, -0.25]), (48, [0, 0, 0.05]), (FRAMES, [0, 0, 0.12])):
 tool("set_interpolation", {"object": "Hero", "interpolation": "BEZIER", "easing": "EASE_OUT",
                            "property": "location"})
 mid = max(24, FRAMES // 2)
-for fr, rot in ((1, [18, -14, -58 * SPIN_DIR]), (mid, [-10, 12, -8 * SPIN_DIR]), (FRAMES, [12, -8, 52 * SPIN_DIR])):
+for fr, rot in ((1, [5, -7, -58 * SPIN_DIR]), (mid, [-4, 6, -8 * SPIN_DIR]), (FRAMES, [6, -5, 52 * SPIN_DIR])):
     tool("keyframe", {"object": "Hero", "frame": fr, "property": "rotation_euler", "value": rot})
 hs = HERO_SCALE
 for fr, s in ((1, hs), (min(56, FRAMES // 3), [v * 1.14 for v in hs]),
