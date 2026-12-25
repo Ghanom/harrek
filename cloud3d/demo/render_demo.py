@@ -215,10 +215,22 @@ print(tool("create_material", {"name": "BeadGold", "base_color": GOLD, "roughnes
 tool("add_primitive", {"kind": "plane", "name": "Floor", "location": [0, 0, -1.45], "scale": [25, 25, 1]})
 tool("assign_material", {"object": "Floor", "material": "FloorDark"})
 # Hero geometry comes from the AI-generated bpy script (spec.bpyScript). No template shape.
-base_objs, _ = tool("list_objects")
-base_names = _extract_names(base_objs)
+CHK_CODE = ("import bpy, json\n"
+            "print('HARREK_OBJS:' + json.dumps(sorted(o.name for o in bpy.data.objects)))\n")
+
+
+def blender_object_names():
+    """Read the real object list from inside Blender (list_objects is unreliable)."""
+    res, _txt = tool("exec_python", {"code": CHK_CODE}, timeout=120)
+    out = (res or {}).get("stdout") or "" if isinstance(res, dict) else ""
+    for line in out.splitlines():
+        if line.startswith("HARREK_OBJS:"):
+            return json.loads(line.split("HARREK_OBJS:", 1)[1])
+    raise RuntimeError("cannot read object list from Blender; res=%r stdout=%r" % (res, out[:400]))
+
+
+base_names = blender_object_names()
 print("objects before bpyScript:", base_names)
-print("raw list_objects before:", json.dumps(base_objs)[:400])
 
 bpy_script = (SPEC.get("bpyScript") or "").strip()
 assert bpy_script, "spec has no bpyScript"
@@ -232,10 +244,8 @@ except Exception as _e:
 hero_res, _ = tool("exec_python", {"code": bpy_script}, timeout=300)
 print("bpyScript exec ->", json.dumps(hero_res)[:500])
 # ensure object exists (flexible: rename a newly created mesh to 'Hero' if needed)
-after_objs, _ = tool("list_objects")
-after_names = _extract_names(after_objs)
+after_names = blender_object_names()
 print("objects after bpyScript:", after_names)
-print("raw list_objects after:", json.dumps(after_objs)[:400])
 
 if "Hero" not in after_names:
     scaffold = {"Floor", "RingGold", "RingClay", "Cam", "CamTarget", "Key", "Fill", "Rim", "RimGold", "Top"}
@@ -253,8 +263,7 @@ if "Hero" not in after_names:
                    "obj.name = 'Hero'\n"
                    "print('renamed to', obj.name)\n") % (target, target)
     print("rename ->", tool("exec_python", {"code": rename_code})[0])
-    final_objs, _ = tool("list_objects")
-    final_names = _extract_names(final_objs)
+    final_names = blender_object_names()
     print("objects after rename:", final_names)
     assert "Hero" in final_names, "rename to Hero failed; objects=%r" % final_names
 
