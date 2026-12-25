@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Harrek — agentic Motion Graphics studio (HyperFrames + Remotion + FFmpeg)",
+  "description": "Harrek \u2014 agentic Motion Graphics studio (HyperFrames + Remotion + FFmpeg)",
   "scripts": {
     "start": "node server/index.mjs",
     "dev": "node server/index.mjs",
