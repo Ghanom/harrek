@@ -269,6 +269,22 @@ if "Hero" not in after_names:
 
 tool("assign_material", {"object": "Hero", "material": "HeroOrange"})
 
+# normalize the AI-built hero: fit it in frame and centre it, whatever proportions the planner chose
+norm_code = "\n".join([
+    "import bpy",
+    "ob = bpy.data.objects['Hero']",
+    "me = ob.data",
+    "xs=[v.co.x for v in me.vertices]; ys=[v.co.y for v in me.vertices]; zs=[v.co.z for v in me.vertices]",
+    "h=max(zs)-min(zs); w=max(max(xs)-min(xs), max(ys)-min(ys))",
+    "s=0.95/max(h,w,1e-6)",
+    "cx=(max(xs)+min(xs))/2; cy=(max(ys)+min(ys))/2; cz=(max(zs)+min(zs))/2",
+    "for v in me.vertices:",
+    "    v.co.x=(v.co.x-cx)*s; v.co.y=(v.co.y-cy)*s; v.co.z=(v.co.z-cz)*s",
+    "ob.scale=(1,1,1)",
+    "result=[round(h,3), round(w,3), round(s,3)]",
+])
+print("normalize hero ->", tool("exec_python", {"code": norm_code})[0])
+
 if os.environ.get("DRY_RUN") == "1":
     print("DRY_RUN_OK: Hero created and material assigned")
     sys.exit(0)
