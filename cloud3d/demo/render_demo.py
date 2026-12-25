@@ -272,12 +272,13 @@ tool("assign_material", {"object": "Hero", "material": "HeroOrange"})
 if os.environ.get("DRY_RUN") == "1":
     print("DRY_RUN_OK: Hero created and material assigned")
     sys.exit(0)
-HERO_SCALE = [1.2, 1.2, 1.2]
-tool("add_primitive", {"kind": "torus", "name": "RingGold", "smooth": True, "location": [0, 0, 0.45],
-                       "rotation_deg": [90, 0, -22], "scale": [0.85, 0.85, 0.85]})
+HERO_SCALE = [1.9, 1.9, 1.9]
+# decorative rings stay BEHIND and BESIDE the hero so the product is never hidden
+tool("add_primitive", {"kind": "torus", "name": "RingGold", "smooth": True, "location": [0, 1.9, 1.0],
+                       "rotation_deg": [90, 0, -22], "scale": [0.5, 0.5, 0.5]})
 tool("assign_material", {"object": "RingGold", "material": "RingGold"})
-tool("add_primitive", {"kind": "torus", "name": "RingClay", "smooth": True, "location": [-0.9, -1.6, -0.5],
-                       "rotation_deg": [52, 24, -30], "scale": [0.32, 0.32, 0.10]})
+tool("add_primitive", {"kind": "torus", "name": "RingClay", "smooth": True, "location": [-1.3, -0.4, -1.0],
+                       "rotation_deg": [52, 24, -30], "scale": [0.3, 0.3, 0.1]})
 tool("assign_material", {"object": "RingClay", "material": "RingClay"})
 
 # orbiting beads: positions are keyframed directly (reliable, no parenting)
@@ -306,12 +307,12 @@ orbit_code = "\n".join([
 print("beads orbit ->", tool("exec_python", {"code": orbit_code})[0])
 
 # camera: 45 mm, Track-To target, push-in with a slight lateral drift
-cam, _ = tool("add_camera", {"name": "Cam", "location": [0.4, -10.5, 1.3], "lens": 45,
-                             "look_at": [0, 0, 0.5], "set_active": True})
-tool("add_empty", {"name": "CamTarget", "location": [0, 0, 0.5]})
+cam, _ = tool("add_camera", {"name": "Cam", "location": [0.4, -7.4, 1.1], "lens": 45,
+                             "look_at": [0, 0, 0.45], "set_active": True})
+tool("add_empty", {"name": "CamTarget", "location": [0, 0, 0.45]})
 print("camera_look_at ->", tool("camera_look_at", {"camera": "Cam", "target": "CamTarget"})[0])
-print("camera_move ->", tool("camera_move", {"camera": "Cam", "from_location": [0.4, -10.5, 1.3],
-                                              "to_location": [-0.2, -8.5, 1.0], "start_frame": 1,
+print("camera_move ->", tool("camera_move", {"camera": "Cam", "from_location": [0.4, -7.4, 1.1],
+                                              "to_location": [-0.2, -6.3, 0.9], "start_frame": 1,
                                               "end_frame": FRAMES, "easing": "EASE_IN_OUT"})[0])
 
 # lights: warm key + fill, orange and gold rims, a small top spot for the title
@@ -357,13 +358,13 @@ for fr, s in ((1, hs), (min(56, FRAMES // 3), [v * 1.14 for v in hs]),
 # rings: grow in and tumble around the hero without hiding it or clipping the floor
 for fr, rot in ((1, [90, 0, -22]), (96, [90, 10, 6]), (FRAMES, [90, 4, 24])):
     tool("keyframe", {"object": "RingGold", "frame": fr, "property": "rotation_euler", "value": rot})
-for fr, s in ((1, [0.85, 0.85, 0.85]), (44, [1.15, 1.15, 1.15]), (FRAMES, [1.20, 1.20, 1.20])):
+for fr, s in ((1, [0.42, 0.42, 0.42]), (44, [0.55, 0.55, 0.55]), (FRAMES, [0.58, 0.58, 0.58])):
     tool("keyframe", {"object": "RingGold", "frame": fr, "property": "scale", "value": s})
 tool("set_interpolation", {"object": "RingGold", "interpolation": "BEZIER", "easing": "EASE_OUT",
                            "property": "scale"})
 for fr, rot in ((1, [52, 24, -30]), (96, [72, 14, 4]), (FRAMES, [48, 36, 44])):
     tool("keyframe", {"object": "RingClay", "frame": fr, "property": "rotation_euler", "value": rot})
-for fr, s in ((1, [0.36, 0.36, 0.12]), (52, [0.54, 0.54, 0.16]), (FRAMES, [0.58, 0.58, 0.16])):
+for fr, s in ((1, [0.26, 0.26, 0.09]), (52, [0.36, 0.36, 0.11]), (FRAMES, [0.38, 0.38, 0.11])):
     tool("keyframe", {"object": "RingClay", "frame": fr, "property": "scale", "value": s})
 tool("set_interpolation", {"object": "RingClay", "interpolation": "BEZIER", "easing": "EASE_OUT",
                            "property": "scale"})

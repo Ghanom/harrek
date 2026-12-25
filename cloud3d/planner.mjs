@@ -199,7 +199,16 @@ async function main() {
         : fallbackSpec().carousel;
       let bpyScript = typeof data.bpyScript === "string" ? data.bpyScript : "";
       bpyScript = bpyScript.replace(/\bbpuy\b/g, "bpy").replace(/\bbmeh\b/g, "bmesh");
-      if (!validBpyScript(bpyScript)) throw new Error("invalid/missing bpyScript");
+      if (!validBpyScript(bpyScript)) {
+        const why = [];
+        if (bpyScript.length < 200) why.push("len<200");
+        if (!/Hero/.test(bpyScript)) why.push("no Hero");
+        if (!/bpy|bmesh/.test(bpyScript)) why.push("no bpy");
+        for (const b of ["os.system", "subprocess", "__import__", "eval(", "exec(", "open(", "requests.", "urllib", "socket.", "shutil", "bpy.ops", "create_torus", "create_cylinder", "create_tube", "temp_override"])
+          if (bpyScript.includes(b)) why.push("banned:" + b);
+        if (!/bmesh\.ops\.create_(cube|cone|uvsphere|icosphere|circle|grid)/.test(bpyScript)) why.push("no allowed bmesh.ops");
+        throw new Error("invalid/missing bpyScript (" + (why.join(",") || "unknown") + ") head=" + JSON.stringify(bpyScript.slice(0, 160)));
+      }
       spec = {
         brief: BRIEF,
         theme: "ai",
