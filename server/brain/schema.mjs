@@ -118,7 +118,14 @@ export function normalizeOptions(body, brand) {
   const resScale = resolution === "720" ? 720 / Math.min(aspect.width, aspect.height) : 1;
   const width = Math.round((aspect.width * resScale) / 2) * 2;
   const height = Math.round((aspect.height * resScale) / 2) * 2;
-  const duration = Number.isFinite(Number(b.duration)) && Number(b.duration) >= 3 && Number(b.duration) <= 90 ? Math.round(Number(b.duration)) : 30;
+  let duration = Number.isFinite(Number(b.duration)) && Number(b.duration) >= 3 && Number(b.duration) <= 90 ? Math.round(Number(b.duration)) : 30;
+  // Respect an explicit length written in the brief ("ريل 30 ثانية", "20s", "15 secondes").
+  const briefText = String(b.brief || "");
+  const durMatch = briefText.match(/(\d{1,2})\s*(?:ثانية|ثانيه|ثواني|ثوان|sec(?:onde)?s?\b|s\b)/i);
+  if (durMatch) {
+    const asked = Number(durMatch[1]);
+    if (asked >= 5 && asked <= 30) duration = asked;
+  }
   const style = STYLES.includes(b.style) ? b.style : "tech-neon";
   const bool = (v, fb) => (v === undefined || v === null || v === "" ? fb : !(v === false || v === "false" || v === "0" || v === 0 || v === "off"));
   return {
@@ -141,7 +148,7 @@ export function normalizeOptions(body, brand) {
     music: bool(b.music, true),
     autoEditor: bool(b.autoEditor, false),
     reverse: bool(b.reverse, false),
-    cta: stripSitePhrases(cleanText(b.cta, 26)),
+    cta: cleanText(b.cta, 26),
     language: b.language || "ar",
     voiceName: brand?.voice?.ttsVoice || undefined,
     reference: cleanText(b.reference, 500),
@@ -177,7 +184,7 @@ export function normalizeStoryboard(raw, opts) {
       narration: cleanText(s.narration, 500),
       motion: cleanText(s.motion, 240),
       html: template === AI_TEMPLATE && typeof s.html === "string" ? s.html : "",
-      cta: stripSitePhrases(cleanText(s.cta ?? "", 26)),
+      cta: cleanText(s.cta ?? "", 26),
       number: Number.isFinite(num) ? num : null,
       prefix: cleanText(s.prefix ?? "", 8),
       suffix: cleanText(s.suffix ?? "", 8),
@@ -243,7 +250,8 @@ export function normalizeStoryboard(raw, opts) {
   });
 
   const last = scenes[scenes.length - 1];
-  if (last.template === "result_cta" || last.template === AI_TEMPLATE) last.cta = stripSitePhrases(cleanText(last.cta, 26)) || stripSitePhrases(opts.cta || "") || "اطلب الآن";
+  if (last.template === "result_cta" || last.template === AI_TEMPLATE) last.cta = cleanText(last.cta, 26) || cleanText(opts.cta || "", 26) || "اطلب الآن";
+  for (let i = 0; i < scenes.length - 1; i++) scenes[i].cta = "";
 
   return {
     title: cleanText(raw.title, 90) || "فيديو حرّك",
@@ -353,7 +361,7 @@ export function repairStoryboard(sb, opts) {
     }
     return out ? `${out}…` : t.slice(0, max);
   };
-  const fixScene = (s) => {
+  const fixScene = (s, isLast) => {
     const t = TEMPLATES[s.template];
     if (!t) return s;
     const lim = TEXT_LIMITS[s.template];
@@ -361,7 +369,7 @@ export function repairStoryboard(sb, opts) {
     out.headline = trim(out.headline, lim.headline);
     out.subtext = trim(out.subtext, lim.subtext);
     out.badge = trim(out.badge, 24);
-    out.cta = trim(out.cta || opts.cta, 26);
+    out.cta = isLast ? trim(out.cta || opts.cta, 26) : "";
     if (out.template === "cards_3d") {
       out.items = out.items.slice(0, 4).map((x) => trim(x, 26));
       while (out.items.length < 3) out.items.push(["بدون مونتاج", "صوت عربي", "رندر سريع"][out.items.length]);
@@ -377,10 +385,11 @@ export function repairStoryboard(sb, opts) {
     }
     return out;
   };
-  const scenes = (sb.scenes || []).map((s) => {
+  const scenes = (sb.scenes || []).map((s, i, arr) => {
     const copy = { ...s };
-    if (copy.template === "result_cta" && !copy.cta) copy.cta = opts.cta;
-    return fixScene(copy);
+    const isLast = i === arr.length - 1;
+    if (isLast && copy.template === "result_cta" && !copy.cta) copy.cta = opts.cta;
+    return fixScene(copy, isLast);
   });
   const anyAi = scenes.some((s) => s.template === AI_TEMPLATE);
   if (!anyAi && scenes.length && !["hook_cube", "kinetic_text"].includes(scenes[0].template)) scenes[0].template = "hook_cube";
@@ -392,11 +401,24 @@ export function repairStoryboard(sb, opts) {
   const raw = { ...sb, scenes };
   delete raw.meta;
   const out = normalizeStoryboard(raw, opts);
-  for (const s of out.scenes) {
+  const lastIdx = out.scenes.length - 1;
+  const lastCta = trim(out.scenes[lastIdx]?.cta || opts.cta || "اطلب الآن", 26);
+  const stripCta = (text) => {
+    if (!lastCta || typeof text !== "string") return text;
+    return text.split(lastCta).join("").replace(/\s{2,}/g, " ").trim();
+  };
+  for (let i = 0; i < out.scenes.length; i++) {
+    const s = out.scenes[i];
     s.narration = trim(s.narration, Math.max(8, narrationLimit(s.duration)));
     s.headline = trim(s.headline, TEXT_LIMITS[s.template].headline);
     s.subtext = trim(s.subtext, TEXT_LIMITS[s.template].subtext);
-    if (s.template === "result_cta" || s.template === AI_TEMPLATE) s.cta = trim(s.cta || opts.cta, 26);
+    if (i === lastIdx) s.cta = lastCta;
+    else {
+      s.cta = "";
+      s.headline = stripCta(s.headline);
+      s.subtext = stripCta(s.subtext);
+      s.badge = stripCta(s.badge);
+    }
   }
   return out;
 }

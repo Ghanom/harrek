@@ -507,7 +507,7 @@
     fd.append("primary", "#FF6B2C");
     fd.append("secondary", "#E8B45A");
     fd.append("accent", "#3B0D12");
-    fd.append("cta", "جرّب كاسو دكا");
+    fd.append("cta", "");
     fd.append("voice", o.voice ? "true" : "false");
     fd.append("subtitles", o.subtitles ? "true" : "false");
     fd.append("music", o.music ? "true" : "false");

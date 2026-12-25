@@ -24,9 +24,10 @@ function scrubStoryboard(sb) {
   const _lastIdx = (sb.scenes || []).length - 1;
   for (const [i, sc] of (sb.scenes || []).entries()) {
     if (i !== _lastIdx) sc.cta = "";
-    for (const k of ["headline", "subtext", "badge", "cta", "narration", "motion"]) {
+    for (const k of ["headline", "subtext", "badge", "narration", "motion"]) {
       if (typeof sc[k] === "string") sc[k] = stripSitePhrases(scrubText(sc[k]));
     }
+    if (typeof sc.cta === "string") sc.cta = scrubText(sc.cta);
     if (Array.isArray(sc.items)) sc.items = sc.items.map((x) => stripSitePhrases(scrubText(x)));
   }
   return sb;

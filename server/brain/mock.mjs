@@ -144,9 +144,7 @@ export function deterministicPlan(options, brief) {
     music: { enabled: options.music, mood: "energetic", bpm: 104 },
     scenes: items2.map((s) => ({ ...s, duration: Number(((s.weight / weightSum) * options.duration).toFixed(2)), cta: s.template === "result_cta" ? options.cta : s.cta })),
   };
-  const sb = normalizeStoryboard(raw, options);
-  const trim = (text, max) => { if (text.length <= max) return text; const words = text.split(" "); let out = ""; for (const w of words) { const next = out ? `${out} ${w}` : w; if (next.length > max) break; out = next; } return out.replace(/[،,.]+$/, "") || text.slice(0, max); };
-  for (const s of sb.scenes) { const lim = Math.max(8, narrationLimit(s.duration)); s.narration = trim(s.narration, lim); }
+  const sb = repairStoryboard(normalizeStoryboard(raw, options), options);
   return sb;
 }
 
