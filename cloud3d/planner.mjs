@@ -3,6 +3,7 @@
 // plus the two HyperFrames HTML files so the rendered scenes carry the AI text.
 import fs from "node:fs";
 import path from "node:path";
+import { buildSkillContext } from "./skills.mjs";
 import { spawnSync } from "node:child_process";
 
 const BRIEF = (process.env.BRIEF || process.argv[2] || "").trim();
@@ -80,35 +81,7 @@ function pySyntaxOk(src) {
   } catch (e) { return true; }
 }
 
-function loadSkillRefs() {
-  const fs2 = fs;
-  const base = path.join(process.cwd(), ".claude", "skills");
-  const names = ["hyperframes","arabic-motion-typo","arabic-bidi","rtl-ready","reel-editor","blender-bpy","animated-shorts","remotion","ffmpeg-skill","video-shotcraft","openmontage","anything2explainer","seedance-prompts","stickman-director","video-use"];
-  const out = [];
-  for (const n of names) {
-    const f = path.join(base, n, "SKILL.md");
-    try {
-      if (fs2.existsSync(f)) {
-        const txt = fs2.readFileSync(f, "utf8");
-        const limit = n === "blender-bpy" ? 6000 : (n === "hyperframes" ? 3000 : 1800);
-        out.push(`### SKILL: ${n}\n` + txt.slice(0, limit));
-      }
-    } catch (e) {}
-  }
-  // hyperframes references (motion, look, format, story, captions, review)
-  const hfRefs = path.join(base, "hyperframes", "references");
-  try {
-    if (fs2.existsSync(hfRefs)) {
-      for (const f of fs2.readdirSync(hfRefs)) {
-        if (!f.endsWith(".md")) continue;
-        const txt = fs2.readFileSync(path.join(hfRefs, f), "utf8");
-        out.push(`### HYPERFRAMES REF: ${f}\n` + txt.slice(0, 2000));
-      }
-    }
-  } catch (e) {}
-  return out.join("\n\n");
-}
-const SKILL_REFS = loadSkillRefs();
+const SKILL_REFS = buildSkillContext(BRIEF, 5200);
 
 const SYSTEM = `You are an Arabic creative director for a 20-second vertical (9:16) product ad.
 Return ONLY a JSON object. No markdown, no commentary.
