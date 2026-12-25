@@ -50,57 +50,31 @@ HARD RULES (a validator rejects and regenerates the scene if you break them):
 3. Colors: define --bg, --primary, --secondary, --accent in :root with the exact hex values given, and use ALL four in the design.
 4. Safe area: ALL text and key graphics stay inside a 9% margin left/right and 7% top/bottom (use an inset/9% padding container). Nothing may touch the frame edges. Never let text overlap other text or important shapes. Use dir="auto" and unicode-bidi: plaintext on every text element so Arabic stays RTL and Latin numbers stay LTR without reversal or clipping.
 5. Designed, not sloppy: strong contrast between text and background; one BIG bold Arabic headline (84-140px at 1080 width, weight 900, max 2 lines), one smaller subtext (36-48px), optional small badge chip (28-34px). Fill the canvas: gradient background + 2-5 geometric shapes/panels/stripes/blobs in brand colors so MORE THAN 25% of pixels are colored/lit and spread across the whole frame. No big empty areas, no clutter, no generic centered card for every scene. Vary the layout concept per scene (split, diagonal, side band, stacked, circular, grid...).
-6. Motion: one timeline var tl = gsap.timeline({paused:true}); register window.__timelines['main'] = tl. Clear entrance in the first 1.2s with staggered eased tweens (use ease 'expo.out', 'back.out(1.7)', 'power3.out', 'circ.out', 'sine.inOut'...). Never use linear or 'none' easing for entrance moves; no cold linear motion. Add gentle ambient motion until the end; last tween ends at >= the scene DURATION. Keep all main text visible at the end (no global fade out).
-7. Light and safe: NO filter: blur(), NO backdrop-filter, NO drop-shadow, NO heavy shadows. Max ~35 DOM elements. No canvas/video/canvas scripts. HTML under 18KB.
-8. GSAP API: use only standard gsap.timeline, gsap.to/from/fromTo/set. NEVER call gsap.utils.* (including colorMix) — it is not available. Use CSS color-mix() or plain brand colours instead.
-9. Text: use the scene headline, subtext, badge, cta as given (do not invent new claims). Write them safely in JS with textContent (or HTML-escape &, <, >). Never put the characters </script> inside a script string or in visible text.
-10. Output pure JSON {"html":"..."} where newlines in html are escaped as \\n.
-11. Colors: define --bg, --primary, --secondary, --accent in :root with the EXACT hex values given in DATA (not the skeleton example), and use ALL four. Do not introduce any colors outside the palette.
-12. Typography: h1 font-size 96-128px, weight 900, line-height 1.05-1.15; sub 34-46px; badge 26-32px. Keep text inside safe area.
-13. No technical names in visible text.
-14. One CTA maximum.
-15. RTL: dir="rtl" on html/body/root; text-align right/center; use logical properties.
-16. Motion easing: use varied easings, no linear for entrances.
+6. Motion: one timeline var tl = gsap.timeline({paused:true}); register window.__timelines['main'] = tl. Clear entrance in the first 1.2s with staggered eased tweens (use ease 'expo.out', 'back.out(1.7)', 'power3.out', 'pirc.out', 'sine.inOut'...). Never use linear or 'none' easing for entrance moves; no cold linear motion. Add gentle ambient motion until the end; last tween ends at >= the scene duration + 0.1. The last tween must animate an element to its final state (opacity 1, x:0, y:0, scale:1, rotate:0) with duration >= 0.3s so the scene does not freeze before transition. Never animate 'will-change' or invisible properties; animate only opacity, rotate, x, y, scale, skew, filter. Always add the corresponding webkit prefixes, so the same motion runs on Chromium (HyperFrames capture browser).
+7. No_interaction: no hovers, clicks, scrolling, no CSS transitions on html/body, fast paint on load.
+8. JavaScript: define const SCENE_HEADLINE = "..." and const SCENE_SUBTEXT = $..." at the top of the script, assign to the FDOM.
+9. Content: all text and numbers in Arabic when the brief is Arabic; use the exact titles/tags/descriptions from the brief. Place Cairo behind Tajawal for Latin glyphs. No placeholders, "Lorem ipsum", or dummy text.
+10. No external content: never set real photos, external images, or invalid URLS.
+10. Arabic text stays RTL (dir="rtl"), colors are warm (ثيرة العناصر ةوشإ خولة البزية العناصر،) -- no blue/cyan/purple/green.
 
-REFERENCE SKILLS (use their rules for HyperFrames HTML/CSS/GSAP, Arabic typography, bidi/RTL):
-${SKILL_REFS}
-
-ARABIC TEXT RULE: النص عربي RTL بخط عربي، وما يستعملش حروف إنجليزية وسط العربية بلا داعي.`;
+" + SKILL_REFS + "\n";
 }
 
-export function sceneUserPrompt(storyboard, scene, index, total, options, feedback, reference) {
-  const duration = Number(scene.duration || 4);
-  const data = {
-    sceneId: scene.id,
-    sceneIndex: index + 1,
-    sceneCount: total,
-    duration: duration,
-    width: options.width,
-    height: options.height,
-    fps: options.fps,
-    colors: options.colors,
-    style: options.style,
-    brand: { name: brand?.name || "حرّك", handle: brand?.handle || "@harrek.motion" },
-    role: scene.role,
-    headline: scene.headline,
-    subtext: scene.subtext,
-    badge: scene.badge,
-    items: scene.items || [],
-    number: scene.number,
-    prefix: scene.prefix,
-    suffix: scene.suffix,
-    cta: scene.cta || (index === total - 1 ? options.cta : ""),
-    isLast: index === total - 1,
-    motionPlan: scene.motion || "",
-    videoTitle: storyboard.title,
-  };
+export function sceneUserPrompt(brief, opts, index, total) {
+  opts = opts || {};
+  const colors = opts.colors || "";
+  const reference = opts.reference || null;
+  const storyboard = opts.storyboard || null;
+  const duration = (String(opts.sceneDuration || 2));
+  const feedback = opts.feedback || null;
   const lines = [];
-  lines.push("Write the HTML scene for this SCENE JSON. Follow the skeleton and every hard rule.");
-  lines.push(`DATA_WIDTH=${options.width}, DATA_HEIGHT=${options.height}, DATA_DURATION=${duration}, colors: bg ${options.colors.bg}, primary ${options.colors.primary}, secondary ${options.colors.secondary}, accent ${options.colors.accent}.`);
+  lines.push(@bSCENE ${index + 1} of ${total} for the following storyboard.b`d
+etarget frame: ${opts.width || 1080} x ${opts.height || 1920} at 30fps.`;
   lines.push("");
-  lines.push("SCENE JSON:");
-  lines.push(JSON.stringify(data, null, 2));
-  if (reference?.description) {
+  lines.push("    BRIEF: ${brief}");
+  lines.push("");
+  lines.push("    COLORS: ${jSON.stringify(colors))}");
+  if (reference.description) {
     lines.push("");
     lines.push("CLIENT REFERENCE (structure/style only, never copy text or assets): " + String(reference.description).slice(0, 500));
   }
