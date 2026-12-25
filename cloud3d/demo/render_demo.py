@@ -274,10 +274,10 @@ if os.environ.get("DRY_RUN") == "1":
     sys.exit(0)
 HERO_SCALE = [1.9, 1.9, 1.9]
 # decorative rings stay BEHIND and BESIDE the hero so the product is never hidden
-tool("add_primitive", {"kind": "torus", "name": "RingGold", "smooth": True, "location": [0, 1.9, 1.0],
+tool("add_primitive", {"kind": "torus", "name": "RingGold", "smooth": True, "location": [2.15, 1.1, 0.55],
                        "rotation_deg": [90, 0, -22], "scale": [0.5, 0.5, 0.5]})
 tool("assign_material", {"object": "RingGold", "material": "RingGold"})
-tool("add_primitive", {"kind": "torus", "name": "RingClay", "smooth": True, "location": [-1.3, -0.4, -1.0],
+tool("add_primitive", {"kind": "torus", "name": "RingClay", "smooth": True, "location": [-1.55, -0.6, -0.75],
                        "rotation_deg": [52, 24, -30], "scale": [0.3, 0.3, 0.1]})
 tool("assign_material", {"object": "RingClay", "material": "RingClay"})
 
