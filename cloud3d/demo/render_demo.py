@@ -193,22 +193,25 @@ print(tool("create_material", {"name": "BeadGold", "base_color": GOLD, "roughnes
 # floor, hero cube, two rings
 tool("add_primitive", {"kind": "plane", "name": "Floor", "location": [0, 0, -1.45], "scale": [25, 25, 1]})
 tool("assign_material", {"object": "Floor", "material": "FloorDark"})
-HERO_SCALE = {"cube": [1.35, 1.35, 1.35], "ico_sphere": [1.30, 1.30, 1.30], "torus": [1.35, 1.35, 1.35]}.get(HERO_KIND, [1.35, 1.35, 1.35])
-if VARIANT == 1 and HERO_KIND == "cube":
-    HERO_SCALE = [1.05, 0.72, 0.72]
-elif VARIANT == 2 and HERO_KIND == "cube":
-    HERO_SCALE = [0.78, 0.78, 1.05]
-hero_args = {"kind": HERO_KIND, "name": "Hero", "location": [0, 0, -0.35],
-             "rotation_deg": [12, -10, -42], "scale": HERO_SCALE}
-if HERO_KIND == "torus":
-    hero_args["smooth"] = True
-    hero_args["rotation_deg"] = [90, 0, -22]
-hero, _ = tool("add_primitive", hero_args)
-print("Hero ->", json.dumps(hero)[:160])
-if HERO_KIND in ("cube", "torus"):
-    print("bevel ->", tool("add_modifier", {"object": "Hero", "type": "bevel",
-                                              "properties": {"width": 0.10, "segments": 4}})[0])
+# Hero geometry comes from the AI-generated bpy script (spec.bpyScript). No template shape.
+bpy_script = (SPEC.get("bpyScript") or "").strip()
+assert bpy_script, "spec has no bpyScript"
+print("bpyScript length:", len(bpy_script))
+# verify syntax locally before sending to Blender
+import subprocess as _sp
+try:
+    _sp.run(["python3", "-c", "compile(open('/dev/stdin').read(),'bpyScript','exec')"], input=bpy_script, text=True, check=True, capture_output=True)
+except Exception as _e:
+    raise RuntimeError("bpyScript syntax check failed: %s" % _e)
+hero_res, _ = tool("exec_python", {"code": bpy_script}, timeout=300)
+print("bpyScript exec ->", json.dumps(hero_res)[:500])
+# ensure object exists
+objs, _ = tool("list_objects")
+names = [o.get("name") if isinstance(o, dict) else str(o) for o in (objs if isinstance(objs, list) else [])]
+print("objects after bpyScript:", names)
+assert "Hero" in names, "bpyScript did not create 'Hero' object"
 tool("assign_material", {"object": "Hero", "material": "HeroOrange"})
+HERO_SCALE = [1.2, 1.2, 1.2]
 tool("add_primitive", {"kind": "torus", "name": "RingGold", "smooth": True, "location": [0, 0, 0.45],
                        "rotation_deg": [90, 0, -22], "scale": [0.85, 0.85, 0.85]})
 tool("assign_material", {"object": "RingGold", "material": "RingGold"})
@@ -242,12 +245,12 @@ orbit_code = "\n".join([
 print("beads orbit ->", tool("exec_python", {"code": orbit_code})[0])
 
 # camera: 45 mm, Track-To target, push-in with a slight lateral drift
-cam, _ = tool("add_camera", {"name": "Cam", "location": [0.2, -8.0, 0.9], "lens": 50,
-                             "look_at": [0, 0, 0.55], "set_active": True})
-tool("add_empty", {"name": "CamTarget", "location": [0, 0, 0.55]})
+cam, _ = tool("add_camera", {"name": "Cam", "location": [0.4, -10.5, 1.3], "lens": 45,
+                             "look_at": [0, 0, 0.5], "set_active": True})
+tool("add_empty", {"name": "CamTarget", "location": [0, 0, 0.5]})
 print("camera_look_at ->", tool("camera_look_at", {"camera": "Cam", "target": "CamTarget"})[0])
-print("camera_move ->", tool("camera_move", {"camera": "Cam", "from_location": [0.2, -8.0, 0.9],
-                                              "to_location": [-0.15, -6.5, 0.6], "start_frame": 1,
+print("camera_move ->", tool("camera_move", {"camera": "Cam", "from_location": [0.4, -10.5, 1.3],
+                                              "to_location": [-0.2, -8.5, 1.0], "start_frame": 1,
                                               "end_frame": FRAMES, "easing": "EASE_IN_OUT"})[0])
 
 # lights: warm key + fill, orange and gold rims, a small top spot for the title
