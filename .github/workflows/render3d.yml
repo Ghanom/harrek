@@ -149,6 +149,7 @@ jobs:
           cp out/hf-intro.mp4 "$pub/hf-intro.mp4"
           cp out/hf-statement.mp4 "$pub/hf-statement.mp4"
           cp out/harrek-demo.mp4 "$pub/blender-clip.mp4"
+          ffmpeg -v error -y -ss 2.5 -i out/harrek-demo.mp4 -frames:v 1 -q:v 3 "$pub/hero-still.jpg"
           cp "assets/fonts/Cairo[slnt,wght].ttf" "$pub/Cairo.ttf"
           ls -la "$pub"
 

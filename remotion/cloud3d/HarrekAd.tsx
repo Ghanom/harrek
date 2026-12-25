@@ -71,6 +71,21 @@ const Card: React.FC<{text: string; sub: string; c: typeof FALLBACK; delay: numb
   );
 };
 
+const ProductBackdrop: React.FC<{c: typeof FALLBACK}> = ({c}) => {
+  const frame = useCurrentFrame();
+  const {durationInFrames} = useVideoConfig();
+  const zoom = interpolate(frame, [0, Math.max(1, durationInFrames)], [1.06, 1.24], {extrapolateRight: 'clamp'});
+  const driftX = interpolate(frame, [0, Math.max(1, durationInFrames)], [-2, 2], {extrapolateRight: 'clamp'});
+  return (
+    <AbsoluteFill style={{backgroundColor: c.bg}}>
+      <AbsoluteFill style={{opacity: 0.6, filter: 'blur(5px) saturate(1.15)', transform: `scale(${zoom}) translateX(${driftX}%)`}}>
+        <img src={staticFile('hero-still.jpg')} style={{width: '100%', height: '100%', objectFit: 'cover'}} />
+      </AbsoluteFill>
+      <AbsoluteFill style={{background: `linear-gradient(180deg, ${c.bg}dd 0%, ${c.bg}55 40%, ${c.bg}66 62%, ${c.bg}e6 100%)`}} />
+    </AbsoluteFill>
+  );
+};
+
 const Carousel: React.FC<{c: typeof FALLBACK; items?: CarouselItem[]}> = ({c, items}) => {
   const frame = useCurrentFrame();
   const resolved = items && items.length ? items : [];
@@ -145,10 +160,7 @@ export const HarrekAd: React.FC<HarrekAdProps> = ({hook, statement, clip, title,
       </Sequence>
       {/* the product keeps moving behind every text scene, so the ad never goes empty */}
       <Sequence from={HOOK_FRAMES} durationInFrames={TOTAL_FRAMES - HOOK_FRAMES} premountFor={FPS}>
-        <AbsoluteFill style={{opacity: 0.55, filter: 'blur(6px) saturate(1.15)'}}>
-          <OffthreadVideo src={staticFile(clipSrc)} muted loop style={{width: '100%', height: '100%','objectFit': 'cover'}} />
-        </AbsoluteFill>
-        <AbsoluteFill style={{background: `linear-gradient(180deg, ${c.bg}dd 0%, ${c.bg}55 38%, ${c.bg}66 62%, ${c.bg}e6 100%)`}} />
+        <ProductBackdrop c={c} />
       </Sequence>
       <Sequence from={HOOK_FRAMES + BLENDER_FRAMES} durationInFrames={CAROUSEL_FRAMES} premountFor={FPS}>
         <Carousel c={c} items={carousel} />
