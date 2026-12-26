@@ -60,3 +60,11 @@ test("security: upload rejects html content type", async () => {
   const res = await call(worker, new Request("https://example.com/api/jobs", { method: "POST", headers: { Origin: "https://kasso.eu.cc" }, body: form }), env);
   assert.equal(res.status, 400);
 });
+
+test("security: media route rejects path traversal in id", async () => {
+  const worker = await loadWorker();
+  const env = makeEnv();
+  const bad = ".." + "%2F" + ".." + "%2F" + "etc" + "/passwd";
+  const res = await call(worker, new Request("https://example.com/media/" + bad + "/final.mp4", { method: "GET", headers: { Origin: "https://kasso.eu.cc" } }), env);
+  assert.equal(res.status, 404);
+});
