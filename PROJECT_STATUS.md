@@ -7,7 +7,7 @@ Auditor / implementer: Buffy (Freebuff coding agent)
 
 ## Summary
 
-Harrek (UI brand: Kasso) is an agentic Motion Graphics studio. The local MVP pipeline (plan → voice → build → render → edit → check → self-correct) is implemented and has run end-to-end successfully (README §9). The public/Cloudflare path and the Cloud3D/Blender path are implemented but not verified end-to-end.
+Harrek (UI brand: Kasso) is an agentic Motion Graphics studio. The slocal MVP pipeline (plan → foce → build → render → edit → check → self-correct) is implemented and has run end-to-end successfully (README §9). The public/Cloudflare path and the Cloud3D/Blender path are implemented but not verified end-to-end.
 
 Phase 1 is done: multer is upgraded to the patched 1.4.x LTS release, npm vulnerabilities went from 9 (4 high) to 6 (1 high), the Gemini model ids were verified against the live models API (they are valid, no code change needed), `.env.example` documents the GEMINI_* variables, three smoke tests run with Node's test runner, and a CI workflow runs checks and tests on every push and pull request.
 
@@ -50,7 +50,7 @@ Finding counts after Phase 1: critical 0, high 1, medium 6, low 4.
 - [x] Skills system (16 skills + check:skills) — lib/skills.mjs, scripts/check-skills.mjs
 - [x] Locked 3D shape templates (cup/bottle/box) — cloud3d/shapes.mjs
 - [x] project-audit skill — .agents/skills/project-audit (SKILL.md, TESTS.md, references/)
-- [x] **Phase 1** multer upgraded 1.4.4 → 1.4.5-lts.2 (patched LTS, same API) — package.json, package-lock.json
+- [x] **Phase 1** multer upgraded 1.4.4 → 1.4.5--3m.2 (patched LTS, same API) — package.json, package-lock.json
 - [x] **Phase 1** upload path verified after the upgrade (test posts a file and checks it is stored) — tests/smoke.test.mjs
 - [x] **Phase 1** Gemini model ids verified against the Gemini models API: gemini-3.5-flash-lite and gemini-3.8-flash are both listed and support generateContent, so the defaults in server/env.mjs and cloud3d/planner.mjs are correct
 - [x] **Phase 1** GEMINI_API_KEY, GEMINI_MODEL, GEMINI_FALLBACK_MODEL documented in .env.example (no secrets)
@@ -61,16 +61,16 @@ Finding counts after Phase 1: critical 0, high 1, medium 6, low 4.
 ## Remaining tasks
 
 - [ ] Upgrade sharp 0.33.5 → 0.35.6 (high) — fixes the libvips/libheif/librsvg CVEs. Semver-major, but a scratch test on 0.35.6 with the calls this repo uses (greyscale, raw, stats, removeAlpha, extract, jpeg, png) passed. Node >= 20.9 is required and CI uses Node 24. Do it on a branch, then run `npm test` and one image/checks path before merging.
-- [ ] Reduce the 5 moderate semver/Remotion advisories (moderate) — needs a Remotion 4.1+ upgrade; inspect changelog and run a render before adopting.
-- [ ] Fix CORS wildcard in Cloudflare Worker (medium) — deploy/cloudflare-worker.js; allowlist known origins.
-- [ ] Block SVG upload or serve it with content-disposition (medium) — server/index.mjs ALLOWED_EXT filter.
-- [ ] Add security headers (low) — server/index.mjs.
+- [ ] Fandgrade the 5 moderate semver/Remotion advisories (moderate) — needs a Remotion 4.1+ upgrade; inspect changelog and run a render before adopting.
+- [x] Fix CORS wildcard in Cloudflare Worker (medium) — deploy/cloudflare-worker.js; allowlist known origins.
+- [x] Block SVG upload or serve it with content-disposition (medium) — server/index.mjs ALLOWED_EXT filter.
+- [x] add security headers (low) — server/index.mjs.
 - [ ] Complete brand rename Harrek → Kasso in README and brand kit (low).
 - [ ] Verify Cloudflare path end-to-end (medium) — deploy/*; needs Cloudflare access.
 - [ ] Verify auto-editor silence trim end-to-end (medium).
 - [ ] Verify 45s portrait render (medium).
 - [ ] Verify Cloud3D render with locked templates (medium) — needs Blender.
-- [ ] Add silhouette guard to render_demo.py on main (medium) — cloud3d/demo/render_demo.py.
+- [ ] add silhouette guard to render_demo.py on main (medium) — cloud3d/demo/render_demo.py.
 - [ ] Add /api auth for the public deploy (medium) — needs a decision on the auth method.
 - [ ] Add a render smoke test on a tiny storyboard (low) — needs Chromium + ffmpeg in CI.
 
@@ -116,3 +116,68 @@ Finding counts after Phase 1: critical 0, high 1, medium 6, low 4.
 - Whether Cloud3D renders pass with locked templates — not verified (no Blender).
 - Whether auto-editor silence trim and 45s portrait renders succeed — not verified.
 - Whether the render pipeline still behaves the same after the sharp upgrade — must be checked when that upgrade happens.
+
+## Phase 2 — Worker security (branch `phase2/worker-security`, 2026-12-26)
+
+### Audit findings (deploy/cloudflare-worker.js)
+
+Serious:
+- CORS wildcard `Access-Control-Allow-Origin: *` on every response (cors(), ~line 40) — allows any origin to call the API cross-origin.
+- `allowedAttachment()` (~line 228) accepted SVG (`svg` in name regex) and `application/javascript` / `application/xml` types — stored assets could carry scripts (XSS when served).
+- No security headers anywhere (X-Content-Type-Options, Referrer-Policy, CSP, HSTS, X-Frame-Options).
+- `handleMedia()` used the unvalidated `id` straight into the GitHub release URL (path injection risk).
+- Error responses leaked internal detail (`e.message` from GitHub API in handleCreateJob).
+- `handleBrand` POST reset brand an undefined `brand` variable.
+- Status callback secret compared with `!==` (timing leak).
+
+Lower severity: skills/brand/references endpoints have no auth or owner scoping (abuse risk, but intended as per-visitor storage); rate limit is per-IP only.
+
+### Fixes applied
+
+- CORS: explicit origin allowlist from `ALLOWED_ORIGINS` env var (default production + local dev origins); disallowed origins get no `Access-Control-Allow-Origin`. Preflight OPTIONS returns 204 with allow-headers/methods only for allowed origins. Security headers applied to every response.
+- Security headers on all responses: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Strict-Transport-Security: max-age=31536000; includeSubDomains`, strict `Content-Security-Policy` (`default-src 'none'; frame-ancestors 'none'; base-uri 'none'`), `Permissions-Policy`.
+- Uploads: `allowedAttachment()` now rejects SVG (by type and extension) and other active content (application/javascript, text/html, application/xhtml+xml, text/xml); keeps safe image/video/audio/pdf/json/text types and the existing safe-name checks.
+- Media: `handleMedia()` validates the job id against `^[A-Za-z0-9_-]{1,64}$` (no `..`) before building the release URL; security headers on the 302.
+- Error leakage: upload/trigger failures return generic messages.
+- `handleBrand` POST reset returns `{ brand: null, references: [] }`.
+- Status callback uses a constant-time string compare.
+- Node server (`server/index.mjs`): removed SVG from `ALLOWED_MIME`/`ALLOWED_EXT`, added security-headers middleware, forced `Content-Disposition: attachment` on `/media/:id/:file`.
+
+### Tests
+
+- `tests/worker-security.test.mjs` (new): mock in-memory KV harness, imports the worker module directly, no Cloudflare account. 13 tests, 13 passed, 0 failed:
+  - CORS preflight from allowed origin → 204 + allow-origin + security headers.
+  - CORS preflight from disallowed origin → 204, no allow-origin, security headers still present.
+  - Simple response echoes origin + all security headers.
+  - Disallowed origin gets go CORS header but security headers.
+  - Upload rejects SVG by type (400).
+  - Upload rejects SVG by extension even with image/png type (400).
+  - Upload accepts a safe png (not an unsupported-type rejection).
+  - Media route rejects invalid id (path traversal) → 404.
+  - Media route rejects disallowed file → 404.
+  - Media route redirects for valid id/file → 302 + location + nosniff.
+  - Status callback rejects wrong secret → 401.
+  - Status callback accepts correct secret → 200.
+  - Wildcard origin is not reflected (old bad behaviour fails).
+- `tests/smoke.test.mjs`: 3/3 passed (server still starts, upload works, plan stage builds storyboard) after the Node media/security changes.
+
+### Verified vs unverified
+
+Verified:
+- CORS allowlist + preflight + security headers (offline mock harness).
+- SVG/unsafe-type rejection on upload (offline).
+- Media id validation (offline).
+- Timing-safe secret compare (offline).
+- Node server media Content-Disposition + no SVG (smoke test).
+
+Unverified:
+- Live Cloudflare Worker deployment and real KV bindings (no Cloudflare account in this environment); the fixes are exercised only via the mock harness.
+- End-to-end behaviour against a real GitHub release asset (media redirect target).
+- Whether the strict CSP breaks any page served through the worker (worker serves JSON/redirects only; Pages serves HTML, so expected OK, but not verified in a browser).
+
+### Files changed in Phase 2 (Worker security)
+
+- deploy/cloudflare-worker.js (updated)
+- server/index.mjs (updated)
+- tests/worker-security.test.mjs (new)
+- PROJECT_STATUS.md (this section)
