@@ -187,3 +187,7 @@ Unverified:
 - Branch: `phase2/worker-security`, head commit `ae8430deb792484eda3bf90abdd6638625c84785`.
 - CI run id: `51955947808`, conclusion: `success` (all steps including Smoke tests passed).
 - Local tests: `npm test` → 16 tests, 16 passed, 0 failed (3 smoke + 13 worker-security).
+
+### Final report
+
+- `docs/PHASE2_REPORT.md` — full Phase 2 report covering all four branches, verified/unverified lists, remaining risks, and merge order.
