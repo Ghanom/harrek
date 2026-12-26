@@ -143,7 +143,7 @@ async function main() {
       capabilities: {},
       clientInfo: { name: "e2e", version: "0" },
     });
-    check("initialize returns serverInfo", init.body?.result?.serverInfo?.name === "harrek-cloud3d-gateway");
+    check("initialize returns serverInfo", init.body?.result?.serverInfo?.name === "harrek-mcp");
     const note = await fetch(`${BASE}/mcp`, {
       method: "POST",
       headers: H,
@@ -151,18 +151,15 @@ async function main() {
     });
     check("notifications/initialized -> 202", note.status === 202, `got ${note.status}`);
     const list = await rpc(BASE, "tools/list", {});
-    const names = (list.body?.result?.tools ?? []).map((t) => t.name).sort();
-    const expected = [
-      "blender_files",
-      "blender_job_result",
-      "blender_job_run",
-      "blender_job_status",
-      "blender_upload",
-      "cloud_gpu_start",
-      "cloud_gpu_status",
-      "cloud_gpu_stop",
-    ];
-    check("tools/list returns the 8 gateway tools", JSON.stringify(names) === JSON.stringify(expected), JSON.stringify(names));
+    const names = (list.body?.result?.tools ?? []).map((t) => t.name);
+    const cloud3dTools = ["cloud_gpu_start", "cloud_gpu_status", "cloud_gpu_stop", "blender_job_run", "blender_job_status", "blender_job_result", "blender_upload", "blender_files"];
+    check("tools/list includes the 8 cloud3d gateway tools", cloud3dTools.every((t) => names.includes(t)), JSON.stringify(names.filter((n) => cloud3dTools.includes(n))));
+    check("tools/list is non-empty", names.length > 0);
+
+    console.log("\n[2b] bad payload (invalid JSON) -> 400 parse error");
+    const badPayload = await fetch(`${BASE}/mcp`, { method: "POST", headers: H, body: "{not json" });
+    const badPayloadBody = await badPayload.json().catch(() => null);
+    check("invalid JSON body -> 400 parse error", badPayload.status === 400 && badPayloadBody?.error?.code === -32700, `got ${badPayload.status}`);
 
     console.log("\n[3] cloud_gpu_status in MOCK (no pod)");
     const st0 = await callTool(BASE, "cloud_gpu_status");
@@ -194,31 +191,36 @@ async function main() {
     check("status active=true with pod id", st1.data.active === true && st1.data.pod?.pod_id === pod1);
     check("status has cost/elapsed/remaining", st1.data.pod?.cost_per_hr_usd > 0 && st1.data.pod?.remaining_minutes > 0);
 
-    console.log("\n[6] blender_job_run -> status -> result (MOCK)");
-    const run = await callTool(BASE, "blender_job_run", {
-      prompt: "حرّك — إعلان تقني 4090",
-      mode: "animation",
-      resolution: "640x360",
-      seconds: 2,
-      samples: 8,
-      fps: 12,
-    });
-    check("job_run succeeded in mock", run.data.status === "succeeded" && typeof run.data.job_id === "string", JSON.stringify(run.data));
-    check("job_run returns mp4 file entry", run.data.files?.[0]?.name === "preview.mp4" && String(run.data.files?.[0]?.url).endsWith(".mp4"), JSON.stringify(run.data.files));
-    const jobId = run.data.job_id;
-    const jobStatus = await callTool(BASE, "blender_job_status", { job_id: jobId });
-    check("job_status succeeded with params", jobStatus.data.status === "succeeded" && jobStatus.data.params?.frames === 24, JSON.stringify(jobStatus.data));
-    const jobResult = await callTool(BASE, "blender_job_result", { job_id: jobId });
-    check("job_result ready with links", jobResult.data.ready === true && Array.isArray(jobResult.data.links) && jobResult.data.links.length === 1, JSON.stringify(jobResult.data));
-    check("job_result terminated the pod", jobResult.data.pod?.stopped === true && jobResult.data.pod?.status === "TERMINATED", JSON.stringify(jobResult.data.pod));
-    const st2 = await callTool(BASE, "cloud_gpu_status");
-    check("status active=false after result", st2.data.active === false, JSON.stringify(st2.data));
+    console.log("\n[6] blender_job_run validation + missing/expired job id (MOCK, no GITHUB_TOKEN needed)");
+    const noPrompt = await callTool(BASE, "blender_job_run", { mode: "animation", resolution: "640x360" });
+    check("job_run without prompt/script -> error", noPrompt.isError && /provide either prompt or script/i.test(noPrompt.data?.error || ""), JSON.stringify(noPrompt.data));
+    const badModeRun = await callTool(BASE, "blender_job_run", { prompt: "x", mode: "video" });
+    check("job_run invalid mode -> error", badModeRun.isError, JSON.stringify(badModeRun.data));
+    const badRes = await callTool(BASE, "blender_job_run", { prompt: "x", resolution: "abc" });
+    check("job_run invalid resolution -> error", badRes.isError, JSON.stringify(badRes.data));
+    const badSec = await callTool(BASE, "blender_job_run", { prompt: "x", seconds: 100 });
+    check("job_run invalid seconds -> error", badSec.isError, JSON.stringify(badSec.data));
+    const badFps = await callTool(BASE, "blender_job_run", { prompt: "x", fps: 0 });
+    check("job_run invalid fps -> error", badFps.isError, JSON.stringify(badFps.data));
+    const missingStatus = await callTool(BASE, "blender_job_status", {});
+    check("job_status without id -> error", missingStatus.isError, JSON.stringify(missingStatus.data));
+    const missingResult = await callTool(BASE, "blender_job_result", {});
+    check("job_result without id -> error", missingResult.isError, JSON.stringify(missingResult.data));
+    const unknownStatus = await callTool(BASE, "blender_job_status", { job_id: "job_000000000000" });
+    check("job_status unknown id -> job_not_found", unknownStatus.isError && /not found/i.test(unknownStatus.data?.error || ""), JSON.stringify(unknownStatus.data));
+    const unknownResult = await callTool(BASE, "blender_job_result", { job_id: "job_000000000000" });
+    check("job_result unknown id -> job_not_found", unknownResult.isError && /not found/i.test(unknownResult.data?.error || ""), JSON.stringify(unknownResult.data));
+
+    const termPod1 = await callTool(BASE, "cloud_gpu_stop", { mode: "terminate" });
+    check("terminate pod #1 after validation tests", termPod1.data.status === "TERMINATED", JSON.stringify(termPod1.data));
 
     console.log("\n[7] pod #2: upload, files, stop; pod #3: terminate");
     const none = await callTool(BASE, "blender_files");
     check("blender_files without pod -> error", none.isError && none.data.code === "no_active_pod");
     const started2 = await callTool(BASE, "cloud_gpu_start", { gpu: "A5000", max_minutes: 15 });
     check("start pod #2 (A5000)", started2.data.mock === true && started2.data.gpu === "NVIDIA RTX A5000");
+    const upBadUrl = await callTool(BASE, "blender_upload", { name: "x.png", url: "not-a-url" });
+    check("upload rejects invalid url", upBadUrl.isError && upBadUrl.data.code === "invalid_url", JSON.stringify(upBadUrl.data));
     const up = await callTool(BASE, "blender_upload", { name: "logo.png", url: "https://example.com/logo.png" });
     check("blender_upload mock ok", up.data.uploaded === true && up.data.path === "shared/logo.png", JSON.stringify(up.data));
     const upBad = await callTool(BASE, "blender_upload", { name: "../evil.png", url: "https://example.com/x.png" });

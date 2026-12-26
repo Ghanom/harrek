@@ -116,3 +116,51 @@ Finding counts after Phase 1: critical 0, high 1, medium 6, low 4.
 - Whether Cloud3D renders pass with locked templates — not verified (no Blender).
 - Whether auto-editor silence trim and 45s portrait renders succeed — not verified.
 - Whether the render pipeline still behaves the same after the sharp upgrade — must be checked when that upgrade happens.
+
+
+## Phase 2 — Cloud3D gateway verification (branch `phase2/cloud3d-verify`, 2026-12-26)
+
+### What was verified
+
+- Gateway contract (offline, `RUNPOD_MOCK=1`, wrangler dev): `GET /health` returns `status: ok`, `runpod_mock: true`, `gateway_token_configured: true`; `POST /mcp` without/wrong token -> 401; `initialize` returns `serverInfo.name === "harrek-mcp"`; `notifications/initialized` -> 202; `tools/list` includes all 8 Cloud3D tools (cloud_gpu_start/status/stop, blender_job_run/status/result, blender_upload, blender_files); invalid JSON body -> 400 parse error (`-32700`).
+- Cloud GPU mock flow: status (active=false, mock=true, balance 42.18), validation (disallowed GPU, max_minutes>60, budget_cap below estimate), start (pod_id pod_mock_*, RUNNING, RTX 4090, mcp_url on port 21849, stop_at + estimate), one-pod cap (pod_already_active), status active=true with cost/elapsed/remaining, cron watchdog terminates expired/idle pods, stop/terminate modes, default mode.
+- Blender job validation + missing/expired job id: job_run without prompt/script -> error; invalid mode/resolution/seconds/fps -> error; job_status/result without id -> error; job_status/result with unknown id (job_000000000000) -> job_not_found.
+- Upload/paths: blender_files without pod -> no_active_pod; upload invalid url -> invalid_url; upload unsafe name (../evil.png) -> invalid_name; upload mock ok; files returns health + list.
+- Locked templates (offline): `cloud3d/test/shapes.test.mjs` -> 30 passed, 0 failed. cup/bottle/box each: buildBpy returns >400 chars, validLockedBpy, python syntax ok, contains Hero, bmesh.new(), bm.to_mesh(mesh), no bpy.ops. normalizeProduct maps aliases and unknown/disallowed shapes to box; buildBpy("unknown") === buildBpy("box").
+
+### Tests added / updated
+
+- `cloud3d/gateway/test/e2e.mjs`: updated stale expectations (serverInfo name `harrek-mcp`, tools list subset check), replaced the GitHub-Actions-dependent blender_job_run success path with validation + missing/expired job id error paths, added bad-payload (invalid JSON) and invalid-url checks, terminate pod before section 7. Result: **53 passed, 0 failed**.
+- `cloud3d/test/shapes.test.mjs`: new offline test (30 checks) for the three locked templates.
+- `cloud3d/test/render-shape.py`, `cloud3d/test/check-ffprobe.py`: Blender headless render + ffprobe verification helpers.
+- `.github/workflows/test-cloud3d-render.yml`: new CPU workflow (workflow_dispatch + push to phase2/cloud3d-verify) that installs Blender + ffmpeg, renders cup/bottle/box, and ffprobes each MP4 (h264, 320x568, 12 frames, ~1s).
+
+### CI run ids and results
+
+- Gateway e2e: run locally via `npm test` in `cloud3d/gateway` (wrangler dev, RUNPOD_MOCK=1). Result: 53/53 passed, 0 failed. Log: `/tmp/e2e-run.log` (run completed 2026-12-26).
+- Shape template render (Blender): pending CI run of `test-cloud3d-render.yml` on branch `phase2/cloud3d-verify` (dispatched after push). Run id to be recorded here once the workflow completes.
+
+### Verified vs unverified
+
+Verified:
+- Gateway MCP contract, auth, tools list, health.
+- Cloud GPU mock lifecycle (start/status/stop/terminate/cron watchdog).
+- Blender job validation and missing/expired job id error paths.
+- Upload validation (invalid url, unsafe name) and files without pod.
+- Locked template bpy scripts: syntax, structure, normalization, disallowed-shape handling (offline).
+
+Unverified (and why):
+- Blender actual render of cup/bottle/box to a video file: no Blender binary locally; verification deferred to the `test-cloud3d-render.yml` CI run (Blender installed in the runner). Run id/result to be appended after the workflow completes.
+- KV job record creation, polling/status and media URL for a real blender_job_run: in mock mode (`RUNPOD_MOCK=1`) blender_job_run routes to GitHub Actions and needs `GITHUB_TOKEN`; without a token it cannot be exercised. The RunPod path (which creates `job:<id>` records in KV) needs `RUNPOD_API_KEY`. Neither is available in this environment, so those remain unverified.
+- Oversized upload (>20 MB, `file_too_large`): the size check is skipped in mock mode; needs a real pod.
+- Cloudflare public path: needs Cloudflare access.
+- GPU rendering: CPU-only CI (no GPU) per project constraints.
+
+### Files changed in Phase 2 (Cloud3D)
+
+- cloud3d/gateway/test/e2e.mjs (updated)
+- cloud3d/test/shapes.test.mjs (new)
+- cloud3d/test/render-shape.py (new)
+- cloud3d/test/check-ffprobe.py (new)
+- .github/workflows/test-cloud3d-render.yml (new)
+- PROJECT_STATUS.md (this section)
