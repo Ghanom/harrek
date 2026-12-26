@@ -1,5 +1,52 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 
-// Security tests: existing controls (pass) + future auth (todo).
-test("security: placeholder", () => { assert.ok(true); });
+const ROOT = process.cwd();
+const WORKER_PATH = path.join(ROOT, "deploy", "cloudflare-worker.js");
+
+function makeKV() {
+  const store = new Map();
+  return {
+    async get(key, type) {
+      const v = store.get(key);
+      if (v === undefined) return null;
+      if (type === "json") { try { return JSON.parse(v); } catch { return null; } }
+      return v;
+    },
+    async put(key, value) { store.set(key, typeof value === "string" ? value : JSON.stringify(value)); },
+    async delete(key) { store.delete(key); },
+    async list(opts = {}) {
+      const prefix = opts.prefix || "";
+      const keys = [];
+      for (const k of store.keys()) if (k.startsWith(prefix)) keys.push({ name: k });
+      return { keys };
+    },
+  };
+}
+
+async function loadWorker() {
+  const url = pathToFileURL(WORKER_PATH).href + `?t=${Date.now()}`;
+  return (await import(url)).default;
+}
+
+function makeEnv(overrides = {}) {
+  return {
+    JOBS: makeKV(), GITHUB_TOKEN: "test-token", GITHUB_OWNER: "Ghanom", GITHUB_REPO: "harrek",
+    WORKFLOW_FILE: "render.yml", CALLBACK_SECRET: "topsecret",
+    ALLOWED_ORIGINS: "https://kasso.eu.cc,http://localhost:3000", ...overrides,
+  };
+}
+
+async function call(worker, request, env) { return worker.fetch(request, env, { waitUntil() {} }); }
+
+test("security: upload rejects active content type (javascript)", async () => {
+  const worker = await loadWorker();
+  const env = makeEnv();
+  const form = new FormData();
+  form.append("brief", "test brief for js rejection");
+  form.append("attachments", new Blob(["alert(1)"], { type: "application/javascript" }), "evil.js");
+  const res = await call(worker, new Request("https://example.com/api/jobs", { method: "POST", headers: { Origin: "https://kasso.eu.cc" }, body: form }), env);
+  assert.equal(res.status, 400);
+});
