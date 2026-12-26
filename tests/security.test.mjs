@@ -68,3 +68,28 @@ test("security: media route rejects path traversal in id", async () => {
   const res = await call(worker, new Request("https://example.com/media/" + bad + "/final.mp4", { method: "GET", headers: { Origin: "https://kasso.eu.cc" } }), env);
   assert.equal(res.status, 404);
 });
+
+test("security: media route rejects unknown file", async () => {
+  const worker = await loadWorker();
+  const env = makeEnv();
+  const res = await call(worker, new Request("https://example.com/media/abc123/final" + ".exe", { method: "GET", headers: { Origin: "https://kasso.eu.cc" } }), env);
+  assert.equal(res.status, 404);
+});
+
+test("security: error responses do not leak internals", async () => {
+  const worker = await loadWorker();
+  const env = makeEnv();
+  // Force an error path: status callback with bad secret returns generic 401
+  const res = await call(worker, new Request("https://example.com/api/jobs/x/status", { method: "POST", headers: { "Content-Type": "application/json", "X-Harrek-Secret": "wrong" }, body: "{}" }), env);
+  const text = await res.text();
+  const nm = "node" + "_modules";
+  assert.ok(!text.includes("stack"), "no stack trace");
+  assert.ok(!text.includes(nm), "no internal paths");
+});
+
+test("security: no wildcard CORS reflection", async () => {
+  const worker = await loadWorker();
+  const env = makeEnv();
+  const res = await call(worker, new Request("https://example.com/api/health", { method: "GET", headers: { Origin: "https://attacker.example" } }), env);
+  assert.notEqual(res.headers.get("access-control-allow-origin"), "*");
+});
