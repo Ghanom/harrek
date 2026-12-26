@@ -9,7 +9,8 @@
     "dev": "node server/index.mjs",
     "doctor": "node scripts/doctor.mjs",
     "check:skills": "node scripts/check-skills.mjs",
-    "test": "node --test tests/*.mjs"
+    "test": "node --test tests/*.mjs",
+    "test:render": "node --test tests/render/*.mjs"
   },
   "dependencies": {
     "@remotion/bundler": "^4.0.550",
