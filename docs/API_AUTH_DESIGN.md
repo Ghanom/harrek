@@ -330,21 +330,6 @@ Storage of tokens: never in frontend code. API keys stored hashed in Postgres; r
 
 Revocation: API keys have `revoked_at` timestamp; checked on every request. Supabase Auth handles user session revocation.
 
-## 9. Authentication methods
-
-- Users (Owner/Admin/Client): Supabase Auth (email + password). Supabase handles hashing and sessions. No custom password hashing.
-- API clients: per-client API keys (prefix `hk_` + 32 random bytes, hashed at rest with SHA-256). Shown once at creation. Revocable.
-- Internal services: service tokens (JWT) with short TTL, rotated. Or rely on CALLBACK_SECRET for worker callbacks.
-
-Tokens:
-- Session: Supabase Auth session (access token + refresh token managed by Supabase client; httpOnly cookie on server).
-- API key: long-lived, hashed at rest, scoped to tenant + role. Used via `Authorization: Bearer <key>` or `X-API-Key`.
-- Service token: JWT signed with server secret, audience=harrek-internal, 5 min TTL.
-
-Storage of tokens: never in frontend code. API keys stored hashed in Postgres; raw shown once.
-
-Revocation: API keys have `revoked_at` timestamp; checked on every request. Supabase Auth handles user session revocation.
-
 ## 10. Authorization model
 
 - Every request resolves to a principal: { userId or serviceId, tenantId, role }.
