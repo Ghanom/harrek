@@ -133,3 +133,78 @@ Finding counts after Phase 1: critical 0, high 1, medium 6, low 4. After Phase 2
 - Whether Cloud3D renders pass with locked templates — not verified (no Blender).
 - Whether auto-editor silence trim and 45s portrait renders succeed — not verified.
 - Whether the render pipeline still behaves the same after the sharp upgrade — must be checked when that upgrade happens.
+
+## Phase 2 — Worker security (branch `phase2/worker-security`, 2026-12-26)
+
+### Audit findings (deploy/cloudflare-worker.js)
+
+Serious:
+- CORS wildcard `Access-Control-Allow-Origin: *` on every response (cors(), ~line 40) — allows any origin to call the API cross-origin.
+- `allowedAttachment()` (~line 228) accepted SVG (`svg` in name regex) and `application/javascript` / `application/xml` types — stored assets could carry scripts (XSS when served).
+- No security headers anywhere (X-Content-Type-Options, Referrer-Policy, CSP, HSTS, X-Frame-Options).
+- `handleMedia()` used the unvalidated `id` straight into the GitHub release URL (path injection risk).
+- Error responses leaked internal detail (`e.message` from GitHub API in handleCreateJob).
+- `handleBrand` POST reset branch referenced an undefined `brand` variable.
+- Status callback secret compared with `!==` (timing leak).
+
+Lower severity: skills/brand/references endpoints have no auth or owner scoping (abuse risk, but intended as per-visitor storage); rate limit is per-IP only.
+
+### Fixes applied
+
+- CORS: explicit origin allowlist from `ALLOWED_ORIGINS` env var (default production + local dev origins); disallowed origins get no `Access-Control-Allow-Origin`. Preflight OPTIONS returns 204 with allow-headers/methods only for allowed origins. Security headers applied to every response.
+- Security headers on all responses: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Strict-Transport-Security: max-age=31536000; includeSubDomains`, strict `Content-Security-Policy` (`default-src 'none'; frame-ancestors 'none'; base-uri 'none'`), `Permissions-Policy`.
+- Uploads: `allowedAttachment()` now rejects SVG (by type and extension) and other active content (application/javascript, text/html, application/xhtml+xml, text/xml); keeps safe image/video/audio/pdf/json/text types and the existing safe-name checks.
+- Media: `handleMedia()` validates the job id against `^[A-Za-z0-9_-]{1,64}$` (no `..`) before building the release URL; security headers on the 302.
+- Error leakage: upload/trigger failures return generic messages.
+- `handleBrand` POST reset returns `{ brand: null, references: [] }`.
+- Status callback uses a constant-time string compare.
+- Node server (`server/index.mjs`): removed SVG from `ALLOWED_MIME`/`ALLOWED_EXT`, added security-headers middleware, forced `Content-Disposition: attachment` on `/media/:id/:file`.
+
+### Tests
+
+- `tests/worker-security.test.mjs` (new): mock in-memory KV harness, imports the worker module directly, no Cloudflare account. 13 tests, 13 passed, 0 failed:
+  - CORS preflight from allowed origin → 204 + allow-origin + security headers.
+  - CORS preflight from disallowed origin → 204, no allow-origin, security headers still present.
+  - Simple response echoes origin + all security headers.
+  - Disallowed origin gets no CORS header but security headers.
+  - Upload rejects SVG by type (400).
+  - Upload rejects SVG by extension even with image/png type (400).
+  - Upload accepts a safe png (not an unsupported-type rejection).
+  - Media route rejects invalid id (path traversal) → 404.
+  - Media route rejects disallowed file → 404.
+  - Media route redirects for valid id/file → 302 + location + nosniff.
+  - Status callback rejects wrong secret → 401.
+  - Status callback accepts correct secret → 200.
+  - Wildcard origin is not reflected (old bad behaviour fails).
+- `tests/smoke.test.mjs`: 3/3 passed (server still starts, upload works, plan stage builds storyboard) after the Node media/security changes.
+
+### Verified vs unverified
+
+Verified:
+- CORS allowlist + preflight + security headers (offline mock harness).
+- SVG/unsafe-type rejection on upload (offline).
+- Media id validation (offline).
+- Timing-safe secret compare (offline).
+- Node server media Content-Disposition + no SVG (smoke test).
+
+Unverified:
+- Live Cloudflare Worker deployment and real KV bindings (no Cloudflare account in this environment); the fixes are exercised only via the mock harness.
+- End-to-end behaviour against a real GitHub release asset (media redirect target).
+- Whether the strict CSP breaks any page served through the worker (worker serves JSON/redirects only; Pages serves HTML, so expected OK, but not verified in a browser).
+
+### Files changed in Phase 2 (Worker security)
+
+- deploy/cloudflare-worker.js (updated)
+- server/index.mjs (updated)
+- tests/worker-security.test.mjs (new)
+- PROJECT_STATUS.md (this section)
+
+### CI evidence
+
+- Branch: `phase2/worker-security`, head commit `ae8430deb792484eda3bf90abdd6638625c84785`.
+- CI run id: `51955947808`, conclusion: `success` (all steps including Smoke tests passed).
+- Local tests: `npm test` → 16 tests, 16 passed, 0 failed (3 smoke + 13 worker-security).
+
+### Final report
+
+- `docs/PHASE2_REPORT.md` — full Phase 2 report covering all four branches, verified/unverified lists, remaining risks, and merge order.

@@ -34,12 +34,51 @@ function json(obj, status = 200, extra = {}) {
   });
 }
 
+// Origins allowed to call this worker cross-origin. Override with the ALLOWED_ORIGINS env var
+// (comma-separated). Defaults to the production site origins plus local dev.
+const DEFAULT_ALLOWED_ORIGINS = "https://kasso.eu.cc,https://www.kasso.eu.cc,http://localhost:3000,http://127.0.0.1:3000";
+
+function allowedOrigins() {
+  const raw = (globalThis.ALLOWED_ORIGINS || DEFAULT_ALLOWED_ORIGINS);
+  return String(raw).split(",").map((s) => s.trim()).filter(Boolean);
+}
+
+function allowedOrigin(request) {
+  const origin = request && typeof request.headers?.get === "function" ? request.headers.get("Origin") : null;
+  if (!origin) return null;
+  return allowedOrigins().includes(origin) ? origin : null;
+}
+
+function securityHeaders() {
+  return {
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "X-Frame-Options": "DENY",
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  };
+}
+
+function corsHeaders(request) {
+  const origin = allowedOrigin(request);
+  if (!origin) return {};
+  return {
+    "Access-Control-Allow-Origin": origin,
+    "Vary": "Origin",
+    "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type,X-Harrek-Secret,X-Harrek-Owner",
+    "Access-Control-Max-Age": "86400",
+  };
+}
+
 function cors(res) {
-  // Same-origin via Worker Routes, but allow cross-origin for safety.
+  // Apply the origin allowlist, CORS headers and security headers to every response.
+  // `globalThis.__currentRequest` is set at the start of fetch().
+  const request = globalThis.__currentRequest;
   const h = new Headers(res.headers);
-  h.set("Access-Control-Allow-Origin", "*");
-  h.set("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
-  h.set("Access-Control-Allow-Headers", "Content-Type,X-Harrek-Secret,X-Harrek-Owner");
+  for (const [k, v] of Object.entries(securityHeaders())) h.set(k, v);
+  for (const [k, v] of Object.entries(corsHeaders(request))) h.set(k, v);
   return new Response(res.body, { status: res.status, headers: h });
 }
 
@@ -228,9 +267,11 @@ function ownerTokenFromRequest(request, body) {
 function allowedAttachment(name, type) {
   const t = String(type || "").toLowerCase();
   const n = String(name || "").toLowerCase();
-  if (t.startsWith("image/") || t.startsWith("video/") || t.startsWith("audio/") || t === "application/pdf" || t.startsWith("text/")) return true;
-  if (t === "application/json" || t === "application/xml" || t === "application/javascript") return true;
-  return /\.(png|jpe?g|gif|webp|svg|mp4|mov|webm|mkv|avi|mp3|wav|ogg|m4a|aac|pdf|txt|md|csv|json|xml)$/i.test(n);
+  // Reject SVG and other active content types that can carry scripts.
+  if (t === "image/svg+xml" || t === "application/javascript" || t === "text/html" || t === "application/xhtml+xml") return false;
+  if (t.startsWith("image/") || t.startsWith("video/") || t.startsWith("audio/") || t === "application/pdf" || t === "application/json") return true;
+  if (t.startsWith("text/") && t !== "text/html" && t !== "text/xml") return true;
+  return /\.(png|jpe?g|gif|webp|mp4|mov|webm|mkv|avi|mp3|wav|ogg|m4a|aac|pdf|txt|md|csv|json)$/i.test(n);
 }
 
 function safeAttachmentName(name, index, used) {
@@ -349,7 +390,7 @@ async function handleCreateJob(request) {
         attachments.push({ name: f.name, fileName, type: f.type || "application/octet-stream", size: f.size, url });
       }
     } catch (e) {
-      return json({ error: `فشل رفع الملفات: ${e.message}` }, 400);
+      return json({ error: "فشل رفع الملفات." }, 400);
     }
   }
 
@@ -412,9 +453,9 @@ async function handleCreateJob(request) {
   if (!trig.ok && trig.status !== 204) {
     const t = await trig.text();
     job.status = "failed";
-    job.error = `trigger failed: ${trig.status} ${t}`;
+    job.error = `trigger failed: ${trig.status}`;
     await JOBS.put(`job:${id}`, JSON.stringify(job));
-    return json({ error: job.error }, 502);
+    return json({ error: "trigger failed" }, 502);
   }
 
   job.triggeredAt = new Date().toISOString();
@@ -507,9 +548,18 @@ async function handleListJobs(request) {
   return json({ jobs });
 }
 
+function timingSafeEqualStr(a, b) {
+  const x = String(a || "");
+  const y = String(b || "");
+  if (x.length !== y.length) return false;
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x.charCodeAt(i) ^ y.charCodeAt(i);
+  return diff === 0;
+}
+
 async function handleStatusCallback(request, id) {
   const secret = request.headers.get("X-Harrek-Secret") || "";
-  if (!SECRET() || secret !== SECRET()) return json({ error: "unauthorized" }, 401);
+  if (!SECRET() || !timingSafeEqualStr(secret, SECRET())) return json({ error: "unauthorized" }, 401);
   let body;
   try { body = await request.json(); } catch { return json({ error: "invalid json" }, 400); }
   const raw = await JOBS.get(`job:${id}`);
@@ -524,6 +574,10 @@ async function handleStatusCallback(request, id) {
 
 async function handleMedia(id, file) {
   const allowed = new Set(["final.mp4", "poster.jpg", "contact-sheet.jpg", "subtitles.srt", "motion.md", "storyboard.json", "checks.json"]);
+  // Validate the job id to avoid path injection into the release URL.
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(String(id || "")) || String(id).includes("..")) {
+    return new Response("not found", { status: 404 });
+  }
   if (!allowed.has(file)) return new Response("not found", { status: 404 });
   // redirect to GitHub Release asset
   const tag = `job-${id}`;
@@ -549,7 +603,7 @@ async function handleBrand(request) {
   if (request.method === "POST") {
     // reset -> delete
     await JOBS.delete("brand");
-    return json({ brand, references: [] });
+    return json({ brand: null, references: [] });
   }
   return json({ error: "method not allowed" }, 405);
 }
@@ -558,6 +612,7 @@ async function handleBrand(request) {
 export default {
   async fetch(request, env, ctx) {
     // bind env to globals for convenience
+    globalThis.__currentRequest = request;
     globalThis.JOBS = env.JOBS;
     globalThis.GITHUB_TOKEN = env.GITHUB_TOKEN;
     globalThis.GITHUB_OWNER = env.GITHUB_OWNER;
