@@ -32,18 +32,38 @@ See `supabase/migrations/` for the authoritative SQL. Summary:
 Tables:
 - tenants (organizations)
 - memberships (user <-> organization, with role)
+- membership_permissions (explicit Admin permissions)
 - projects (belong to an organization)
 - project_members (explicit project access for Member/Client)
+- job_members (explicit job-level access for Client)
 - jobs (durable job record; live state stays in Cloudflare KV)
 - brand_kits (one per organization)
-- references
+- references (project-scoped or explicitly org-wide)
 - api_keys (per-client, hashed)
 - usage_records
 - audit_logs (append-only)
 
 Roles (app_role enum): owner, admin, member, client, internal.
 
-Helper functions: has_membership, is_org_admin, has_project_access, has_job_access, set_updated_at.
+Permission model:
+- Owner implicitly holds every permission.
+- Admin holds only the rows present in membership_permissions.
+- Member and Client hold no org-level permissions; they use project_members and job_members.
+
+Helper functions: has_membership, is_org_owner, is_org_admin (deprecated for access checks), has_permission, is_admin_membership, has_project_access, has_job_access, set_updated_at, bootstrap_owner, prevent_owner_escalation, prevent_last_owner_removal, validate_project_member.
+
+Tenant consistency:
+- Composite foreign keys enforce that jobs.project_id, references.project_id and project_members rows belong to the same tenant as their parent.
+- project_members and job_members require the user to be a member of the project's or job's organization.
+
+Grants:
+- anon: no access to application tables.
+- authenticated: least-privilege per table (audit_logs read-only; memberships no update).
+- service_role: full access.
+- Helper functions executable by authenticated and service_role only; bootstrap and trigger functions service-role only.
+
+Owner bootstrap:
+- See docs/OWNER_BOOTSTRAP.md and supabase/bootstrap/owner_bootstrap.sql. Not executed.
 
 Access rules:
 - Owner sees all resources in their organization.
@@ -111,6 +131,20 @@ Existing variables remain unchanged: GEMINI_API_KEY, OPENROUTER_API_KEY, CALLBAC
 - tenantScope(req) injects tenantId into every query.
 - Cross-tenant access returns 404.
 - Dev mode keeps a "default" principal when AUTH_DISABLED=1 (dev/CI only).
+
+## 11. Security review (phase 2.3)
+
+- Migration 000006 (security hardening) and 000007 (grants and RLS) layer the fixes on top of migrations 000001-000005 without rewriting them.
+- RLS recursion on memberships removed: policies use SECURITY DEFINER helpers only.
+- SECURITY DEFINER functions use SET search_path = '' and fully qualified object names.
+- Admin is no longer treated as Owner: explicit permission rows required.
+- References are project-scoped unless explicitly marked org-wide.
+- Tenant consistency enforced by composite foreign keys and triggers.
+- Grants and RLS set explicitly (auto-grant ON, auto-RLS OFF in this project).
+- Owner bootstrap documented in docs/OWNER_BOOTSTRAP.md (not executed).
+- Rollback scripts: supabase/rollbacks/.
+- SQL tests: supabase/tests/ (prepared, not executed; no local PostgreSQL available).
+- Static tests: tests/supabase-migration-security.test.mjs (run by npm test).
 
 ## 10. Verification checklist (before any apply)
 

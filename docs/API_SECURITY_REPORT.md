@@ -18,6 +18,7 @@ Design document: docs/API_AUTH_DESIGN.md (revised). Covers three Supabase option
 ## Part C — Security tests
 
 New file: tests/security.test.mjs (21 tests: 6 passing + 15 todo).
+New file: tests/supabase-migration-security.test.mjs (static checks for the Supabase security migrations).
 Passing (existing controls): active content type rejection (js, html), media path traversal rejection, unknown file rejection, no error leakage, no wildcard CORS.
 Todo (future auth): unauthenticated requests, invalid/expired tokens, revoked API keys, unauthorized roles, cross-tenant job/media access, WebSocket auth, rate limiting, oversized upload, magic-byte validation, admin route protection, password storage, API key shown once, audit logging.
 
@@ -34,7 +35,7 @@ A Supabase project already exists (ddwfeozfkzwhapzgfeay) but belongs to a differ
 
 ## Main safety
 
-Main is safe at 523c5a6. Part A merged and pushed (audit 0). Part B/C/D are design + test scaffolding on a separate branch; no production code changed except tests. npm test: 47 tests (32 pass + 15 todo), 0 fail. npm audit --omit=dev: 0 vulnerabilities. check:skills: OK.
+Main is safe at 523c5a6. Part A merged and pushed (audit 0). Part B/C/D are design + test scaffolding on a separate branch; no production code changed except tests. npm test: 47 + static migration checks (see tests/supabase-migration-security.test.mjs), 0 fail. npm audit --omit=dev: 0 vulnerabilities. check:skills: OK.
 
 ## Open items needing user input
 
