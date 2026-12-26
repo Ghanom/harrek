@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-26
 Last audit: 2026-12-26, mode: AUDIT
-Last phase: Phase 1 — critical fixes and automated testing (2026-12-26)
+Last phase: Phase 2 (branch) — sharp 0.33.5 -> 0.35.6 upgrade with image regression tests (2026-12-26)
 Auditor / implementer: Buffy (Freebuff coding agent)
 
 ## Summary
@@ -20,13 +20,13 @@ Estimated completion: 82%.
 | Architecture and source | partial | Large files (job.mjs 469 lines, image-motion.mjs 603), mixed brand rename |
 | Missing features | partial | Cloudflare path, auto-editor, 45s portrait, silence trim, Cloud3D render unverified |
 | Bugs | partial | Stale README brand/colors; invalid-model finding from the first audit was wrong (ids verified) |
-| Dependencies and config | partial | 6 npm audit vulns (5 moderate, 1 high: sharp); semver chain under Remotion; .env.example now documents GEMINI_* |
+| Dependencies and config | partial | Phase 2 (branch): sharp upgraded 0.33.5 -> 0.35.6 (libvips 8.18.8); npm audit now 6 vulns (5 moderate, 1 high: multer); semver chain under Remotion; .env.example documents GEMINI_* |
 | Database and API | pass | No DB; file-based store; REST endpoints present, health OK, upload tested |
 | Security | partial | CORS wildcard in worker, SVG served statically, no security headers, no auth on public deploy |
 | UI and UX | partial | Kasso UI present; README still says Harrek with old colors |
 | Testing and deployment | partial | Smoke tests added and wired into CI; render path still has no test |
 
-Finding counts after Phase 1: critical 0, high 1, medium 6, low 4.
+Finding counts after Phase 1: critical 0, high 1, medium 6, low 4. After Phase 2 (branch): high 1 (multer only), medium 6, low 4.
 
 ## Completed work
 
@@ -60,7 +60,7 @@ Finding counts after Phase 1: critical 0, high 1, medium 6, low 4.
 
 ## Remaining tasks
 
-- [ ] Upgrade sharp 0.33.5 → 0.35.6 (high) — fixes the libvips/libheif/librsvg CVEs. Semver-major, but a scratch test on 0.35.6 with the calls this repo uses (greyscale, raw, stats, removeAlpha, extract, jpeg, png) passed. Node >= 20.9 is required and CI uses Node 24. Do it on a branch, then run `npm test` and one image/checks path before merging.
+- [x] Upgrade sharp 0.33.5 → 0.35.6 (high) — Phase 2 branch phase2/sharp-0.35.6: sharp bumped to ^0.35.6 (libvips 8.18.8); image-processing regression tests added (tests/image-sharp.test.mjs, 10 pass); audit high count 1 -> 1 (sharp gone, multer remains). Not yet merged to main.
 - [ ] Reduce the 5 moderate semver/Remotion advisories (moderate) — needs a Remotion 4.1+ upgrade; inspect changelog and run a render before adopting.
 - [ ] Fix CORS wildcard in Cloudflare Worker (medium) — deploy/cloudflare-worker.js; allowlist known origins.
 - [ ] Block SVG upload or serve it with content-disposition (medium) — server/index.mjs ALLOWED_EXT filter.
@@ -82,7 +82,7 @@ Finding counts after Phase 1: critical 0, high 1, medium 6, low 4.
 
 ## Next steps
 
-1. Upgrade sharp to 0.35.6 on a branch, run `npm test` and the image checks, then merge.
+1. Merge phase2/sharp-0.35.6 to main once CI is green (sharp 0.35.6, 10 image tests pass).
 2. Review Remotion 4.1+ for the semver advisories.
 3. Add auth and CORS restrictions for the public deploy.
 4. Verify the Cloudflare and Cloud3D paths once access is available.
@@ -108,6 +108,23 @@ Finding counts after Phase 1: critical 0, high 1, medium 6, low 4.
 - .env.example (GEMINI_* documented, no secrets)
 - tests/smoke.test.mjs (new smoke tests)
 - .github/workflows/ci.yml (new CI workflow)
+- PROJECT_STATUS.md (this file)
+
+## Phase 2 verification (branch phase2/sharp-0.35.6, 2026-12-26)
+
+- `npm install sharp@0.35.6` → sharp 0.35.6, libvips 8.18.8 (Node v24.22.1, Linux x64).
+- `node --check` on server/pipeline/scene-check.mjs, checks.mjs, image-layers.mjs, scripts/make-brand-assets.mjs, tests/image-sharp.test.mjs → all OK.
+- `node --test tests/image-sharp.test.mjs` → 10 tests, 10 passed, 0 failed (~0.35 s).
+- `npm audit --omit=dev` before → 6 vulnerabilities (5 moderate, 1 high: sharp).
+- `npm audit --omit=dev` after → 6 vulnerabilities (5 moderate, 1 high: multer). sharp high gone; multer remains (needs multer 2.x, deferred).
+- CI updated to run on push to phase2/sharp-0.35.6.
+
+## Files changed in Phase 2 (branch)
+
+- package.json (sharp ^0.35.6)
+- package-lock.json (sharp tree refreshed to 0.35.6)
+- tests/image-sharp.test.mjs (new, 10 image-processing regression tests)
+- .github/workflows/ci.yml (run on phase2/sharp-0.35.6 branch push)
 - PROJECT_STATUS.md (this file)
 
 ## Unknowns
