@@ -97,3 +97,30 @@ export async function recordAudit(req, event = {}, opts = {}) {
 }
 
 export { isProduction as isAuditProduction };
+
+// Write-ahead audit helper: inserts a 'pending' audit row BEFORE the data change.
+// If the pending insert fails (e.g. Supabase down in production), the operation is
+// aborted so no data is written without an audit record. After the operation, a
+// final success/failure row is attempted; if that fails the pending row remains,
+// so an audit record still exists.
+export async function withAudit(req, event = {}, fn, opts = {}) {
+  // 1. Pending row first (must succeed or abort).
+  await recordAudit(req, { ...event, result: "pending", metadata: { ...(event.metadata || {}), phase: "started" } }, opts);
+  try {
+    const result = await fn();
+    // 2. Completion row (best effort).
+    try {
+      await recordAudit(req, { ...event, result: "success", metadata: { ...(event.metadata || {}), phase: "completed" } }, opts);
+    } catch {
+      /* pending row remains as the audit record */
+    }
+    return result;
+  } catch (err) {
+    try {
+      await recordAudit(req, { ...event, result: "failure", metadata: { ...(event.metadata || {}), phase: "failed", error: String(err?.message || err).slice(0, 200) } }, opts);
+    } catch {
+      /* pending row remains as the audit record */
+    }
+    throw err;
+  }
+}

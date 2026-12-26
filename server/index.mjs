@@ -9,7 +9,7 @@ import { ROOT, getConfig, toolEnv } from "./env.mjs";
 import { authenticate } from "./auth.mjs";
 import { tenantScope, rejectClientTenantOverride } from "./tenant.mjs";
 import { rateLimitMiddleware } from "./rateLimit.mjs";
-import { recordAudit } from "./audit.mjs";
+import { recordAudit, withAudit } from "./audit.mjs";
 import { validateUploads } from "./fileValidation.mjs";
 import { loadBrand, saveBrand, resetBrand, loadReferences, saveReference, BRAND_DATA_DIR } from "./pipeline/brandkit.mjs";
 import { createJobRecord, processJob } from "./pipeline/job.mjs";
@@ -109,22 +109,18 @@ app.get("/api/brand", (req, res) => {
 
 app.put("/api/brand", async (req, res) => {
   try {
-    const brand = saveBrand(req.body || {}, req.tenantId);
-    await recordAudit(req, { action: "brand_kit.updated", resourceType: "brand_kit", resourceId: req.tenantId, result: "success" });
+    const brand = await withAudit(req, { action: "brand_kit.updated", resourceType: "brand_kit", resourceId: req.tenantId }, () => saveBrand(req.body || {}, req.tenantId));
     res.json({ brand, references: loadReferences(req.tenantId) });
   } catch (err) {
-    try { await recordAudit(req, { action: "brand_kit.updated", resourceType: "brand_kit", resourceId: req.tenantId, result: "failure", metadata: { error: String(err.message).slice(0, 200) } }); } catch { /* audit failure already propagates */ }
     res.status(400).json({ error: err.message });
   }
 });
 
 app.post("/api/brand/reset", async (req, res) => {
   try {
-    const brand = resetBrand(req.tenantId);
-    await recordAudit(req, { action: "brand_kit.reset", resourceType: "brand_kit", resourceId: req.tenantId, result: "success" });
+    const brand = await withAudit(req, { action: "brand_kit.reset", resourceType: "brand_kit", resourceId: req.tenantId }, () => resetBrand(req.tenantId));
     res.json({ brand, references: loadReferences(req.tenantId) });
   } catch (err) {
-    try { await recordAudit(req, { action: "brand_kit.reset", resourceType: "brand_kit", resourceId: req.tenantId, result: "failure", metadata: { error: String(err.message).slice(0, 200) } }); } catch { /* ignore */ }
     res.status(500).json({ error: err.message });
   }
 });
@@ -133,9 +129,12 @@ app.post("/api/references", async (req, res) => {
   const description = String(req.body?.description || "").replace(/\s+/g, " ").trim().slice(0, 600);
   if (description.length < 3) return res.status(400).json({ error: "الوصف قصير جداً" });
   const ref = { id: crypto.randomBytes(4).toString("hex"), createdAt: new Date().toISOString(), description, kind: "text", tenantId: req.tenantId };
-  saveReference(ref, req.tenantId);
-  await recordAudit(req, { action: "reference.added", resourceType: "reference", resourceId: ref.id, result: "success" });
-  res.json({ reference: ref, references: loadReferences(req.tenantId) });
+  try {
+    await withAudit(req, { action: "reference.added", resourceType: "reference", resourceId: ref.id }, () => saveReference(ref, req.tenantId));
+    res.json({ reference: ref, references: loadReferences(req.tenantId) });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 app.get("/api/jobs", (req, res) => {
@@ -178,11 +177,13 @@ app.post("/api/jobs", upload.any(), async (req, res) => {
         files.forEach((f) => { try { fs.unlinkSync(f.path); } catch {} });
         return res.status(400).json({ error: "اكتب وصفاً قصيراً للفيديو (4 أحرف على الأقل)." });
       }
+      // Compute reference file metadata (no disk writes yet).
       let referenceFile = null;
+      let pendingReference = null; // { kind, payload } to persist after audit pending
       if (refFile) {
       const info = await probe(refFile.path);
-      const id = crypto.randomBytes(4).toString("hex");
-      const sheetName = `ref-${id}.jpg`;
+      const refId = crypto.randomBytes(4).toString("hex");
+      const sheetName = `ref-${refId}.jpg`;
       const tenantRefDir = path.join(REF_DIR, String(req.tenantId).replace(/[^a-zA-Z0-9-]/g, ""));
       fs.mkdirSync(tenantRefDir, { recursive: true });
       let sheetOk = false;
@@ -199,9 +200,9 @@ app.post("/api/jobs", upload.any(), async (req, res) => {
         sheet: sheetOk ? sheetName : null,
         createdAt: new Date().toISOString(),
       };
-      saveReference({ id, createdAt: new Date().toISOString(), kind: "video", tenantId: req.tenantId, description: String(body.reference || "").trim().slice(0, 600) || `فيديو مرجعي: ${referenceFile.originalName}`, video: referenceFile }, req.tenantId);
+      pendingReference = { kind: "video", payload: { id: refId, createdAt: new Date().toISOString(), kind: "video", tenantId: req.tenantId, description: String(body.reference || "").trim().slice(0, 600) || `فيديو مرجعي: ${referenceFile.originalName}`, video: referenceFile } };
     } else if (String(body.reference || "").trim().length >= 3) {
-      saveReference({ id: crypto.randomBytes(4).toString("hex"), createdAt: new Date().toISOString(), kind: "text", tenantId: req.tenantId, description: String(body.reference).trim().slice(0, 600) }, req.tenantId);
+      pendingReference = { kind: "text", payload: { id: crypto.randomBytes(4).toString("hex"), createdAt: new Date().toISOString(), kind: "text", tenantId: req.tenantId, description: String(body.reference).trim().slice(0, 600) } };
     }
 
     const attachmentList = attachments.map((f) => ({
@@ -233,8 +234,13 @@ app.post("/api/jobs", upload.any(), async (req, res) => {
       referenceFile,
       attachments: attachmentList,
     });
-    saveJob(record);
-    await recordAudit(req, { action: "job.created", resourceType: "job", resourceId: id, result: "success" });
+
+    // Write-ahead audit: pending row first, then data writes.
+    await withAudit(req, { action: "job.created", resourceType: "job", resourceId: id }, async () => {
+      if (pendingReference) saveReference(pendingReference.payload, req.tenantId);
+      saveJob(record);
+      return record;
+    });
     enqueue(record);
     res.status(201).json({ id, job: record });
   } catch (err) {
@@ -252,15 +258,12 @@ app.get("/api/jobs/:id", (req, res) => {
 app.delete("/api/jobs/:id", async (req, res) => {
   const job = loadJob(req.params.id, req.tenantId);
   if (!job) {
-    try { await recordAudit(req, { action: "job.deleted", resourceType: "job", resourceId: req.params.id, result: "failure", metadata: { reason: "not found" } }); } catch { /* ignore */ }
     return res.status(404).json({ error: "job not found" });
   }
   try {
-    deleteJob(req.params.id, req.tenantId);
-    await recordAudit(req, { action: "job.deleted", resourceType: "job", resourceId: req.params.id, result: "success" });
+    await withAudit(req, { action: "job.deleted", resourceType: "job", resourceId: req.params.id }, () => deleteJob(req.params.id, req.tenantId));
     res.json({ ok: true });
   } catch (err) {
-    try { await recordAudit(req, { action: "job.deleted", resourceType: "job", resourceId: req.params.id, result: "failure", metadata: { error: String(err.message).slice(0, 200) } }); } catch { /* ignore */ }
     res.status(500).json({ error: err.message });
   }
 });
