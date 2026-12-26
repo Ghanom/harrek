@@ -7,6 +7,7 @@ function read(rel) { return readFileSync(root + rel, "utf8"); }
 
 const M6 = "supabase/migrations/20261226000006_security_hardening.sql";
 const M7 = "supabase/migrations/20261226000007_grants_and_rls.sql";
+const M8 = "supabase/migrations/20261226000008_sql_security_fixes.sql";
 
 test("security migration 000006 exists", () => {
   assert.ok(existsSync(root + M6));
@@ -14,6 +15,10 @@ test("security migration 000006 exists", () => {
 
 test("security migration 000007 exists", () => {
   assert.ok(existsSync(root + M7));
+});
+
+test("security migration 000008 exists", () => {
+  assert.ok(existsSync(root + M8));
 });
 
 test("functions use empty search_path", () => {
@@ -88,8 +93,30 @@ test("migration 000007 defines audit_logs as read-only for authenticated", () =>
 });
 
 test("rollback files exist for all migrations", () => {
-  for (let i = 1; i <= 7; i++) {
+  for (let i = 1; i <= 8; i++) {
     const n = String(i).padStart(6, "0");
     assert.ok(existsSync(root + `supabase/rollbacks/20261226${n}_rollback.sql`), `missing rollback for ${i}`);
   }
+});
+
+test("migration 000008 fixes last owner removal for update", () => {
+  const s = read(M8);
+  assert.ok(s.includes("if TG_OP = 'DELETE'"));
+  assert.ok(s.includes("return new;"));
+});
+
+test("migration 000008 changes references check to prevent exposure", () => {
+  const s = read(M8);
+  assert.ok(s.includes("check (project_id is null or is_org_wide = false)"));
+});
+
+test("migration 000008 protects job fields", () => {
+  const s = read(M8);
+  assert.ok(s.includes("protect_job_fields"));
+  assert.ok(s.includes("cannot change job tenant"));
+});
+
+test("migration 000008 restricts usage_records insert", () => {
+  const s = read(M8);
+  assert.ok(s.includes("revoke insert on table public.usage_records from authenticated"));
 });
