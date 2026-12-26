@@ -50,3 +50,13 @@ test("security: upload rejects active content type (javascript)", async () => {
   const res = await call(worker, new Request("https://example.com/api/jobs", { method: "POST", headers: { Origin: "https://kasso.eu.cc" }, body: form }), env);
   assert.equal(res.status, 400);
 });
+
+test("security: upload rejects html content type", async () => {
+  const worker = await loadWorker();
+  const env = makeEnv();
+  const form = new FormData();
+  form.append("brief", "test brief for html rejection");
+  form.append("attachments", new Blob(["<html></html>"], { type: "text/html" }), "page.html");
+  const res = await call(worker, new Request("https://example.com/api/jobs", { method: "POST", headers: { Origin: "https://kasso.eu.cc" }, body: form }), env);
+  assert.equal(res.status, 400);
+});
