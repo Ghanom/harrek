@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+
+      - name: Install npm dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Check skills (character budget)
+        run: npm run check:skills
+
+      - name: Node syntax check
+        run: |
+          set -e
+          for f in server/*.mjs cloud3d/*.mjs lib/*.mjs scripts/*.mjs; do
+            node --check "$f"
+          done
+
+      - name: Smoke tests
+        run: npm test

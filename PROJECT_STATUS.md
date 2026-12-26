@@ -2,105 +2,117 @@
 
 Last updated: 2026-12-26
 Last audit: 2026-12-26, mode: AUDIT
-Auditor: Buffy (Freebuff coding agent)
+Last phase: Phase 1 — critical fixes and automated testing (2026-12-26)
+Auditor / implementer: Buffy (Freebuff coding agent)
 
 ## Summary
 
-Harrek (UI brand: Kasso) is an agentic Motion Graphics studio. The local MVP pipeline (plan → voice → build → render → edit → check → self-correct) is implemented and has run end-to-end successfully (README §9). The public/Cloudflare path and the Cloud3D/Blender path are implemented but not verified end-to-end. No automated tests exist for the main app. Estimated completion: 78%.
+Harrek (UI brand: Kasso) is an agentic Motion Graphics studio. The local MVP pipeline (plan → voice → build → render → edit → check → self-correct) is implemented and has run end-to-end successfully (README §9). The public/Cloudflare path and the Cloud3D/Blender path are implemented but not verified end-to-end.
+
+Phase 1 is done: multer is upgraded to the patched 1.4.x LTS release, npm vulnerabilities went from 9 (4 high) to 6 (1 high), the Gemini model ids were verified against the live models API (they are valid, no code change needed), `.env.example` documents the GEMINI_* variables, three smoke tests run with Node's test runner, and a CI workflow runs checks and tests on every push and pull request.
+
+Estimated completion: 82%.
 
 ## Health
 
 | Area | Status | Notes |
 | --- | --- | --- |
-| Architecture and source | partial | Large files (job.mjs 469 lines, image-motion.mjs 603), mixed brand rename, no lint/test scripts |
-| Missing features | partial | Cloudflare path, auto-editor, 45s portrait, reference upload, silence trim, Cloud3D render unverified |
-| Bugs | partial | Invalid Gemini model names (gemini-3.5-flash-lite), stale README brand/colors |
-| Dependencies and config | partial | 9 npm audit vulns (4 high), .env.example missing GEMINI_* vars, multer 1.x CVE |
-| Database and API | pass | No DB; file-based store; REST endpoints present and health OK |
+| Architecture and source | partial | Large files (job.mjs 469 lines, image-motion.mjs 603), mixed brand rename |
+| Missing features | partial | Cloudflare path, auto-editor, 45s portrait, silence trim, Cloud3D render unverified |
+| Bugs | partial | Stale README brand/colors; invalid-model finding from the first audit was wrong (ids verified) |
+| Dependencies and config | partial | 6 npm audit vulns (5 moderate, 1 high: sharp); semver chain under Remotion; .env.example now documents GEMINI_* |
+| Database and API | pass | No DB; file-based store; REST endpoints present, health OK, upload tested |
 | Security | partial | CORS wildcard in worker, SVG served statically, no security headers, no auth on public deploy |
 | UI and UX | partial | Kasso UI present; README still says Harrek with old colors |
-| Testing and deployment | fail | No tests for main app; CI has no test/build step; Cloudflare path unverified |
+| Testing and deployment | partial | Smoke tests added and wired into CI; render path still has no test |
 
-Finding counts: critical 0, high 2, medium 7, low 4.
+Finding counts after Phase 1: critical 0, high 1, medium 6, low 4.
 
 ## Completed work
 
-- [x] Web UI (studio, library, brand) — public/index.html, public/chat.js (2026-12-26)
-- [x] REST API and job queue — server/index.mjs, server/store.mjs, server/pipeline/job.mjs (health verified 2026-12-26)
-- [x] Brain (LLM + mock + schema validation + repair) — server/brain/* (2026-12-26)
-- [x] TTS (edge-tts) + SRT/ASS subtitles — server/pipeline/tts.mjs, srt.mjs (2026-12-26)
-- [x] HyperFrames render — server/pipeline/engine-hf.mjs (2026-12-26)
-- [x] Remotion render — server/pipeline/remotion-render.mjs (2026-12-26)
-- [x] FFmpeg edit (xfade, burn-in, audio mix, loudnorm) — server/pipeline/ffmpeg.mjs (2026-12-26)
-- [x] Automated checks (15) — server/pipeline/checks.mjs (2026-12-26)
-- [x] Self-correction (revise + repair) — server/brain/index.mjs (2026-12-26)
-- [x] Contact sheet + poster — server/pipeline/ffmpeg.mjs (2026-12-26)
-- [x] Music bed generation — server/pipeline/ffmpeg.mjs (2026-12-26)
-- [x] Brand kit — brand/harrek.brandkit.json, server/pipeline/brandkit.mjs (2026-12-26)
-- [x] Motion.md generation — server/pipeline/job.mjs (2026-12-26)
-- [x] Reference video upload + contact sheet — server/index.mjs (2026-12-26)
-- [x] Docker image — Dockerfile, docker-compose.yml (2026-12-26)
-- [x] Cloudflare Worker API — deploy/cloudflare-worker.js (2026-12-26)
-- [x] Cloud3D gateway (TypeScript) — cloud3d/gateway (typecheck passed 2026-12-26)
-- [x] Skills system (16 skills + check:skills) — lib/skills.mjs, scripts/check-skills.mjs (check:skills OK 2026-12-26)
-- [x] Locked 3D shape templates (cup/bottle/box) — cloud3d/shapes.mjs (node --check OK 2026-12-26)
-- [x] npm run check:skills passes — blender 4685, hyperframes 4735, remotion 3427, ffmpeg 3633 chars (2026-12-26)
-- [x] node --check passes for all server/cloud3d/lib/scripts files (2026-12-26)
-- [x] Gateway tsc --noEmit passes (2026-12-26)
-- [x] npm audit: 9 vulns (5 moderate, 4 high) recorded (2026-12-26)
+- [x] Web UI (studio, library, brand) — public/index.html, public/chat.js
+- [x] REST API and job queue — server/index.mjs, server/store.mjs, server/pipeline/job.mjs
+- [x] Brain (LLM + mock + schema validation + repair) — server/brain/*
+- [x] TTS (edge-tts) + SRT/ASS subtitles — server/pipeline/tts.mjs, srt.mjs
+- [x] HyperFrames render — server/pipeline/engine-hf.mjs
+- [x] Remotion render — server/pipeline/remotion-render.mjs
+- [x] FFmpeg edit (xfade, burn-in, audio mix, loudnorm) — server/pipeline/ffmpeg.mjs
+- [x] Automated checks (15) — server/pipeline/checks.mjs
+- [x] Self-correction (revise + repair) — server/brain/index.mjs
+- [x] Contact sheet + poster — server/pipeline/ffmpeg.mjs
+- [x] Music bed generation — server/pipeline/ffmpeg.mjs
+- [x] Brand kit — brand/harrek.brandkit.json, server/pipeline/brandkit.mjs
+- [x] Motion.md generation — server/pipeline/job.mjs
+- [x] Reference video upload + contact sheet — server/index.mjs
+- [x] Docker image — Dockerfile, docker-compose.yml
+- [x] Cloudflare Worker API — deploy/cloudflare-worker.js
+- [x] Cloud3D gateway (TypeScript) — cloud3d/gateway
+- [x] Skills system (16 skills + check:skills) — lib/skills.mjs, scripts/check-skills.mjs
+- [x] Locked 3D shape templates (cup/bottle/box) — cloud3d/shapes.mjs
+- [x] project-audit skill — .agents/skills/project-audit (SKILL.md, TESTS.md, references/)
+- [x] **Phase 1** multer upgraded 1.4.4 → 1.4.5-lts.2 (patched LTS, same API) — package.json, package-lock.json
+- [x] **Phase 1** upload path verified after the upgrade (test posts a file and checks it is stored) — tests/smoke.test.mjs
+- [x] **Phase 1** Gemini model ids verified against the Gemini models API: gemini-3.5-flash-lite and gemini-3.8-flash are both listed and support generateContent, so the defaults in server/env.mjs and cloud3d/planner.mjs are correct
+- [x] **Phase 1** GEMINI_API_KEY, GEMINI_MODEL, GEMINI_FALLBACK_MODEL documented in .env.example (no secrets)
+- [x] **Phase 1** smoke tests: server startup, /api/health, mock job creation with an upload, plan stage builds a storyboard — tests/smoke.test.mjs
+- [x] **Phase 1** CI workflow: npm ci, check:skills, node --check, npm test — .github/workflows/ci.yml
+- [x] **Phase 1** `npm test` script added to package.json
 
 ## Remaining tasks
 
-- [ ] Automated tests for main app pipeline (high) — affected: server/, tests/ — smallest fix: add smoke test that starts server and hits /api/health + one job with mock provider
-- [ ] Fix multer 1.4.4 CVE (high) — affected: package.json — smallest fix: upgrade to multer 1.4.4-lts.1 or 2.x and update upload code
-- [ ] Fix invalid Gemini model names (medium) — affected: server/env.mjs defaults, cloud3d/planner.mjs — smallest fix: use real model ids (gemini-2.0-flash) or remove Gemini-first path
-- [ ] Document GEMINI_* env vars in .env.example (medium) — affected: .env.example — smallest fix: add GEMINI_API_KEY, GEMINI_MODEL, GEMINI_FALLBACK_MODEL
-- [ ] Restrict CORS in Cloudflare Worker (medium) — affected: deploy/cloudflare-worker.js — smallest fix: allowlist known origins instead of "*"
-- [ ] Block SVG upload or sanitize (medium) — affected: server/index.mjs upload filter — smallest fix: remove svg from ALLOWED_EXT or serve with content-disposition
-- [ ] Add security headers (low) — affected: server/index.mjs — smallest fix: add helmet or manual headers
-- [ ] Complete brand rename Harrek→Kasso (low) — affected: README.md, brand/harrek.brandkit.json id/handle, @harrek.motion — smallest fix: update id/handle and README
-- [ ] Verify Cloudflare path end-to-end (medium) — affected: deploy/* — needs Cloudflare account; not verified
-- [ ] Verify auto-editor silence trim end-to-end (medium) — not tested
-- [ ] Verify 45s portrait render (medium) — not tested
-- [ ] Verify reference video upload end-to-end (medium) — not tested
-- [ ] Verify Cloud3D render with locked templates (medium) — no Blender locally; not verified
-- [ ] Add silhouette guard to render_demo.py on main (medium) — local change not pushed; affected: cloud3d/demo/render_demo.py
-- [ ] Fix sharp/libvips CVEs (medium) — requires breaking upgrade to sharp 0.35.x; verify image processing still works
-- [ ] Add /api auth for public deploy (medium) — affected: server/index.mjs — needs decision on auth method
+- [ ] Upgrade sharp 0.33.5 → 0.35.6 (high) — fixes the libvips/libheif/librsvg CVEs. Semver-major, but a scratch test on 0.35.6 with the calls this repo uses (greyscale, raw, stats, removeAlpha, extract, jpeg, png) passed. Node >= 20.9 is required and CI uses Node 24. Do it on a branch, then run `npm test` and one image/checks path before merging.
+- [ ] Reduce the 5 moderate semver/Remotion advisories (moderate) — needs a Remotion 4.1+ upgrade; inspect changelog and run a render before adopting.
+- [ ] Fix CORS wildcard in Cloudflare Worker (medium) — deploy/cloudflare-worker.js; allowlist known origins.
+- [ ] Block SVG upload or serve it with content-disposition (medium) — server/index.mjs ALLOWED_EXT filter.
+- [ ] Add security headers (low) — server/index.mjs.
+- [ ] Complete brand rename Harrek → Kasso in README and brand kit (low).
+- [ ] Verify Cloudflare path end-to-end (medium) — deploy/*; needs Cloudflare access.
+- [ ] Verify auto-editor silence trim end-to-end (medium).
+- [ ] Verify 45s portrait render (medium).
+- [ ] Verify Cloud3D render with locked templates (medium) — needs Blender.
+- [ ] Add silhouette guard to render_demo.py on main (medium) — cloud3d/demo/render_demo.py.
+- [ ] Add /api auth for the public deploy (medium) — needs a decision on the auth method.
+- [ ] Add a render smoke test on a tiny storyboard (low) — needs Chromium + ffmpeg in CI.
 
 ## Blockers
 
-- No Blender locally to verify Cloud3D renders (needs Docker image ghcr.io/ghanom/harrek-cloud3d or RunPod).
-- Cloudflare account and GitHub token needed to verify public path.
-- CI has no test/build step, so regressions are not caught automatically.
-- Brand rename incomplete creates inconsistency between README and UI.
+- No Blender locally to verify Cloud3D renders (needs ghcr.io/ghanom/harrek-cloud3d or RunPod).
+- Cloudflare account and GitHub token needed to verify the public path.
+- The render pipeline has no automated test: it needs Chromium and ffmpeg, so CI currently proves the API and brain only.
 
 ## Next steps
 
-1. Run `npm run check:skills` and `node --check` after any change (already passing).
-2. Add a minimal smoke test for the main app and wire it into CI.
-3. Upgrade multer to fix CVE-2022-24434.
-4. Fix Gemini model names or remove Gemini-first path.
-5. Update .env.example with GEMINI_* variables.
-6. Push the missing silhouette guard to render_demo.py on main.
+1. Upgrade sharp to 0.35.6 on a branch, run `npm test` and the image checks, then merge.
+2. Review Remotion 4.1+ for the semver advisories.
+3. Add auth and CORS restrictions for the public deploy.
+4. Verify the Cloudflare and Cloud3D paths once access is available.
+5. Finish the Harrek → Kasso rename in README and brand kit.
+
+## Phase 1 verification (commands and results, 2026-12-26)
+
+- `npm install` → dependencies installed, 425 packages.
+- `npm audit --omit=dev` before → 9 vulnerabilities (5 moderate, 4 high: multer, busboy, dicer, sharp).
+- `npm install --save-exact multer@1.4.5-lts.2` → `import("multer")` OK.
+- `npm audit --omit=dev` after → 6 vulnerabilities (5 moderate, 1 high: sharp). multer, busboy and dicer are gone.
+- Gemini models API list → gemini-3.5-flash-lite and gemini-3.8-flash exist with generateContent (no code change needed).
+- sharp 0.35.6 scratch test → greyscale/raw/stats/removeAlpha/extract/jpeg/png all OK.
+- `npm run check:skills` → OK (blender 4685, hyperframes 4735, remotion 3427, ffmpeg 3633 chars).
+- `node --check` on all server/, cloud3d/, lib/, scripts/ and tests/ files → all OK.
+- `.github/workflows/ci.yml` → valid YAML, one job with 7 steps.
+- `npm test` → 3 tests, 3 passed, 0 failed (about 2.3 s).
+
+## Files changed in Phase 1
+
+- package.json (test script, multer 1.4.5-lts.2)
+- package-lock.json (multer tree refreshed; busboy 1.x, dicer removed)
+- .env.example (GEMINI_* documented, no secrets)
+- tests/smoke.test.mjs (new smoke tests)
+- .github/workflows/ci.yml (new CI workflow)
+- PROJECT_STATUS.md (this file)
 
 ## Unknowns
 
-- Whether Cloudflare Worker is deployed and working (no access to Cloudflare dashboard) — not verified.
-- Whether Cloud3D renders pass with locked templates (no Blender) — not verified.
-- Whether auto-editor silence trim works end-to-end — not verified.
-- Whether 45s portrait renders succeed — not verified.
-- Last CI run status — not checked (would need GitHub Actions access).
-- Whether sharp works after --ignore-scripts in CI — not verified.
-
-## Audit evidence (commands run)
-
-- `npm install` → 425 packages added in 22s (2026-12-26)
-- `npm run check:skills` → OK (blender 4685, hyperframes 4735, remotion 3427, ffmpeg 3633 chars)
-- `node --check` on all server/cloud3d/lib/scripts/*.mjs → all OK
-- `node scripts/doctor.mjs` → tools present, Chrome libs/browser missing, .env absent
-- server start + curl /api/health → ok:true, provider gemini
-- `npm audit --omit=dev` → 9 vulnerabilities (5 moderate, 4 high)
-- `npx tsc --noEmit` in cloud3d/gateway → no errors
-- grep TODO/FIXME/HACK in code → none found
-- grep secrets in tracked files → only placeholders in docs
+- Whether the Cloudflare Worker is deployed and working — not verified.
+- Whether Cloud3D renders pass with locked templates — not verified (no Blender).
+- Whether auto-editor silence trim and 45s portrait renders succeed — not verified.
+- Whether the render pipeline still behaves the same after the sharp upgrade — must be checked when that upgrade happens.
