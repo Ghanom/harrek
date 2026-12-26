@@ -8,6 +8,7 @@ function read(rel) { return readFileSync(root + rel, "utf8"); }
 const M6 = "supabase/migrations/20261226000006_security_hardening.sql";
 const M7 = "supabase/migrations/20261226000007_grants_and_rls.sql";
 const M8 = "supabase/migrations/20261226000008_sql_security_fixes.sql";
+const M9 = "supabase/migrations/20261226000009_least_privilege_hardening.sql";
 
 test("security migration 000006 exists", () => {
   assert.ok(existsSync(root + M6));
@@ -19,6 +20,10 @@ test("security migration 000007 exists", () => {
 
 test("security migration 000008 exists", () => {
   assert.ok(existsSync(root + M8));
+});
+
+test("security migration 000009 exists", () => {
+  assert.ok(existsSync(root + M9));
 });
 
 test("functions use empty search_path", () => {
@@ -93,7 +98,7 @@ test("migration 000007 defines audit_logs as read-only for authenticated", () =>
 });
 
 test("rollback files exist for all migrations", () => {
-  for (let i = 1; i <= 8; i++) {
+  for (let i = 1; i <= 9; i++) {
     const n = String(i).padStart(6, "0");
     assert.ok(existsSync(root + `supabase/rollbacks/20261226${n}_rollback.sql`), `missing rollback for ${i}`);
   }
@@ -119,4 +124,25 @@ test("migration 000008 protects job fields", () => {
 test("migration 000008 restricts usage_records insert", () => {
   const s = read(M8);
   assert.ok(s.includes("revoke insert on table public.usage_records from authenticated"));
+});
+
+test("migration 000009 revokes dangerous table privileges", () => {
+  const s = read(M9);
+  assert.ok(s.includes("revoke all on table"));
+  assert.ok(s.includes("revoke create on schema public"));
+});
+
+test("migration 000009 restricts authenticated usage_records to select", () => {
+  const s = read(M9);
+  assert.ok(s.includes("grant select on public.usage_records to authenticated"));
+});
+
+test("migration 000009 restricts authenticated audit_logs to select", () => {
+  const s = read(M9);
+  assert.ok(s.includes("grant select on public.audit_logs to authenticated"));
+});
+
+test("migration 000009 keeps bootstrap_owner service_role only", () => {
+  const s = read(M9);
+  assert.ok(s.includes("bootstrap_owner stays service_role-only"));
 });
