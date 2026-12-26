@@ -7,7 +7,7 @@ Auditor / implementer: Buffy (Freebuff coding agent)
 
 ## Summary
 
-Harrek (UI brand: Kasso) is an agentic Motion Graphics studio. The slocal MVP pipeline (plan → foce → build → render → edit → check → self-correct) is implemented and has run end-to-end successfully (README §9). The public/Cloudflare path and the Cloud3D/Blender path are implemented but not verified end-to-end.
+Harrek (UI brand: Kasso) is an agentic Motion Graphics studio. The local MVP pipeline (plan → voice → build → render → edit → check → self-correct) is implemented and has run end-to-end successfully (README §9). The public/Cloudflare path and the Cloud3D/Blender path are implemented but not verified end-to-end.
 
 Phase 1 is done: multer is upgraded to the patched 1.4.x LTS release, npm vulnerabilities went from 9 (4 high) to 6 (1 high), the Gemini model ids were verified against the live models API (they are valid, no code change needed), `.env.example` documents the GEMINI_* variables, three smoke tests run with Node's test runner, and a CI workflow runs checks and tests on every push and pull request.
 
@@ -50,7 +50,7 @@ Finding counts after Phase 1: critical 0, high 1, medium 6, low 4.
 - [x] Skills system (16 skills + check:skills) — lib/skills.mjs, scripts/check-skills.mjs
 - [x] Locked 3D shape templates (cup/bottle/box) — cloud3d/shapes.mjs
 - [x] project-audit skill — .agents/skills/project-audit (SKILL.md, TESTS.md, references/)
-- [x] **Phase 1** multer upgraded 1.4.4 → 1.4.5--3m.2 (patched LTS, same API) — package.json, package-lock.json
+- [x] **Phase 1** multer upgraded 1.4.4 → 1.4.5-lts.2 (patched LTS, same API) — package.json, package-lock.json
 - [x] **Phase 1** upload path verified after the upgrade (test posts a file and checks it is stored) — tests/smoke.test.mjs
 - [x] **Phase 1** Gemini model ids verified against the Gemini models API: gemini-3.5-flash-lite and gemini-3.8-flash are both listed and support generateContent, so the defaults in server/env.mjs and cloud3d/planner.mjs are correct
 - [x] **Phase 1** GEMINI_API_KEY, GEMINI_MODEL, GEMINI_FALLBACK_MODEL documented in .env.example (no secrets)
@@ -61,16 +61,16 @@ Finding counts after Phase 1: critical 0, high 1, medium 6, low 4.
 ## Remaining tasks
 
 - [ ] Upgrade sharp 0.33.5 → 0.35.6 (high) — fixes the libvips/libheif/librsvg CVEs. Semver-major, but a scratch test on 0.35.6 with the calls this repo uses (greyscale, raw, stats, removeAlpha, extract, jpeg, png) passed. Node >= 20.9 is required and CI uses Node 24. Do it on a branch, then run `npm test` and one image/checks path before merging.
-- [ ] Fandgrade the 5 moderate semver/Remotion advisories (moderate) — needs a Remotion 4.1+ upgrade; inspect changelog and run a render before adopting.
-- [x] Fix CORS wildcard in Cloudflare Worker (medium) — deploy/cloudflare-worker.js; allowlist known origins.
-- [x] Block SVG upload or serve it with content-disposition (medium) — server/index.mjs ALLOWED_EXT filter.
-- [x] add security headers (low) — server/index.mjs.
+- [ ] Reduce the 5 moderate semver/Remotion advisories (moderate) — needs a Remotion 4.1+ upgrade; inspect changelog and run a render before adopting.
+- [ ] Fix CORS wildcard in Cloudflare Worker (medium) — deploy/cloudflare-worker.js; allowlist known origins.
+- [ ] Block SVG upload or serve it with content-disposition (medium) — server/index.mjs ALLOWED_EXT filter.
+- [ ] Add security headers (low) — server/index.mjs.
 - [ ] Complete brand rename Harrek → Kasso in README and brand kit (low).
 - [ ] Verify Cloudflare path end-to-end (medium) — deploy/*; needs Cloudflare access.
 - [ ] Verify auto-editor silence trim end-to-end (medium).
 - [ ] Verify 45s portrait render (medium).
 - [ ] Verify Cloud3D render with locked templates (medium) — needs Blender.
-- [ ] add silhouette guard to render_demo.py on main (medium) — cloud3d/demo/render_demo.py.
+- [ ] Add silhouette guard to render_demo.py on main (medium) — cloud3d/demo/render_demo.py.
 - [ ] Add /api auth for the public deploy (medium) — needs a decision on the auth method.
 - [ ] Add a render smoke test on a tiny storyboard (low) — needs Chromium + ffmpeg in CI.
 
@@ -127,7 +127,7 @@ Serious:
 - No security headers anywhere (X-Content-Type-Options, Referrer-Policy, CSP, HSTS, X-Frame-Options).
 - `handleMedia()` used the unvalidated `id` straight into the GitHub release URL (path injection risk).
 - Error responses leaked internal detail (`e.message` from GitHub API in handleCreateJob).
-- `handleBrand` POST reset brand an undefined `brand` variable.
+- `handleBrand` POST reset branch referenced an undefined `brand` variable.
 - Status callback secret compared with `!==` (timing leak).
 
 Lower severity: skills/brand/references endpoints have no auth or owner scoping (abuse risk, but intended as per-visitor storage); rate limit is per-IP only.
@@ -149,7 +149,7 @@ Lower severity: skills/brand/references endpoints have no auth or owner scoping 
   - CORS preflight from allowed origin → 204 + allow-origin + security headers.
   - CORS preflight from disallowed origin → 204, no allow-origin, security headers still present.
   - Simple response echoes origin + all security headers.
-  - Disallowed origin gets go CORS header but security headers.
+  - Disallowed origin gets no CORS header but security headers.
   - Upload rejects SVG by type (400).
   - Upload rejects SVG by extension even with image/png type (400).
   - Upload accepts a safe png (not an unsupported-type rejection).
@@ -181,3 +181,9 @@ Unverified:
 - server/index.mjs (updated)
 - tests/worker-security.test.mjs (new)
 - PROJECT_STATUS.md (this section)
+
+### CI evidence
+
+- Branch: `phase2/worker-security`, head commit `ae8430deb792484eda3bf90abdd6638625c84785`.
+- CI run id: `51955947808`, conclusion: `success` (all steps including Smoke tests passed).
+- Local tests: `npm test` → 16 tests, 16 passed, 0 failed (3 smoke + 13 worker-security).
