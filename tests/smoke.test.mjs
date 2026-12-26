@@ -1,1 +1,1 @@
-PLACEHOLDER
+// Smoke tests for the Harrek (Kasso) web app.\n
