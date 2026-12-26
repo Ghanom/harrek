@@ -16,6 +16,14 @@ import { TEMPLATES } from "./pipeline/templates.mjs";
 const cfg = getConfig();
 const app = express();
 app.disable("x-powered-by");
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  res.setHeader("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; base-uri 'self'");
+  next();
+});
 app.use(express.json({ limit: "1mb" }));
 
 const REF_DIR = path.join(ROOT, "data", "references");
@@ -23,8 +31,8 @@ fs.mkdirSync(JOBS_DIR, { recursive: true });
 fs.mkdirSync(REF_DIR, { recursive: true });
 fs.mkdirSync(BRAND_DATA_DIR, { recursive: true });
 
-const ALLOWED_MIME = /^(image|video|audio)\//;
-const ALLOWED_EXT = /\.(png|jpe?g|gif|webp|svg|mp4|mov|webm|mkv|m4v|mp3|wav|ogg|m4a|pdf|txt|md|json|csv)$/i;
+const ALLOWED_MIME = /^(image\/(?!svg\+xml)|video|audio)\//;
+const ALLOWED_EXT = /\.(png|jpe?g|gif|webp|mp4|mov|webm|mkv|m4v|mp3|wav|ogg|m4a|pdf|txt|md|json|csv)$/i;
 const upload = multer({
   storage: multer.diskStorage({
     destination: (req, file, cb) => cb(null, REF_DIR),
@@ -202,6 +210,7 @@ app.get("/media/:id/:file", (req, res) => {
   try {
     const p = path.join(jobDir(id), file);
     if (!fs.existsSync(p)) return res.status(404).end();
+    res.setHeader("Content-Disposition", `attachment; filename="${file}"`);
     res.sendFile(p);
   } catch {
     res.status(404).end();
