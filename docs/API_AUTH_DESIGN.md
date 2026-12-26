@@ -307,10 +307,28 @@ create policy audit_logs_select on public.audit_logs for select using (public.is
 
 ## 8. Roles
 
-- Owner: full control of a tenant (billing, users, brand, jobs, media).
-- Admin: manage jobs, brand, references, users within tenant (no billing/delete tenant).
-- Client: create and view own jobs, view own media, read brand.
-- Internal Worker/Service: machine-to-machine; can update job status, upload artifacts; scoped to a tenant or global (service account).
+- Owner: full control of an organization (billing, users, brand, jobs, media). Sees all organization resources.
+- Admin: manage jobs, brand, references, users within an organization (no billing/delete organization). Sees organization resources within assigned permissions.
+- Member: sees only assigned projects and resources.
+- Client: sees explicitly authorized projects and jobs.
+- Internal Worker/Service: machine-to-machine; can update job status, upload artifacts; scoped to an organization or global (service account).
+
+Note: the canonical schema, RLS policies and helper functions now live in the version-controlled migration files under `supabase/migrations/`. The SQL in section 6 is a summary; the migration files are authoritative.
+
+## 9. Authentication methods
+
+- Users (Owner/Admin/Client): Supabase Auth (email + password). Supabase handles hashing and sessions. No custom password hashing.
+- API clients: per-client API keys (prefix `hk_` + 32 random bytes, hashed at rest with SHA-256). Shown once at creation. Revocable.
+- Internal services: service tokens (JWT) with short TTL, rotated. Or rely on CALLBACK_SECRET for worker callbacks.
+
+Tokens:
+- Session: Supabase Auth session (access token + refresh token managed by Supabase client; httpOnly cookie on server).
+- API key: long-lived, hashed at rest, scoped to tenant + role. Used via `Authorization: Bearer <key>` or `X-API-Key`.
+- Service token: JWT signed with server secret, audience=harrek-internal, 5 min TTL.
+
+Storage of tokens: never in frontend code. API keys stored hashed in Postgres; raw shown once.
+
+Revocation: API keys have `revoked_at` timestamp; checked on every request. Supabase Auth handles user session revocation.
 
 ## 9. Authentication methods
 
