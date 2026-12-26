@@ -5,6 +5,10 @@ import { getConfig } from "./env.mjs";
 
 function cfg() { return getConfig(); }
 
+function isProduction() {
+  return String(process.env.NODE_ENV || "").toLowerCase() === "production";
+}
+
 function supabaseUrl() { return cfg().supabaseUrl; }
 
 function serviceKey() {
@@ -17,15 +21,49 @@ function clientIp(req) {
   return req?.ip || req?.socket?.remoteAddress || "";
 }
 
+// Keys that must never be persisted from client-supplied metadata.
+const SENSITIVE_META_KEYS = new Set([
+  "password", "token", "secret", "api_key", "apiKey", "authorization",
+  "access_token", "refresh_token", "service_role", "serviceRoleKey",
+  "file_content", "fileContent", "content",
+]);
+
+function sanitizeMetadata(meta) {
+  if (!meta || typeof meta !== "object" || Array.isArray(meta)) return {};
+  const out = {};
+  for (const [k, v] of Object.entries(meta)) {
+    if (SENSITIVE_META_KEYS.has(k)) continue;
+    // Never allow nested objects that look like file contents.
+    if (typeof v === "string" && v.length > 2000) continue;
+    out[k] = v;
+  }
+  return out;
+}
+
+export function isAuditConfigured(opts = {}) {
+  const url = opts.supabaseUrl !== undefined ? opts.supabaseUrl : supabaseUrl();
+  const key = opts.serviceKey !== undefined ? opts.serviceKey : serviceKey();
+  return Boolean(url && key);
+}
+
 export async function recordAudit(req, event = {}, opts = {}) {
   const principal = req?.principal || {};
   const url = (opts.supabaseUrl !== undefined ? opts.supabaseUrl : supabaseUrl());
   const key = (opts.serviceKey !== undefined ? opts.serviceKey : serviceKey());
   const fetchImpl = opts.fetchImpl || fetch;
-  if (!url || !key) return false;
+
+  // Mandatory in production: refuse (fail closed) when Supabase is not configured.
+  if (!url || !key) {
+    if (isProduction()) {
+      throw new Error("audit not configured: Supabase settings required in production");
+    }
+    return false;
+  }
 
   const tenantId = (req?.tenantId !== undefined ? req.tenantId : principal.tenantId) || null;
   const userId = principal.userId || principal.user_id || null;
+
+  // Only backend-derived fields are allowed; client-supplied audit fields are ignored.
   const body = {
     tenant_id: tenantId,
     actor_user_id: userId,
@@ -37,10 +75,9 @@ export async function recordAudit(req, event = {}, opts = {}) {
     ip: clientIp(req),
     user_agent: req?.headers?.["user-agent"] || req?.headers?.["User-Agent"] || null,
     result: event.result ? String(event.result) : "success",
-    metadata: (event.metadata && typeof event.metadata === "object" && !Array.isArray(event.metadata)) ? event.metadata : {},
+    metadata: sanitizeMetadata(event.metadata),
   };
 
-  // Never allow client-supplied audit fields to override derived values.
   const res = await fetchImpl(`${url}/rest/v1/audit_logs`, {
     method: "POST",
     headers: {
@@ -58,3 +95,5 @@ export async function recordAudit(req, event = {}, opts = {}) {
   }
   return true;
 }
+
+export { isProduction as isAuditProduction };

@@ -67,7 +67,9 @@ const bool = (v, fb) => (v === undefined || v === null || v === "" ? fb : !(v ==
 // ---------- static ----------
 app.use("/brand", express.static(path.join(ROOT, "brand")));
 app.use("/fonts", express.static(path.join(ROOT, "assets", "fonts")));
-app.use("/references", express.static(REF_DIR));
+// NOTE: /references is intentionally NOT served statically. Private files require auth.
+// Explicit refusal for any direct/legacy access to the private files folder.
+app.use("/references", (req, res) => res.status(404).end());
 app.use(express.static(path.join(ROOT, "public")));
 
 // ---------- API ----------
@@ -108,17 +110,23 @@ app.get("/api/brand", (req, res) => {
 app.put("/api/brand", async (req, res) => {
   try {
     const brand = saveBrand(req.body || {}, req.tenantId);
-    await recordAudit(req, { action: "brand_kit.updated", resourceType: "brand_kit", resourceId: req.tenantId });
+    await recordAudit(req, { action: "brand_kit.updated", resourceType: "brand_kit", resourceId: req.tenantId, result: "success" });
     res.json({ brand, references: loadReferences(req.tenantId) });
   } catch (err) {
+    try { await recordAudit(req, { action: "brand_kit.updated", resourceType: "brand_kit", resourceId: req.tenantId, result: "failure", metadata: { error: String(err.message).slice(0, 200) } }); } catch { /* audit failure already propagates */ }
     res.status(400).json({ error: err.message });
   }
 });
 
 app.post("/api/brand/reset", async (req, res) => {
-  const brand = resetBrand(req.tenantId);
-  await recordAudit(req, { action: "brand_kit.reset", resourceType: "brand_kit", resourceId: req.tenantId });
-  res.json({ brand, references: loadReferences(req.tenantId) });
+  try {
+    const brand = resetBrand(req.tenantId);
+    await recordAudit(req, { action: "brand_kit.reset", resourceType: "brand_kit", resourceId: req.tenantId, result: "success" });
+    res.json({ brand, references: loadReferences(req.tenantId) });
+  } catch (err) {
+    try { await recordAudit(req, { action: "brand_kit.reset", resourceType: "brand_kit", resourceId: req.tenantId, result: "failure", metadata: { error: String(err.message).slice(0, 200) } }); } catch { /* ignore */ }
+    res.status(500).json({ error: err.message });
+  }
 });
 
 app.post("/api/references", async (req, res) => {
@@ -126,7 +134,7 @@ app.post("/api/references", async (req, res) => {
   if (description.length < 3) return res.status(400).json({ error: "الوصف قصير جداً" });
   const ref = { id: crypto.randomBytes(4).toString("hex"), createdAt: new Date().toISOString(), description, kind: "text", tenantId: req.tenantId };
   saveReference(ref, req.tenantId);
-  await recordAudit(req, { action: "reference.added", resourceType: "reference", resourceId: ref.id });
+  await recordAudit(req, { action: "reference.added", resourceType: "reference", resourceId: ref.id, result: "success" });
   res.json({ reference: ref, references: loadReferences(req.tenantId) });
 });
 
@@ -175,9 +183,11 @@ app.post("/api/jobs", upload.any(), async (req, res) => {
       const info = await probe(refFile.path);
       const id = crypto.randomBytes(4).toString("hex");
       const sheetName = `ref-${id}.jpg`;
+      const tenantRefDir = path.join(REF_DIR, String(req.tenantId).replace(/[^a-zA-Z0-9-]/g, ""));
+      fs.mkdirSync(tenantRefDir, { recursive: true });
       let sheetOk = false;
       if (info.ok && info.hasVideo) {
-        const cs = await contactSheet({ video: refFile.path, out: path.join(REF_DIR, sheetName), duration: info.duration, frames: 6, cols: 3, rows: 2 });
+        const cs = await contactSheet({ video: refFile.path, out: path.join(tenantRefDir, sheetName), duration: info.duration, frames: 6, cols: 3, rows: 2 });
         sheetOk = cs.ok;
       }
       referenceFile = {
@@ -224,7 +234,7 @@ app.post("/api/jobs", upload.any(), async (req, res) => {
       attachments: attachmentList,
     });
     saveJob(record);
-    await recordAudit(req, { action: "job.created", resourceType: "job", resourceId: id });
+    await recordAudit(req, { action: "job.created", resourceType: "job", resourceId: id, result: "success" });
     enqueue(record);
     res.status(201).json({ id, job: record });
   } catch (err) {
@@ -241,28 +251,83 @@ app.get("/api/jobs/:id", (req, res) => {
 
 app.delete("/api/jobs/:id", async (req, res) => {
   const job = loadJob(req.params.id, req.tenantId);
-  if (!job) return res.status(404).json({ error: "job not found" });
-  deleteJob(req.params.id, req.tenantId);
-  await recordAudit(req, { action: "job.deleted", resourceType: "job", resourceId: req.params.id });
-  res.json({ ok: true });
+  if (!job) {
+    try { await recordAudit(req, { action: "job.deleted", resourceType: "job", resourceId: req.params.id, result: "failure", metadata: { reason: "not found" } }); } catch { /* ignore */ }
+    return res.status(404).json({ error: "job not found" });
+  }
+  try {
+    deleteJob(req.params.id, req.tenantId);
+    await recordAudit(req, { action: "job.deleted", resourceType: "job", resourceId: req.params.id, result: "success" });
+    res.json({ ok: true });
+  } catch (err) {
+    try { await recordAudit(req, { action: "job.deleted", resourceType: "job", resourceId: req.params.id, result: "failure", metadata: { error: String(err.message).slice(0, 200) } }); } catch { /* ignore */ }
+    res.status(500).json({ error: err.message });
+  }
 });
 
 app.use("/media", authenticate(), tenantScope);
 
+function isSafeFileName(name) {
+  if (typeof name !== "string" || !name) return false;
+  // Reject encoded traversal and any path separators.
+  let decoded;
+  try { decoded = decodeURIComponent(name); } catch { return false; }
+  if (decoded !== name && (decoded.includes("..") || decoded.includes("/") || decoded.includes("\\"))) return false;
+  if (name.includes("..") || name.includes("/") || name.includes("\\") || name.includes("\u0000")) return false;
+  if (!/^[a-zA-Z0-9._-]{1,200}$/.test(name)) return false;
+  return true;
+}
+
 app.get("/media/:id/:file", (req, res) => {
   const { id, file } = req.params;
-  const allowed = new Set([...Object.values(OUTPUT_FILES), "pipeline.log", "reference.json"]);
+  if (!isSafeFileName(file) || !/^[a-z0-9-]{6,40}$/i.test(String(id || ""))) return res.status(404).end();
+  const allowed = new Set([...Object.values(OUTPUT_FILES), "pipeline.log", "reference.json", "attachments.json"]);
   if (!allowed.has(file)) return res.status(404).end();
   const job = loadJob(id, req.tenantId);
   if (!job) return res.status(404).end();
   try {
-    const p = path.join(jobDir(id, req.tenantId), file);
-    if (!fs.existsSync(p)) return res.status(404).end();
+    const dir = jobDir(id, req.tenantId);
+    const p = path.resolve(dir, file);
+    if (!p.startsWith(path.resolve(dir) + path.sep)) return res.status(404).end();
+    if (!fs.existsSync(p) || !fs.statSync(p).isFile()) return res.status(404).end();
     res.setHeader("Content-Disposition", `attachment; filename="${file}"`);
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cache-Control", "private, no-store");
     res.sendFile(p);
   } catch {
     res.status(404).end();
   }
+});
+
+// ---------- Authenticated private file delivery ----------
+// Serves files stored under data/references/<tenant>/ only. Tenant is derived
+// from the verified principal, so knowing a filename never grants access.
+const FILE_MIME = {
+  ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif",
+  ".webp": "image/webp", ".mp4": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm",
+  ".mp3": "audio/mpeg", ".wav": "audio/wav", ".ogg": "audio/ogg", ".m4a": "audio/mp4",
+  ".pdf": "application/pdf", ".txt": "text/plain", ".md": "text/plain", ".json": "application/json",
+  ".csv": "text/csv",
+};
+
+app.get("/api/files/:name", async (req, res) => {
+  if (!isSafeFileName(req.params.name)) return res.status(404).json({ error: "not found" });
+  const name = req.params.name;
+  const tenantDir = path.join(REF_DIR, String(req.tenantId).replace(/[^a-zA-Z0-9-]/g, ""));
+  const p = path.resolve(tenantDir, name);
+  if (!p.startsWith(path.resolve(tenantDir) + path.sep)) return res.status(404).json({ error: "not found" });
+  if (!fs.existsSync(p) || !fs.statSync(p).isFile()) return res.status(404).json({ error: "not found" });
+
+  // Ownership is established by containment in the tenant directory, which is
+  // derived from the verified principal. A filename alone grants nothing.
+
+  const ext = path.extname(name).toLowerCase();
+  const mime = FILE_MIME[ext] || "application/octet-stream";
+  res.setHeader("Content-Type", mime);
+  res.setHeader("Content-Disposition", `attachment; filename="${name}"`);
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Cache-Control", "private, no-store");
+  res.sendFile(p);
 });
 
 // ---------- job queue (one render at a time on a small machine) ----------
