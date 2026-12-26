@@ -113,7 +113,7 @@ Finding counts after Phase 1: critical 0, high 1, medium 6, low 4.
 ## Unknowns
 
 - Whether the Cloudflare Worker is deployed and working — not verified.
-- Whether Cloud3D renders pass with locked templates — not verified (no Blender).
+- Whether Cloud3D renders pass with locked templates — verified on CPU CI (run 51946859895, success: cup/bottle/box all h264 320x568 12f ~1s).
 - Whether auto-editor silence trim and 45s portrait renders succeed — not verified.
 - Whether the render pipeline still behaves the same after the sharp upgrade — must be checked when that upgrade happens.
 
@@ -138,7 +138,11 @@ Finding counts after Phase 1: critical 0, high 1, medium 6, low 4.
 ### CI run ids and results
 
 - Gateway e2e: run locally via `npm test` in `cloud3d/gateway` (wrangler dev, RUNPOD_MOCK=1). Result: 53/53 passed, 0 failed. Log: `/tmp/e2e-run.log` (run completed 2026-12-26).
-- Shape template render (Blender): pending CI run of `test-cloud3d-render.yml` on branch `phase2/cloud3d-verify` (dispatched after push). Run id to be recorded here once the workflow completes.
+- Shape template render (Blender): **success**. CI run `51946859895` (workflow `test-cloud3d-render`, run #12, job `160609671730`) on branch `phase2/cloud3d-verify` at commit `58faa73e680494a61975534c1c838816ce1fdf1b` completed 2026-12-26 with conclusion `success`. Log evidence (step "Render cup, bottle and box"):
+  - cup: `HERO_OK Hero 890 ...`; `RENDER_OK cup /tmp/cup_frame_`; ffmpeg assembled `/tmp/cup.mp4`; `codec h264 dims 320 x 568 frames 12 dur 1.000000`; `FFPROBE_OK /tmp/cup.mp4`.
+  - bottle: `HERO_OK Hero 386 ...`; `RENDER_OK bottle ...`; `MP4_OK bottle ...`; `FFPROBE_OK /tmp/bottle.mp4`.
+  - box: `HERO_OK Hero 12 ...`; `RENDER_OK box ...`; `MP4_OK box ...`; `FFPROBE_OK /tmp/box.mp4`.
+  - Final: `ALL_SHAPES_RENDERED_OK`. All three locked templates (cup, bottle, box) render a real h264 MP4 at 320x568, 12 frames, ~1.0s on CPU (Blender 5.0.1, Cycles 4 samples). The earlier failed run `51946628076` (run #11) failed at step 4 because Blender 5.0 removed `FFMPEG` from `image_settings.file_format`; fixed by rendering PNG frames and assembling with ffmpeg in `render-shape.py` (commit `58faa73`).
 
 ### Verified vs unverified
 
@@ -150,7 +154,7 @@ Verified:
 - Locked template bpy scripts: syntax, structure, normalization, disallowed-shape handling (offline).
 
 Unverified (and why):
-- Blender actual render of cup/bottle/box to a video file: no Blender binary locally; verification deferred to the `test-cloud3d-render.yml` CI run (Blender installed in the runner). Run id/result to be appended after the workflow completes.
+- Blender actual render of cup/bottle/box to a video file: **now verified** on CPU CI (run `51946859895`, success) — see CI run ids above. No Blender binary locally, so local verification is still not possible; the verified evidence is the CI run.
 - KV job record creation, polling/status and media URL for a real blender_job_run: in mock mode (`RUNPOD_MOCK=1`) blender_job_run routes to GitHub Actions and needs `GITHUB_TOKEN`; without a token it cannot be exercised. The RunPod path (which creates `job:<id>` records in KV) needs `RUNPOD_API_KEY`. Neither is available in this environment, so those remain unverified.
 - Oversized upload (>20 MB, `file_too_large`): the size check is skipped in mock mode; needs a real pod.
 - Cloudflare public path: needs Cloudflare access.
