@@ -93,3 +93,21 @@ test("security: no wildcard CORS reflection", async () => {
   const res = await call(worker, new Request("https://example.com/api/health", { method: "GET", headers: { Origin: "https://attacker.example" } }), env);
   assert.notEqual(res.headers.get("access-control-allow-origin"), "*");
 });
+
+// --- Future auth controls (todo: require implementation) ---
+
+test.todo("auth: unauthenticated request to /api/jobs returns 401");
+test.todo("auth: invalid token returns 401");
+test.todo("auth: expired token returns 401");
+test.todo("auth: revoked API key returns 401");
+test.todo("auth: client role cannot access admin routes (403)");
+test.todo("auth: cross-tenant job access returns 404");
+test.todo("auth: cross-tenant media access returns 404");
+test.todo("auth: WebSocket without token is rejected");
+test.todo("auth: rate limit returns 429 after threshold");
+test.todo("auth: oversized upload rejected");
+test.todo("auth: SVG upload rejected by magic bytes");
+test.todo("auth: admin routes not exposed without auth");
+test.todo("auth: password never stored in plain text");
+test.todo("auth: API key shown only once at creation");
+test.todo("auth: audit log records sensitive operations");
