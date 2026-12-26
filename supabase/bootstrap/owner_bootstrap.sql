@@ -1,0 +1,24 @@
+-- One-time Owner bootstrap procedure.
+-- STATUS: PREPARED, NOT EXECUTED. Run manually by the operator in the Supabase SQL
+-- editor (as postgres) or via psql with the service role / postgres connection.
+-- Do NOT commit real credentials. Do NOT run from the application.
+--
+-- Steps:
+-- 1. Create the Owner user in Supabase Auth (dashboard or admin API) with a strong
+--    password. Record the user id (uuid) and email. Do not hardcode the password here.
+-- 2. Run the statement below, replacing the placeholders with the real values.
+-- 3. Verify the result (queries at the end).
+-- 4. Revoke execute on bootstrap_owner from all non-service roles (already done by
+--    migration 000007).
+
+-- Example (replace placeholders):
+-- select public.bootstrap_owner(
+--   '00000000-0000-0000-0000-000000000000'::uuid,  -- Owner auth user id
+--   'Acme Corp',                                     -- tenant name
+--   'acme'                                           -- tenant slug
+-- );
+
+-- Verification queries (run after bootstrap):
+-- select id, name, slug from public.tenants;
+-- select user_id, tenant_id, role from public.memberships;
+-- select public.is_org_owner((select id from public.tenants limit 1));
