@@ -1,0 +1,32 @@
+name: test-cloud3d-render
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - phase2/cloud3d-verify
+
+jobs:
+  render-shapes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Blender and ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg python3
+
+      - name: Render cup, bottle and box
+        run: |
+          set -euo pipefail
+          for shape in cup bottle box; do
+            echo "===== Rendering $shape ====="
+            node -e "import('./cloud3d/shapes.mjs').then(m=>process.stdout.write(m.buildBpy('$shape')))" > "/tmp/${shape}.py"
+            python3 -c "import sys; compile(open('/tmp/${shape}.py').read(),'x','exec')"
+            blender --background --python cloud3d/test/render-shape.py -- "$shape" "/tmp/${shape}.py" "/tmp/${shape}.mp4"
+            python3 cloud3d/test/check-ffprobe.py "/tmp/${shape}.mp4"
+          done
+          echo "ALL_SHAPES_RENDERED_OK"
