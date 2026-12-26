@@ -1,6 +1,7 @@
 import bpy
 import sys
 import os
+import subprocess
 
 shape = sys.argv[-3]
 script_path = sys.argv[-2]
@@ -40,10 +41,21 @@ lo.location = (2.0, -2.0, 3.0)
 light.energy = 1000.0
 
 scene.camera = cam
-scene.render.filepath = out_path
-scene.render.image_settings.file_format = "FFMPEG"
-scene.render.ffmpeg.format = "MPEG4"
-scene.render.ffmpeg.codec = "H264"
+frame_prefix = out_path.replace(".mp4", "_frame_")
+scene.render.filepath = frame_prefix
+scene.render.image_settings.file_format = "PNG"
 
 bpy.ops.render.render(animation=True)
-print("RENDER_OK", shape, out_path, flush=True)
+print("RENDER_OK", shape, frame_prefix, flush=True)
+
+# Assemble frames into an MP4 with ffmpeg (Blender 5.0 no longer exposes FFMPEG file_format).
+frames = frame_prefix + "%04d.png"
+cmd = [
+    "ffmpeg", "-y", "-framerate", "12",
+    "-i", frames,
+    "-c:v", "libx264", "-pix_fmt", "yuv420p",
+    "-r", "12", out_path,
+]
+print("FFMPEG_CMD", " ".join(cmd), flush=True)
+subprocess.run(cmd, check=True)
+print("MP4_OK", shape, out_path, flush=True)
