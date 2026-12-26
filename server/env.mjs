@@ -47,6 +47,12 @@ export function getConfig() {
   const key = env("OPENROUTER_API_KEY", "").trim();
   return {
     port: Number(env("PORT", "3001")),
+    supabaseUrl: env("SUPABASE_URL", "").trim().replace(/\/$/, ""),
+    supabaseAnonKey: env("SUPABASE_ANON_KEY", "").trim(),
+    supabaseServiceRoleKey: env("SUPABASE_SERVICE_ROLE_KEY", "").trim(),
+    supabaseJwtSecret: env("SUPABASE_JWT_SECRET", "").trim(),
+    serviceToken: env("HARREK_SERVICE_TOKEN", "").trim(),
+    authDisabled: env("AUTH_DISABLED", "").trim(),
     openrouterKey: key,
     hasOpenRouterKey: key.length > 0,
     model: env("OPENROUTER_MODEL", "meta/muse-ember-1.1:free"),

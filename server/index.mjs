@@ -6,6 +6,8 @@ import path from "node:path";
 import os from "node:os";
 import crypto from "node:crypto";
 import { ROOT, getConfig, toolEnv } from "./env.mjs";
+import { authenticate } from "./auth.mjs";
+import { tenantScope } from "./tenant.mjs";
 import { loadBrand, saveBrand, resetBrand, loadReferences, saveReference, BRAND_DATA_DIR } from "./pipeline/brandkit.mjs";
 import { createJobRecord, processJob } from "./pipeline/job.mjs";
 import { newJobId, saveJob, loadJob, listJobs, jobDir, JOBS_DIR, OUTPUT_FILES } from "./store.mjs";
@@ -73,6 +75,15 @@ app.get("/api/health", (req, res) => {
     loudnessTarget: c.loudnessTarget,
     tools: { hyperframes: true, remotion: true, ffmpeg: true, edgeTts: true, autoEditor: autoEditorAvailable(), whisperx: false },
     options: { durations: DURATIONS, aspects: ASPECTS, styles: STYLES, templates: TEMPLATES },
+  });
+});
+
+// Auth + tenant scope for all API routes except /api/health (registered above).
+app.use("/api", (req, res, next) => {
+  if (req.path === "/health" || req.path === "/health/") return next();
+  authenticate()(req, res, (err) => {
+    if (err) return next(err);
+    tenantScope(req, res, next);
   });
 });
 
@@ -202,6 +213,8 @@ app.get("/api/jobs/:id", (req, res) => {
   if (!job) return res.status(404).json({ error: "job not found" });
   res.json({ job });
 });
+
+app.use("/media", authenticate(), tenantScope);
 
 app.get("/media/:id/:file", (req, res) => {
   const { id, file } = req.params;
