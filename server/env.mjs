@@ -1,1 +1,1 @@
-PLACEHOLDER_NEEDS_REAL
+// Environment loader for Harrek.\n
