@@ -56,7 +56,7 @@ export function getConfig() {
     geminiKey: env("GEMINI_API_KEY", "").trim(),
     hasGeminiKey: env("GEMINI_API_KEY", "").trim().length > 0,
     geminiModel: env("GEMINI_MODEL", "gemini-3.5-flash-lite"),
-    geminiFallbackModel: env("GEMINI_FALLBACK_MODEL", "gemini-3.6-flash"),
+    geminiFallbackModel: env("GEMINI_FALLBACK_MODEL", "gemini-3.8-flash"),
     hasLLMKey: key.length > 0 || env("GEMINI_API_KEY", "").trim().length > 0,
     voice: env("HARREK_VOICE", "ar-DZ-IsmaelNeural"),
     rate: env("HARREK_RATE", "+0%"),

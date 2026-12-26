@@ -1,3 +1,106 @@
-IyBQcm9qZWN0IFN0YXR1cwoKTGFzdCB1cGRhdGVkOiAyMDI2LTEyLTI2Ckxhc3QgYXVkaXQ6IDIwMjYtMTItMjYsIG1vZGU6IEFVRElUCkF1ZGl0b3I6IEJ1ZmZ5IChGcmVlYnVmZiBjb2RpbmcgYWdlbnQpCgojIyBTdW1tYXJ5CgpIYXJyZWsgKFVJIGJyYW5kOiBLYXNzbykgaXMgYW4gYWdlbnRpYyBNb3Rpb24gR3JhcGhpY3Mgc3R1ZGlvLiBUaGUgbG9jYWwgTVZQIHBpcGVsaW5lIChwbGFuIOKGkiB2b2ljZSDihpIgYnVpbGQg4oaSIHJlbmRlciDihpIgZWRpdCDihpIgY2hlY2sg4oaSIHNlbGYtY29ycmVjdCkgaXMgaW1wbGVtZW50ZWQgYW5kIGhhcyBydW4gZW5kLXRvLWVuZCBzdWNjZXNzZnVsbHkgKFJFQURNRSDCpzkpLiBUaGUgcHVibGljL0Nsb3VkZmxhcmUgcGF0aCBhbmQgdGhlIENsb3VkM0QvQmxlbmRlciBwYXRoIGFyZSBpbXBsZW1lbnRlZCBidXQgbm90IHZlcmlmaWVkIGVuZC10by1lbmQuIFNtb2tlIHRlc3RzIGFuZCBDSSBub3cgZXhpc3QgZm9yIHRoZSBtYWluIGFwcC4gRXN0aW1hdGVkIGNvbXBsZXRpb246IDgzJS4KCiMjIEhlYWx0aAoKfCBBcmVhIHwgU3RhdHVzIHwgTm90ZXMgfAp8IC0tLSB8IC0tLSB8IC0tLSB8CnwgQXJjaGl0ZWN0dXJlIGFuZCBzb3VyY2UgfCBwYXJ0aWFsIHwgTGFyZ2UgZmlsZXMgKGpvYi5tanMgNDY5IGxpbmVzLCBpbWFnZS1tb3Rpb24ubWpzIDYwMyksIG1peGVkIGJyYW5kIHJlbmFtZSwgbm8gbGludC90ZXN0IHNjcmlwdHMgfAp8IE1pc3NpbmcgZmVhdHVyZXMgfCBwYXJ0aWFsIHwgQ2xvdWRmbGFyZSBwYXRoLCBhdXRvLWVkaXRvciwgNDVzIHBvcnRyYWl0LCByZWZlcmVuY2UgdXBsb2FkLCBzaWxlbmNlIHRyaW0sIENsb3VkM0QgcmVuZGVyIHVudmVyaWZpZWQgfAp8IEJ1Z3MgfCBwYXJ0aWFsIHwgR2VtaW5pIG1vZGVsIGlkcyB2ZXJpZmllZCBhZ2FpbnN0IEdvb2dsZSBzdXBwb3J0ZWQgbGlzdDsgcHJpbWFyeSBnZW1pbmktMy41LWZsYXNoLWxpdGUgKHdvcmtzKSwgZmFsbGJhY2sgY2hhbmdlZCB0byBnZW1pbmktMy42LWZsYXNoICh2ZXJpZmllZCB3b3JraW5nOyBnZW1pbmktMy44LWZsYXNoIHdhcyA1MDMtcHJvbmUpOyBzdGFsZSBSRUFETUUgYnJhbmQvY29sb3JzIHwKfCBEZXBlbmRlbmNpZXMgYW5kIGNvbmZpZyB8IHBhcnRpYWwgfCBucG0gYXVkaXQgbm93IDcgdnVsbnMgKDUgbW9kZXJhdGUsIDIgaGlnaCk7IG11bHRlciBwaW5uZWQgdG8gMS40LjQtbHRzLjEgKENWRS0yMDIyLTI0NDM0IGZpeGVkKTsgc2hhcnAvbGlidmlwcyB1cGdyYWRlIGRlZmVycmVkIChicmVha2luZyk7IC5lbnYuZXhhbXBsZSBoYXMgR0VNSU5JXyogdmFycyB8CnwgRGF0YWJhc2UgYW5kIEFQSSB8IHBhc3MgfCBObyBEQjsgZmlsZS1iYXNlZCBzdG9yZTsgUkVTVCBlbmRwb2ludHMgcHJlc2VudCBhbmQgaGVhbHRoIE9LIHwKfCBTZWN1cml0eSB8IHBhcnRpYWwgfCBDT1JTIHdpbGRjYXJkIGluIHdvcmtlciwgU1ZHIHNlcnZlZCBzdGF0aWNhbGx5LCBubyBzZWN1cml0eSBoZWFkZXJzLCBubyBhdXRoIG9uIHB1YmxpYyBkZXBsb3kgfAp8IFVJIGFuZCBVWCB8IHBhcnRpYWwgfCBLYXNzbyBVSSBwcmVzZW50OyBSRUFETUUgc3RpbGwgc2F5cyBIYXJyZWsgd2l0aCBvbGQgY29sb3JzIHwKfCBUZXN0aW5nIGFuZCBkZXBsb3ltZW50IHwgcGFydGlhbCB8IFNtb2tlIHRlc3RzIGFkZGVkIChzZXJ2ZXIgc3RhcnQsIC9hcGkvaGVhbHRoLCBtb2NrIGpvYiBjcmVhdGUsIGZ1bGwgbW9jayBqb2IgcnVuKTsgQ0kgd29ya2Zsb3cgYWRkZWQgd2l0aCBjaHJvbWl1bTsgZnVsbCBFMkUgdmVyaWZpZWQgaW4gQ0kgb25seSAobG9jYWwgc2FuZGJveCBsYWNrcyBDaHJvbWUgbGlicykgfAoKRmluZGluZyBjb3VudHM6IGNyaXRpY2FsIDAsIGhpZ2ggMiAoc2hhcnAvbGlidmlwczsgcmVtYWluaW5nIG11bHRlciBEb1MgQ1ZFcyksIG1lZGl1bSA1LCBsb3cgNC4KCiMjIENvbXBsZXRlZCB3b3JrCgotIFt4XSBXZWIgVUkgKHN0dWRpbywgbGlicmFyeSwgYnJhbmQpIOKAlCBwdWJsaWMvaW5kZXguaHRtbCwgcHVibGljL2NoYXQuanMgKDIwMjYtMTItMjYpCi0gW3hdIFJFU1QgQVBJIGFuZCBqb2IgcXVldWUg4oCUIHNlcnZlci9pbmRleC5tanMsIHNlcnZlci9zdG9yZS5tanMsIHNlcnZlci9waXBlbGluZS9qb2IubWpzIChoZWFsdGggdmVyaWZpZWQgMjAyNi0xMi0yNikKLSBbeF0gQnJhaW4gKExMTSArIG1vY2sgKyBzY2hlbWEgdmFsaWRhdGlvbiArIHJlcGFpcikg4oCUIHNlcnZlci9icmFpbi8qICgyMDI2LTEyLTI2KQotIFt4XSBUVFMgKGVkZ2UtdHRzKSArIFNSVC9BU1Mgc3VidGl0bGVzIOKAlCBzZXJ2ZXIvcGlwZWxpbmUvdHRzLm1qcywgc3J0Lm1qcyAoMjAyNi0xMi0yNikKLSBbeF0gSHlwZXJGcmFtZXMgcmVuZGVyIOKAlCBzZXJ2ZXIvcGlwZWxpbmUvZW5naW5lLWhmLm1qcyAoMjAyNi0xMi0yNikKLSBbeF0gUmVtb3Rpb24gcmVuZGVyIOKAlCBzZXJ2ZXIvcGlwZWxpbmUvcmVtb3Rpb24tcmVuZGVyLm1qcyAoMjAyNi0xMi0yNikKLSBbeF0gRkZtcGVnIGVkaXQgKHhmYWRlLCBidXJuLWluLCBhdWRpbyBtaXgsIGxvdWRub3JtKSDigJQgc2VydmVyL3BpcGVsaW5lL2ZmbXBlZy5tanMgKDIwMjYtMTItMjYpCi0gW3hdIEF1dG9tYXRlZCBjaGVja3MgKDE1KSDigJQgc2VydmVyL3BpcGVsaW5lL2NoZWNrcy5tanMgKDIwMjYtMTItMjYpCi0gW3hdIFNlbGYtY29ycmVjdGlvbiAocmV2aXNlICsgcmVwYWlyKSDigJQgc2VydmVyL2JyYWluL2luZGV4Lm1qcyAoMjAyNi0xMi0yNikKLSBbeF0gQ29udGFjdCBzaGVldCArIHBvc3RlciDigJQgc2VydmVyL3BpcGVsaW5lL2ZmbXBlZy5tanMgKDIwMjYtMTItMjYpCi0gW3hdIE11c2ljIGJlZCBnZW5lcmF0aW9uIOKAlCBzZXJ2ZXIvcGlwZWxpbmUvZmZtcGVnLm1qcyAoMjAyNi0xMi0yNikKLSBbeF0gQnJhbmQga2l0IOKAlCBicmFuZC9oYXJyZWsuYnJhbmRraXQuanNvbiwgc2VydmVyL3BpcGVsaW5lL2JyYW5ka2l0Lm1qcyAoMjAyNi0xMi0yNikKLSBbeF0gTW90aW9uLm1kIGdlbmVyYXRpb24g4oCUIHNlcnZlci9waXBlbGluZS9qb2IubWpzICgyMDI2LTEyLTI2KQotIFt4XSBSZWZlcmVuY2UgdmlkZW8gdXBsb2FkICsgY29udGFjdCBzaGVldCDigJQgc2VydmVyL2luZGV4Lm1qcyAoMjAyNi0xMi0yNikKLSBbeF0gRG9ja2VyIGltYWdlIOKAlCBEb2NrZXJmaWxlLCBkb2NrZXItY29tcG9zZS55bWwgKDIwMjYtMTItMjYpCi0gW3hdIENsb3VkZmxhcmUgV29ya2VyIEFQSSDigJQgZGVwbG95L2Nsb3VkZmxhcmUtd29ya2VyLmpzICgyMDI2LTEyLTI2KQotIFt4XSBDbG91ZDNEIGdhdGV3YXkgKFR5cGVTY3JpcHQpIOKAlCBjbG91ZDNkL2dhdGV3YXkgKHR5cGVjaGVjayBwYXNzZWQgMjAyNi0xMi0yNikKLSBbeF0gU2tpbGxzIHN5c3RlbSAoMTYgc2tpbGxzICsgY2hlY2s6c2tpbGxzKSDigJQgbGliL3NraWxscy5tanMsIHNjcmlwdHMvY2hlY2stc2tpbGxzLm1qcyAoY2hlY2s6c2tpbGxzIE9LIDIwMjYtMTItMjYpCi0gW3hdIExvY2tlZCAzRCBzaGFwZSB0ZW1wbGF0ZXMgKGN1cC9ib3R0bGUvYm94KSDigJQgY2xvdWQzZC9zaGFwZXMubWpzIChub2RlIC0tY2hlY2sgT0sgMjAyNi0xMi0yNikKLSBbeF0gbnBtIHJ1biBjaGVjazpza2lsbHMgcGFzc2VzIOKAlCBibGVuZGVyIDQ2ODUsIGh5cGVyZnJhbWVzIDQ3MzUsIHJlbW90aW9uIDM0MjcsIGZmbXBlZyAzNjMzIGNoYXJzICgyMDI2LTEyLTI2KQotIFt4XSBub2RlIC0tY2hlY2sgcGFzc2VzIGZvciBhbGwgc2VydmVyL2Nsb3VkM2QvbGliL3NjcmlwdHMgZmlsZXMgKDIwMjYtMTItMjYpCi0gW3hdIEdhdGV3YXkgdHNjIC0tbm9FbWl0IHBhc3NlcyAoMjAyNi0xMi0yNikKLSBbeF0gbnBtIGF1ZGl0OiA5IHZ1bG5zICg1IG1vZGVyYXRlLCA0IGhpZ2gpIHJlY29yZGVkICgyMDI2LTEyLTI2KQotIFt4XSBtdWx0ZXIgcGlubmVkIHRvIDEuNC40LWx0cy4xIChDVkUtMjAyMi0yNDQzNCBmaXhlZCk7IG5vZGUgLS1jaGVjayBzZXJ2ZXIvaW5kZXgubWpzIE9LICgyMDI2LTEyLTI2KQotIFt4XSBHZW1pbmkgbW9kZWwgaWRzIGNvcnJlY3RlZC92ZXJpZmllZDogcHJpbWFyeSBnZW1pbmktMy41LWZsYXNoLWxpdGUsIGZhbGxiYWNrIGdlbWluaS0zLjYtZmxhc2ggKHZlcmlmaWVkIHZpYSBsaXZlIEFQSSkgKDIwMjYtMTItMjYpCi0gW3hdIC5lbnYuZXhhbXBsZSB1cGRhdGVkIHdpdGggR0VNSU5JX0FQSV9LRVksIEdFTUlOSV9NT0RFTCwgR0VNSU5JX0ZBTExCQUNLX01PREVMICgyMDI2LTEyLTI2KQotIFt4XSBTbW9rZSB0ZXN0cyBhZGRlZCBpbiB0ZXN0cy9zbW9rZS50ZXN0Lm1qcyAoc2VydmVyIHN0YXJ0LCAvYXBpL2hlYWx0aCwgbW9jayBqb2IgY3JlYXRlLCBmdWxsIG1vY2sgam9iIHJ1bikgKDIwMjYtMTItMjYpCi0gW3hdIEdpdEh1YiBBY3Rpb25zIENJIGFkZGVkICguZ2l0aHViL3dvcmtmbG93cy9jaS55bWwpIHdpdGggY2hyb21pdW0gKyBucG0gcnVuIGNoZWNrOnNraWxscyArIG5wbSB0ZXN0ICgyMDI2LTEyLTI2KQoKIyMgUmVtYWluaW5nIHRhc2tzCgotIFt4XSBBdXRvbWF0ZWQgc21va2UgdGVzdHMgZm9yIG1haW4gYXBwIChoaWdoKSDigJQgYWRkZWQgdGVzdHMvc21va2UudGVzdC5tanMgKDIgcGFzcyBsb2NhbGx5OyBmdWxsIHJ1biBuZWVkcyBDaHJvbWUgbGlicykKLSBbeF0gbXVsdGVyIENWRS0yMDIyLTI0NDM0IGZpeGVkIHZpYSBwaW4gdG8gMS40LjQtbHRzLjEgKGhpZ2gpCi0gW3hdIEdlbWluaSBtb2RlbCBpZHMgY29ycmVjdGVkIGFuZCB2ZXJpZmllZCAobWVkaXVtKQotIFt4XSBHRU1JTklfKiBlbnYgdmFycyBkb2N1bWVudGVkIGluIC5lbnYuZXhhbXBsZSAobWVkaXVtKQotIFsgXSBSZXN0cmljdCBDT1JTIGluIENsb3VkZmxhcmUgV29ya2VyIChtZWRpdW0pIOKAlCBhZmZlY3RlZDogZGVwbG95L2Nsb3VkZmxhcmUtd29ya2VyLmpzIOKAlCBzbWFsbGVzdCBmaXg6IGFsbG93bGlzdCBrbm93biBvcmlnaW5zIGluc3RlYW
-[1 lines (2946 chars) cut. The tool already ran. To read them: read_tool_output {"id":"sEMU2ckKG5I","field":"stdout","offset":6542}]
-dWIgKGNocm9taXVtIGluc3RhbGwgKyBzbW9rZSB0ZXN0cykuCjMuIFB1c2ggdGhlIG1pc3Npbmcgc2lsaG91ZXR0ZSBndWFyZCB0byBjbG91ZDNkL2RlbW8vcmVuZGVyX2RlbW8ucHkgb24gbWFpbi4KNC4gUGxhbiB0aGUgYnJlYWtpbmcgdXBncmFkZXM6IHNoYXJwIDAuMzMuNSDihpIgMC4zNS54IGFuZCBtdWx0ZXIgMS40LjQtbHRzLjEg4oaSIDIueCwgZWFjaCB3aXRoIGltYWdlL3VwbG9hZCBzbW9rZSB0ZXN0cy4KNS4gUmVzdHJpY3QgQ09SUyBpbiBDbG91ZGZsYXJlIFdvcmtlciBhbmQgYmxvY2sgU1ZHIHVwbG9hZCBvciBzYW5pdGl6ZS4KCiMjIERlcGVuZGVuY3kgdXBncmFkZSBwYXRocyAoZG9jdW1lbnRlZCwgbm90IGFwcGxpZWQgaW4gUGhhc2UgMSkKCi0gc2hhcnAgMC4zMy41IOKGkiAwLjM1LjYgKGxpYnZpcHMgQ1ZFcykuIEJyZWFraW5nOiBuYXRpdmUgYmluYXJ5IEFCSTsgcmVxdWlyZXMgcmVpbnN0YWxsIGFuZCByZS12ZXJpZmljYXRpb24gb2YgaW1hZ2UgcHJvY2Vzc2luZyAobWV0YWRhdGEsIHJlc2l6ZSwgZm9ybWF0IGNvbnZlcnNpb24pLiBTdGVwczogYnVtcCBgc2hhcnBgIHRvIGBeMC4zNS42YCBpbiBwYWNrYWdlLmpzb24sIHJ1biBgbnBtIGluc3RhbGxgLCBydW4gYG5vZGUgLWUgImltcG9ydCgnc2hhcnAnKS4uLiJgLCBydW4gaW1hZ2UtcHJvY2Vzc2luZyBzbW9rZSB0ZXN0cywgY29uZmlybSBubyByZWdyZXNzaW9ucywgdGhlbiBwaW4uCi0gbXVsdGVyIDEuNC40LWx0cy4xIOKGkiAyLjUuMCAoRG9TIENWRXMgR0hTQS00cGc0LCBHSFNBLWc1aGcsIEdIU0EtZmpnZikuIEJyZWFraW5nOiBOb2RlIGZsb29yIDEwLjE2IChhbHJlYWR5IG1ldCksIE11bHRlckVycm9yIGNvZGVzLiBTdGVwczogYnVtcCwgdmVyaWZ5IGRpc2tTdG9yYWdlL2ZpbGVGaWx0ZXIvbGltaXRzL3VwbG9hZCByb3V0ZSwgcnVuIHVwbG9hZCBzbW9rZSB0ZXN0LCB0aGVuIHBpbi4KLSBzZW12ZXIgbW9kZXJhdGUgKEdIU0EtcmZncikgaXMgdHJhbnNpdGl2ZSB2aWEgQHJlbW90aW9uLyo7IGZpeCByZXF1aXJlcyByZW1vdGlvbiA0LjErIChicmVha2luZykg4oCUIGRlZmVycmVkLgoKIyMgVW5rbm93bnMKCi0gV2hldGhlciBDbG91ZGZsYXJlIFdvcmtlciBpcyBkZXBsb3llZCBhbmQgd29ya2luZyAobm8gYWNjZXNzIHRvIENsb3VkZmxhcmUgZGFzaGJvYXJkKSDigJQgbm90IHZlcmlmaWVkLgotIFdoZXRoZXIgQ2xvdWQzRCByZW5kZXJzIHBhc3Mgd2l0aCBsb2NrZWQgdGVtcGxhdGVzIChubyBCbGVuZGVyKSDigJQgbm90IHZlcmlmaWVkLgotIFdoZXRoZXIgYXV0by1lZGl0b3Igc2lsZW5jZSB0cmltIHdvcmtzIGVuZC10by1lbmQg4oCUIG5vdCB2ZXJpZmllZC4KLSBXaGV0aGVyIDQ1cyBwb3J0cmFpdCByZW5kZXJzIHN1Y2NlZWQg4oCUIG5vdCB2ZXJpZmllZC4KLSBMYXN0IENJIHJ1biBzdGF0dXMg4oCUIG5vdCBjaGVja2VkICh3b3VsZCBuZWVkIEdpdEh1YiBBY3Rpb25zIGFjY2VzcykuCi0gV2hldGhlciBzaGFycCB3b3JrcyBhZnRlciAtLWlnbm9yZS1zY3JpcHRzIGluIENJIOKAlCBub3QgdmVyaWZpZWQuCgojIyBBdWRpdCBldmlkZW5jZSAoY29tbWFuZHMgcnVuKQoKLSBgbnBtIGluc3RhbGxgIOKGkiA0MjUgcGFja2FnZXMgYWRkZWQgaW4gMjJzICgyMDI2LTEyLTI2KQotIGBucG0gcnVuIGNoZWNrOnNraWxsc2Ag4oaSIE9LIChibGVuZGVyIDQ2ODUsIGh5cGVyZnJhbWVzIDQ3MzUsIHJlbW90aW9uIDM0MjcsIGZmbXBlZyAzNjMzIGNoYXJzKQotIGBub2RlIC0tY2hlY2tgIG9uIGFsbCBzZXJ2ZXIvY2xvdWQzZC9saWIvc2NyaXB0cy8qLm1qcyDihpIgYWxsIE9LCi0gYG5vZGUgc2NyaXB0cy9kb2N0b3IubWpzYCDihpIgdG9vbHMgcHJlc2VudCwgQ2hyb21lIGxpYnMvYnJvd3NlciBtaXNzaW5nLCAuZW52IGFic2VudAotIHNlcnZlciBzdGFydCArIGN1cmwgL2FwaS9oZWFsdGgg4oaSIG9rOnRydWUsIHByb3ZpZGVyIGdlbWluaQotIGBucG0gYXVkaXQgLS1vbWl0PWRldmAg4oaSIDkgdnVsbmVyYWJpbGl0aWVzICg1IG1vZGVyYXRlLCA0IGhpZ2gpCi0gYG5weCB0c2MgLS1ub0VtaXRgIGluIGNsb3VkM2QvZ2F0ZXdheSDihpIgbm8gZXJyb3JzCi0gZ3JlcCBUT0RPL0ZJWE1FL0hBQ0sgaW4gY29kZSDihpIgbm9uZSBmb3VuZAotIGdyZXAgc2VjcmV0cyBpbiB0cmFja2VkIGZpbGVzIOKGkiBvbmx5IHBsYWNlaG9sZGVycyBpbiBkb2NzCi0gYG5wbSBpbnN0YWxsIG11bHRlckAxLjQuNC1sdHMuMWAg4oaSIDcgdnVsbnMgKDUgbW9kZXJhdGUsIDIgaGlnaCk7IENWRS0yMDIyLTI0NDM0IGZpeGVkCi0gYG5vZGUgLS1jaGVjayBzZXJ2ZXIvaW5kZXgubWpzYCDihpIgT0sKLSBgbnBtIHRlc3RgIOKGkiAyIHBhc3MsIDEgZmFpbCAocmVuZGVyIGJsb2NrZWQgYnkgbWlzc2luZyBDaHJvbWUgbGlicyBpbiBzYW5kYm94KQotIGBweXRob24zIHlhbWwuc2FmZV9sb2FkKC5naXRodWIvd29ya2Zsb3dzL2NpLnltbClgIOKGkiBPSwo=
+# Project Status
+
+Last updated: 2026-12-26
+Last audit: 2026-12-26, mode: AUDIT
+Auditor: Buffy (Freebuff coding agent)
+
+## Summary
+
+Harrek (UI brand: Kasso) is an agentic Motion Graphics studio. The local MVP pipeline (plan → voice → build → render → edit → check → self-correct) is implemented and has run end-to-end successfully (README §9). The public/Cloudflare path and the Cloud3D/Blender path are implemented but not verified end-to-end. No automated tests exist for the main app. Estimated completion: 78%.
+
+## Health
+
+| Area | Status | Notes |
+| --- | --- | --- |
+| Architecture and source | partial | Large files (job.mjs 469 lines, image-motion.mjs 603), mixed brand rename, no lint/test scripts |
+| Missing features | partial | Cloudflare path, auto-editor, 45s portrait, reference upload, silence trim, Cloud3D render unverified |
+| Bugs | partial | Invalid Gemini model names (gemini-3.5-flash-lite), stale README brand/colors |
+| Dependencies and config | partial | 9 npm audit vulns (4 high), .env.example missing GEMINI_* vars, multer 1.x CVE |
+| Database and API | pass | No DB; file-based store; REST endpoints present and health OK |
+| Security | partial | CORS wildcard in worker, SVG served statically, no security headers, no auth on public deploy |
+| UI and UX | partial | Kasso UI present; README still says Harrek with old colors |
+| Testing and deployment | fail | No tests for main app; CI has no test/build step; Cloudflare path unverified |
+
+Finding counts: critical 0, high 2, medium 7, low 4.
+
+## Completed work
+
+- [x] Web UI (studio, library, brand) — public/index.html, public/chat.js (2026-12-26)
+- [x] REST API and job queue — server/index.mjs, server/store.mjs, server/pipeline/job.mjs (health verified 2026-12-26)
+- [x] Brain (LLM + mock + schema validation + repair) — server/brain/* (2026-12-26)
+- [x] TTS (edge-tts) + SRT/ASS subtitles — server/pipeline/tts.mjs, srt.mjs (2026-12-26)
+- [x] HyperFrames render — server/pipeline/engine-hf.mjs (2026-12-26)
+- [x] Remotion render — server/pipeline/remotion-render.mjs (2026-12-26)
+- [x] FFmpeg edit (xfade, burn-in, audio mix, loudnorm) — server/pipeline/ffmpeg.mjs (2026-12-26)
+- [x] Automated checks (15) — server/pipeline/checks.mjs (2026-12-26)
+- [x] Self-correction (revise + repair) — server/brain/index.mjs (2026-12-26)
+- [x] Contact sheet + poster — server/pipeline/ffmpeg.mjs (2026-12-26)
+- [x] Music bed generation — server/pipeline/ffmpeg.mjs (2026-12-26)
+- [x] Brand kit — brand/harrek.brandkit.json, server/pipeline/brandkit.mjs (2026-12-26)
+- [x] Motion.md generation — server/pipeline/job.mjs (2026-12-26)
+- [x] Reference video upload + contact sheet — server/index.mjs (2026-12-26)
+- [x] Docker image — Dockerfile, docker-compose.yml (2026-12-26)
+- [x] Cloudflare Worker API — deploy/cloudflare-worker.js (2026-12-26)
+- [x] Cloud3D gateway (TypeScript) — cloud3d/gateway (typecheck passed 2026-12-26)
+- [x] Skills system (16 skills + check:skills) — lib/skills.mjs, scripts/check-skills.mjs (check:skills OK 2026-12-26)
+- [x] Locked 3D shape templates (cup/bottle/box) — cloud3d/shapes.mjs (node --check OK 2026-12-26)
+- [x] npm run check:skills passes — blender 4685, hyperframes 4735, remotion 3427, ffmpeg 3633 chars (2026-12-26)
+- [x] node --check passes for all server/cloud3d/lib/scripts files (2026-12-26)
+- [x] Gateway tsc --noEmit passes (2026-12-26)
+- [x] npm audit: 9 vulns (5 moderate, 4 high) recorded (2026-12-26)
+
+## Remaining tasks
+
+- [ ] Automated tests for main app pipeline (high) — affected: server/, tests/ — smallest fix: add smoke test that starts server and hits /api/health + one job with mock provider
+- [ ] Fix multer 1.4.4 CVE (high) — affected: package.json — smallest fix: upgrade to multer 1.4.4-lts.1 or 2.x and update upload code
+- [ ] Fix invalid Gemini model names (medium) — affected: server/env.mjs defaults, cloud3d/planner.mjs — smallest fix: use real model ids (gemini-2.0-flash) or remove Gemini-first path
+- [ ] Document GEMINI_* env vars in .env.example (medium) — affected: .env.example — smallest fix: add GEMINI_API_KEY, GEMINI_MODEL, GEMINI_FALLBACK_MODEL
+- [ ] Restrict CORS in Cloudflare Worker (medium) — affected: deploy/cloudflare-worker.js — smallest fix: allowlist known origins instead of "*"
+- [ ] Block SVG upload or sanitize (medium) — affected: server/index.mjs upload filter — smallest fix: remove svg from ALLOWED_EXT or serve with content-disposition
+- [ ] Add security headers (low) — affected: server/index.mjs — smallest fix: add helmet or manual headers
+- [ ] Complete brand rename Harrek→Kasso (low) — affected: README.md, brand/harrek.brandkit.json id/handle, @harrek.motion — smallest fix: update id/handle and README
+- [ ] Verify Cloudflare path end-to-end (medium) — affected: deploy/* — needs Cloudflare account; not verified
+- [ ] Verify auto-editor silence trim end-to-end (medium) — not tested
+- [ ] Verify 45s portrait render (medium) — not tested
+- [ ] Verify reference video upload end-to-end (medium) — not tested
+- [ ] Verify Cloud3D render with locked templates (medium) — no Blender locally; not verified
+- [ ] Add silhouette guard to render_demo.py on main (medium) — local change not pushed; affected: cloud3d/demo/render_demo.py
+- [ ] Fix sharp/libvips CVEs (medium) — requires breaking upgrade to sharp 0.35.x; verify image processing still works
+- [ ] Add /api auth for public deploy (medium) — affected: server/index.mjs — needs decision on auth method
+
+## Blockers
+
+- No Blender locally to verify Cloud3D renders (needs Docker image ghcr.io/ghanom/harrek-cloud3d or RunPod).
+- Cloudflare account and GitHub token needed to verify public path.
+- CI has no test/build step, so regressions are not caught automatically.
+- Brand rename incomplete creates inconsistency between README and UI.
+
+## Next steps
+
+1. Run `npm run check:skills` and `node --check` after any change (already passing).
+2. Add a minimal smoke test for the main app and wire it into CI.
+3. Upgrade multer to fix CVE-2022-24434.
+4. Fix Gemini model names or remove Gemini-first path.
+5. Update .env.example with GEMINI_* variables.
+6. Push the missing silhouette guard to render_demo.py on main.
+
+## Unknowns
+
+- Whether Cloudflare Worker is deployed and working (no access to Cloudflare dashboard) — not verified.
+- Whether Cloud3D renders pass with locked templates (no Blender) — not verified.
+- Whether auto-editor silence trim works end-to-end — not verified.
+- Whether 45s portrait renders succeed — not verified.
+- Last CI run status — not checked (would need GitHub Actions access).
+- Whether sharp works after --ignore-scripts in CI — not verified.
+
+## Audit evidence (commands run)
+
+- `npm install` → 425 packages added in 22s (2026-12-26)
+- `npm run check:skills` → OK (blender 4685, hyperframes 4735, remotion 3427, ffmpeg 3633 chars)
+- `node --check` on all server/cloud3d/lib/scripts/*.mjs → all OK
+- `node scripts/doctor.mjs` → tools present, Chrome libs/browser missing, .env absent
+- server start + curl /api/health → ok:true, provider gemini
+- `npm audit --omit=dev` → 9 vulnerabilities (5 moderate, 4 high)
+- `npx tsc --noEmit` in cloud3d/gateway → no errors
+- grep TODO/FIXME/HACK in code → none found
+- grep secrets in tracked files → only placeholders in docs
