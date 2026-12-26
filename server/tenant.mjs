@@ -9,8 +9,11 @@ export function tenantOf(principal) {
 export function assertTenantAccess(principal, resourceTenantId) {
   const t = tenantOf(principal);
   if (!t) return false;
-  if (!resourceTenantId) return true; // unscoped (dev) resource
-  return String(t) === String(resourceTenantId);
+  // A resource without a tenant_id is never accessible through this check.
+  // Internal/unscoped resources must use a separate, explicitly guarded path.
+  if (resourceTenantId === null || resourceTenantId === undefined) return false;
+  if (String(resourceTenantId).trim() === "") return false;
+  return String(t) === String(resourceTenantId).trim();
 }
 
 export function tenantScope(req, res, next) {

@@ -243,3 +243,92 @@ test("AUTH_DISABLED works only in non-production", async () => {
 test.after(() => {
   server.close();
 });
+
+// --- Phase 3.2.1 security hardening tests ---
+
+test("JWT with correct issuer is accepted", async () => {
+  const token = signToken({ sub: "user-1", aud: "authenticated", iss: `${baseUrl}/auth/v1`, exp: futureExp() });
+  const payload = await verifyJwt(token, { fetchImpl: fetch });
+  assert.equal(payload.iss, `${baseUrl}/auth/v1`);
+});
+
+test("JWT with missing issuer is rejected", async () => {
+  const token = signToken({ sub: "user-1", aud: "authenticated", exp: futureExp() });
+  await assert.rejects(() => verifyJwt(token, { fetchImpl: fetch }), /missing issuer|issuer/);
+});
+
+test("JWT with wrong issuer is rejected", async () => {
+  const token = signToken({ sub: "user-1", aud: "authenticated", iss: "https://evil.example/auth/v1", exp: futureExp() });
+  await assert.rejects(() => verifyJwt(token, { fetchImpl: fetch }), /bad issuer|issuer/);
+});
+
+test("JWT with empty issuer is rejected", async () => {
+  const token = signToken({ sub: "user-1", aud: "authenticated", iss: "", exp: futureExp() });
+  await assert.rejects(() => verifyJwt(token, { fetchImpl: fetch }), /missing issuer|issuer/);
+});
+
+test("JWT with empty expected issuer config is rejected", async () => {
+  const token = signToken({ sub: "user-1", aud: "authenticated", iss: `${baseUrl}/auth/v1`, exp: futureExp() });
+  const prev = process.env.SUPABASE_URL;
+  delete process.env.SUPABASE_URL;
+  try {
+    await assert.rejects(() => verifyJwt(token, { fetchImpl: fetch }), /issuer not configured|issuer/);
+  } finally {
+    process.env.SUPABASE_URL = prev;
+  }
+});
+
+test("resource with no tenant_id is denied", () => {
+  const p = { tenantId: "tenant-A", role: "owner" };
+  assert.equal(assertTenantAccess(p, undefined), false);
+  assert.equal(assertTenantAccess(p, null), false);
+});
+
+test("resource with empty tenant_id is denied", () => {
+  const p = { tenantId: "tenant-A", role: "owner" };
+  assert.equal(assertTenantAccess(p, ""), false);
+  assert.equal(assertTenantAccess(p, "   "), false);
+});
+
+test("resource with mismatched tenant_id is denied", () => {
+  const p = { tenantId: "tenant-A", role: "owner" };
+  assert.equal(assertTenantAccess(p, "tenant-B"), false);
+});
+
+test("resource with matching tenant_id is allowed", () => {
+  const p = { tenantId: "tenant-A", role: "owner" };
+  assert.equal(assertTenantAccess(p, "tenant-A"), true);
+});
+
+test("normal user cannot mint a service identity with X-Tenant-Id", async () => {
+  const token = signToken({ sub: "user-1", aud: "authenticated", iss: `${baseUrl}/auth/v1`, exp: futureExp() });
+  state.validTokens.add(token);
+  state.memberships = [{ id: "m-6", user_id: "user-1", tenant_id: "tenant-A", role: "owner" }];
+  state.permissions = [];
+  const p = await resolvePrincipal(makeReq({ authorization: `Bearer ${token}`, "x-tenant-id": "tenant-A" }), opts());
+  assert.equal(p.type, "user");
+  assert.notEqual(p.role, "internal");
+  assert.equal(p.tenantId, "tenant-A");
+});
+
+test("invalid service token with user JWT does not become internal", async () => {
+  const token = signToken({ sub: "user-1", aud: "authenticated", iss: `${baseUrl}/auth/v1`, exp: futureExp() });
+  state.validTokens.add(token);
+  state.memberships = [{ id: "m-7", user_id: "user-1", tenant_id: "tenant-A", role: "member" }];
+  state.permissions = [];
+  const p = await resolvePrincipal(makeReq({ authorization: `Bearer ${token}`, "x-harrek-service-token": "wrong-secret", "x-tenant-id": "tenant-A" }), opts());
+  assert.equal(p.type, "user");
+  assert.equal(p.role, "member");
+});
+
+test("X-Tenant-Id alone cannot create a principal", async () => {
+  await assert.rejects(() => resolvePrincipal(makeReq({ "x-tenant-id": "tenant-B" }), opts()), /unauthenticated/);
+});
+
+test("AUTH_DISABLED stays disabled in production", () => {
+  process.env.AUTH_DISABLED = "1";
+  process.env.NODE_ENV = "production";
+  assert.equal(isAuthDisabled(), false);
+  delete process.env.AUTH_DISABLED;
+  process.env.NODE_ENV = "test";
+});

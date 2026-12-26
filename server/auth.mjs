@@ -85,6 +85,8 @@ export async function verifyJwt(token, opts = {}) {
     throw new Error("invalid jwt encoding");
   }
   if (!header || !header.alg) throw new Error("missing alg");
+  // The expected issuer must be configured; never accept an empty issuer/issuer config.
+  if (!supabaseUrl()) throw new Error("issuer not configured");
   // Reject 'none' and any unexpected algorithm.
   const alg = header.alg;
   const supported = ["ES256"];
@@ -112,8 +114,11 @@ export async function verifyJwt(token, opts = {}) {
 
   // Claims validation.
   const now = Math.floor((opts.now || Date.now()) / 1000);
-  const issExpected = supabaseUrl() ? `${supabaseUrl()}/auth/v1` : null;
-  if (issExpected && payload.iss && payload.iss !== issExpected) throw new Error("bad issuer");
+  const expectedUrl = supabaseUrl();
+  if (!expectedUrl) throw new Error("issuer not configured");
+  const issExpected = `${expectedUrl}/auth/v1`;
+  if (!payload.iss) throw new Error("missing issuer");
+  if (payload.iss !== issExpected) throw new Error("bad issuer");
   const aud = payload.aud;
   const audOk = aud === "authenticated" || (Array.isArray(aud) && aud.includes("authenticated"));
   if (!audOk) throw new Error("bad audience");
@@ -177,6 +182,15 @@ async function fetchPermissions(membershipId, accessToken, opts = {}) {
   return Array.isArray(rows) ? rows.map((r) => r.permission) : [];
 }
 
+function safeSecretEqual(provided, expected) {
+  if (typeof provided !== "string" || typeof expected !== "string") return false;
+  if (!provided || !expected) return false;
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
 export async function resolvePrincipal(req, opts = {}) {
   const fetchImpl = opts.fetchImpl;
   // Internal service identity.
@@ -184,11 +198,11 @@ export async function resolvePrincipal(req, opts = {}) {
   const secretHeader = req?.headers?.["x-harrek-secret"] || req?.headers?.["X-Harrek-Secret"];
   const serviceToken = opts.serviceToken !== undefined ? opts.serviceToken : cfg().serviceToken;
   const callbackSecret = opts.callbackSecret !== undefined ? opts.callbackSecret : (process.env.CALLBACK_SECRET || "");
-  if (serviceToken && serviceHeader && String(serviceHeader).trim() === serviceToken) {
+  if (safeSecretEqual(serviceHeader == null ? "" : String(serviceHeader).trim(), serviceToken)) {
     const tenantId = req?.headers?.["x-tenant-id"] || req?.headers?.["X-Tenant-Id"];
     return { type: "service", userId: null, tenantId: tenantId ? String(tenantId).trim() : null, role: "internal", permissions: [] };
   }
-  if (callbackSecret && secretHeader && String(secretHeader).trim() === callbackSecret) {
+  if (safeSecretEqual(secretHeader == null ? "" : String(secretHeader).trim(), callbackSecret)) {
     const tenantId = req?.headers?.["x-tenant-id"] || req?.headers?.["X-Tenant-Id"];
     return { type: "service", userId: null, tenantId: tenantId ? String(tenantId).trim() : null, role: "internal", permissions: [] };
   }
@@ -228,6 +242,10 @@ export async function resolvePrincipal(req, opts = {}) {
   }
 
   const role = membership.role;
+  // A user JWT can never become an internal service principal, and only known roles are allowed.
+  if (role === "internal" || !["owner", "admin", "member", "client"].includes(role)) {
+    throw new Error("invalid role");
+  }
   let permissions = [];
   if (role === "admin") {
     permissions = await fetchPermissions(membership.id, token, opts);

@@ -80,7 +80,8 @@ app.get("/api/health", (req, res) => {
 
 // Auth + tenant scope for all API routes except /api/health (registered above).
 app.use("/api", (req, res, next) => {
-  if (req.path === "/health" || req.path === "/health/") return next();
+  // Only the exact health endpoint is public; every other /api route requires auth.
+  if (req.path === "/health") return next();
   authenticate()(req, res, (err) => {
     if (err) return next(err);
     tenantScope(req, res, next);
