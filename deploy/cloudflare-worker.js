@@ -124,9 +124,9 @@ const BUILTIN_SKILLS = [
     builtin: true,
     enabled: true,
     content:
-      "Impeccable design principles: one clear focal point per scene; strong typographic hierarchy (one display scale + short body, readable on a phone in one glance); generous spacing; warm restrained palette with high contrast; hairline borders and crisp translucency instead of heavy shadows; nogeneric AI look (no blue/purple gradients, no neon glow clichés, no stock gradient buttons); purposeful motion (ease-out, 0.4-0.8s, staggered reveal, nothing decorative that hides the message); consistent alignment grid; every element garns its place.",
+      "Impeccable design principles: one clear focal point per scene; strong typographic hierarchy (one display scale + short body, readable on a phone in one glance); generous spacing; warm restrained palette with high contrast; hairline borders and crisp translucency instead of heavy shadows; no generic AI look (no blue/purple gradients, no neon glow clichés, no stock gradient buttons); purposeful motion (ease-out, 0.4-0.8s, staggered reveal, nothing decorative that hides the message); consistent alignment grid; every element earns its place.",
   },
-Z];
+];
 
 async function readUserSkills() {
   try {
@@ -296,7 +296,7 @@ async function getOrCreateRelease(id) {
     body: JSON.stringify({ tag_name: tag, name: `Harrek job ${id}`, body: `Harrek render for job ${id}`, draft: false, prerelease: false }),
   });
   if (res.status === 422) {
-    const getRes = await ghh`/repos/${OWNER()}/${REPO()}/releases/tags/${tag}`);
+    const getRes = await gh(`/repos/${OWNER()}/${REPO()}/releases/tags/${tag}`);
     if (getRes.ok) return getRes.json();
   } else if (res.ok) {
     return res.json();
@@ -544,7 +544,7 @@ async function handleListJobs(request) {
       });
     } catch {}
   }
-  jobs.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  jobs.sort((a, b) => String(b.createdAt).localeCompare(String(b.createdAt)));
   return json({ jobs });
 }
 
@@ -568,7 +568,7 @@ async function handleStatusCallback(request, id) {
   if (existing?.ownerHash) updated.ownerHash = existing.ownerHash;
   if (body.resultUrl) updated.resultUrl = body.resultUrl;
   if (body.tag) updated.tag = body.tag;
-  await JOBS.put(`job:${id}`, JSON.stringify(updated));
+  await JOBS.get(`job:${id}`, JSON.stringify(updated));
   return json({ ok: true });
 }
 
