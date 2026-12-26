@@ -7,10 +7,13 @@ import os from "node:os";
 import crypto from "node:crypto";
 import { ROOT, getConfig, toolEnv } from "./env.mjs";
 import { authenticate } from "./auth.mjs";
-import { tenantScope } from "./tenant.mjs";
+import { tenantScope, rejectClientTenantOverride } from "./tenant.mjs";
+import { rateLimitMiddleware } from "./rateLimit.mjs";
+import { recordAudit } from "./audit.mjs";
+import { validateUploads } from "./fileValidation.mjs";
 import { loadBrand, saveBrand, resetBrand, loadReferences, saveReference, BRAND_DATA_DIR } from "./pipeline/brandkit.mjs";
 import { createJobRecord, processJob } from "./pipeline/job.mjs";
-import { newJobId, saveJob, loadJob, listJobs, jobDir, JOBS_DIR, OUTPUT_FILES } from "./store.mjs";
+import { newJobId, saveJob, loadJob, listJobs, deleteJob, jobDir, JOBS_DIR, OUTPUT_FILES } from "./store.mjs";
 import { probe, contactSheet, run } from "./pipeline/ffmpeg.mjs";
 import { ASPECTS, DURATIONS, STYLES } from "./brain/schema.mjs";
 import { TEMPLATES } from "./pipeline/templates.mjs";
@@ -37,7 +40,11 @@ const ALLOWED_MIME = /^(image\/(?!svg\+xml)|video|audio)\//;
 const ALLOWED_EXT = /\.(png|jpe?g|gif|webp|mp4|mov|webm|mkv|m4v|mp3|wav|ogg|m4a|pdf|txt|md|json|csv)$/i;
 const upload = multer({
   storage: multer.diskStorage({
-    destination: (req, file, cb) => cb(null, REF_DIR),
+    destination: (req, file, cb) => {
+      const dir = path.join(REF_DIR, String(req?.tenantId || "shared").replace(/[^a-zA-Z0-9-]/g, ""));
+      fs.mkdirSync(dir, { recursive: true });
+      cb(null, dir);
+    },
     filename: (req, file, cb) => {
       const safeExt = path.extname(file.originalname || "").toLowerCase().replace(/[^.a-z0-9]/g, "").slice(0, 8) || ".bin";
       cb(null, `ref-${Date.now()}-${crypto.randomBytes(3).toString("hex")}${safeExt}`);
@@ -82,39 +89,49 @@ app.get("/api/health", (req, res) => {
 app.use("/api", (req, res, next) => {
   // Only the exact health endpoint is public; every other /api route requires auth.
   if (req.path === "/health") return next();
-  authenticate()(req, res, (err) => {
-    if (err) return next(err);
-    tenantScope(req, res, next);
+  rejectClientTenantOverride(req, res, (overrideErr) => {
+    if (overrideErr) return next(overrideErr);
+    authenticate()(req, res, (authErr) => {
+      if (authErr) return next(authErr);
+      rateLimitMiddleware()(req, res, (rlErr) => {
+        if (rlErr) return next(rlErr);
+        tenantScope(req, res, next);
+      });
+    });
   });
 });
 
 app.get("/api/brand", (req, res) => {
-  res.json({ brand: loadBrand(), references: loadReferences() });
+  res.json({ brand: loadBrand(req.tenantId), references: loadReferences(req.tenantId) });
 });
 
-app.put("/api/brand", (req, res) => {
+app.put("/api/brand", async (req, res) => {
   try {
-    const brand = saveBrand(req.body || {});
-    res.json({ brand, references: loadReferences() });
+    const brand = saveBrand(req.body || {}, req.tenantId);
+    await recordAudit(req, { action: "brand_kit.updated", resourceType: "brand_kit", resourceId: req.tenantId });
+    res.json({ brand, references: loadReferences(req.tenantId) });
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
 });
 
-app.post("/api/brand/reset", (req, res) => {
-  res.json({ brand: resetBrand(), references: loadReferences() });
+app.post("/api/brand/reset", async (req, res) => {
+  const brand = resetBrand(req.tenantId);
+  await recordAudit(req, { action: "brand_kit.reset", resourceType: "brand_kit", resourceId: req.tenantId });
+  res.json({ brand, references: loadReferences(req.tenantId) });
 });
 
-app.post("/api/references", (req, res) => {
+app.post("/api/references", async (req, res) => {
   const description = String(req.body?.description || "").replace(/\s+/g, " ").trim().slice(0, 600);
   if (description.length < 3) return res.status(400).json({ error: "الوصف قصير جداً" });
-  const ref = { id: crypto.randomBytes(4).toString("hex"), createdAt: new Date().toISOString(), description, kind: "text" };
-  saveReference(ref);
-  res.json({ reference: ref, references: loadReferences() });
+  const ref = { id: crypto.randomBytes(4).toString("hex"), createdAt: new Date().toISOString(), description, kind: "text", tenantId: req.tenantId };
+  saveReference(ref, req.tenantId);
+  await recordAudit(req, { action: "reference.added", resourceType: "reference", resourceId: ref.id });
+  res.json({ reference: ref, references: loadReferences(req.tenantId) });
 });
 
 app.get("/api/jobs", (req, res) => {
-  const jobs = listJobs().map((j) => ({
+  const jobs = listJobs(req.tenantId).map((j) => ({
     id: j.id,
     createdAt: j.createdAt,
     status: j.status,
@@ -144,6 +161,11 @@ app.post("/api/jobs", upload.any(), async (req, res) => {
       const files = req.files || [];
       const refFile = files.find((f) => f.fieldname === "referenceVideo");
       const attachments = files.filter((f) => f.fieldname === "attachments");
+      const fileCheck = validateUploads(files);
+      if (!fileCheck.ok) {
+        files.forEach((f) => { try { fs.unlinkSync(f.path); } catch {} });
+        return res.status(400).json({ error: fileCheck.error });
+      }
       if (brief.length < 4) {
         files.forEach((f) => { try { fs.unlinkSync(f.path); } catch {} });
         return res.status(400).json({ error: "اكتب وصفاً قصيراً للفيديو (4 أحرف على الأقل)." });
@@ -167,9 +189,9 @@ app.post("/api/jobs", upload.any(), async (req, res) => {
         sheet: sheetOk ? sheetName : null,
         createdAt: new Date().toISOString(),
       };
-      saveReference({ id, createdAt: new Date().toISOString(), kind: "video", description: String(body.reference || "").trim().slice(0, 600) || `فيديو مرجعي: ${referenceFile.originalName}`, video: referenceFile });
+      saveReference({ id, createdAt: new Date().toISOString(), kind: "video", tenantId: req.tenantId, description: String(body.reference || "").trim().slice(0, 600) || `فيديو مرجعي: ${referenceFile.originalName}`, video: referenceFile }, req.tenantId);
     } else if (String(body.reference || "").trim().length >= 3) {
-      saveReference({ id: crypto.randomBytes(4).toString("hex"), createdAt: new Date().toISOString(), kind: "text", description: String(body.reference).trim().slice(0, 600) });
+      saveReference({ id: crypto.randomBytes(4).toString("hex"), createdAt: new Date().toISOString(), kind: "text", tenantId: req.tenantId, description: String(body.reference).trim().slice(0, 600) }, req.tenantId);
     }
 
     const attachmentList = attachments.map((f) => ({
@@ -185,6 +207,7 @@ app.post("/api/jobs", upload.any(), async (req, res) => {
 
     const id = newJobId();
     const record = createJobRecord({
+      tenantId: req.tenantId,
       id,
       brief,
       duration: Number(body.duration) || 30,
@@ -201,18 +224,27 @@ app.post("/api/jobs", upload.any(), async (req, res) => {
       attachments: attachmentList,
     });
     saveJob(record);
+    await recordAudit(req, { action: "job.created", resourceType: "job", resourceId: id });
     enqueue(record);
     res.status(201).json({ id, job: record });
   } catch (err) {
-    files.forEach((f) => { try { fs.unlinkSync(f.path); } catch {} });
+    (req.files || []).forEach((f) => { try { fs.unlinkSync(f.path); } catch {} });
     res.status(500).json({ error: err.message });
   }
 });
 
 app.get("/api/jobs/:id", (req, res) => {
-  const job = loadJob(req.params.id);
+  const job = loadJob(req.params.id, req.tenantId);
   if (!job) return res.status(404).json({ error: "job not found" });
   res.json({ job });
+});
+
+app.delete("/api/jobs/:id", async (req, res) => {
+  const job = loadJob(req.params.id, req.tenantId);
+  if (!job) return res.status(404).json({ error: "job not found" });
+  deleteJob(req.params.id, req.tenantId);
+  await recordAudit(req, { action: "job.deleted", resourceType: "job", resourceId: req.params.id });
+  res.json({ ok: true });
 });
 
 app.use("/media", authenticate(), tenantScope);
@@ -221,8 +253,10 @@ app.get("/media/:id/:file", (req, res) => {
   const { id, file } = req.params;
   const allowed = new Set([...Object.values(OUTPUT_FILES), "pipeline.log", "reference.json"]);
   if (!allowed.has(file)) return res.status(404).end();
+  const job = loadJob(id, req.tenantId);
+  if (!job) return res.status(404).end();
   try {
-    const p = path.join(jobDir(id), file);
+    const p = path.join(jobDir(id, req.tenantId), file);
     if (!fs.existsSync(p)) return res.status(404).end();
     res.setHeader("Content-Disposition", `attachment; filename="${file}"`);
     res.sendFile(p);

@@ -93,7 +93,7 @@ function cleanupJobs() {
   }
   for (const name of createdReferenceIds) {
     try {
-      fs.rmSync(path.join(ROOT, "data", "references", name), { force: true });
+      fs.rmSync(path.join(ROOT, "data", "references", "00000000-0000-0000-0000-000000000000", name), { force: true });
     } catch {
       /* ignore */
     }

@@ -4,7 +4,23 @@ import path from "node:path";
 import { ROOT } from "../env.mjs";
 
 const DEFAULT_KIT_PATH = path.join(ROOT, "brand", "harrek.brandkit.json");
+const DEFAULT_TENANT = "00000000-0000-0000-0000-000000000000";
 export const BRAND_DATA_DIR = path.join(ROOT, "data");
+
+function safeTenant(tenantId) {
+  const t = String(tenantId || DEFAULT_TENANT).trim();
+  if (!/^[a-zA-Z0-9-]{1,80}$/.test(t)) throw new Error("invalid tenant id");
+  return t;
+}
+
+function tenantDir(tenantId) {
+  const dir = path.join(BRAND_DATA_DIR, "tenants", safeTenant(tenantId));
+  fs.mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+export function brandKitPath(tenantId) { return path.join(tenantDir(tenantId), "brand.json"); }
+export function referencesPath(tenantId) { return path.join(tenantDir(tenantId), "references.json"); }
 export const CUSTOM_KIT_PATH = path.join(BRAND_DATA_DIR, "brand.json");
 export const REFERENCES_PATH = path.join(BRAND_DATA_DIR, "references.json");
 
@@ -12,11 +28,12 @@ export function defaultBrand() {
   return JSON.parse(fs.readFileSync(DEFAULT_KIT_PATH, "utf8"));
 }
 
-export function loadBrand() {
+export function loadBrand(tenantId) {
   const base = defaultBrand();
+  const customPath = brandKitPath(tenantId);
   try {
-    if (fs.existsSync(CUSTOM_KIT_PATH)) {
-      const custom = JSON.parse(fs.readFileSync(CUSTOM_KIT_PATH, "utf8"));
+    if (fs.existsSync(customPath)) {
+      const custom = JSON.parse(fs.readFileSync(customPath, "utf8"));
       return {
         ...base,
         ...custom,
@@ -33,9 +50,9 @@ export function loadBrand() {
   return { ...base, isCustom: false };
 }
 
-export function saveBrand(patch) {
+export function saveBrand(patch, tenantId) {
   const base = defaultBrand();
-  const current = loadBrand();
+  const current = loadBrand(tenantId);
   const hex = /^#[0-9a-fA-F]{6}$/;
   const colors = { ...current.colors };
   for (const k of ["bg", "primary", "secondary", "accent", "text", "muted"]) {
@@ -58,35 +75,39 @@ export function saveBrand(patch) {
     },
     rules,
   };
-  fs.mkdirSync(BRAND_DATA_DIR, { recursive: true });
-  fs.writeFileSync(CUSTOM_KIT_PATH, JSON.stringify(next, null, 2));
-  return loadBrand();
+  const customPath = brandKitPath(tenantId);
+  fs.mkdirSync(path.dirname(customPath), { recursive: true });
+  fs.writeFileSync(customPath, JSON.stringify(next, null, 2));
+  return loadBrand(tenantId);
 }
 
-export function resetBrand() {
+export function resetBrand(tenantId) {
   try {
-    if (fs.existsSync(CUSTOM_KIT_PATH)) fs.unlinkSync(CUSTOM_KIT_PATH);
+    const customPath = brandKitPath(tenantId);
+    if (fs.existsSync(customPath)) fs.unlinkSync(customPath);
   } catch {
     /* ignore */
   }
-  return loadBrand();
+  return loadBrand(tenantId);
 }
 
 // ---------- references (video or text) ----------
-export function loadReferences() {
+export function loadReferences(tenantId) {
   try {
-    if (fs.existsSync(REFERENCES_PATH)) return JSON.parse(fs.readFileSync(REFERENCES_PATH, "utf8"));
+    const p = referencesPath(tenantId);
+    if (fs.existsSync(p)) return JSON.parse(fs.readFileSync(p, "utf8"));
   } catch {
     /* ignore */
   }
   return [];
 }
 
-export function saveReference(ref) {
-  const refs = loadReferences();
+export function saveReference(ref, tenantId) {
+  const refs = loadReferences(tenantId);
   refs.unshift(ref);
-  fs.mkdirSync(BRAND_DATA_DIR, { recursive: true });
-  fs.writeFileSync(REFERENCES_PATH, JSON.stringify(refs.slice(0, 30), null, 2));
+  const p = referencesPath(tenantId);
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, JSON.stringify(refs.slice(0, 30), null, 2));
   return refs;
 }
 

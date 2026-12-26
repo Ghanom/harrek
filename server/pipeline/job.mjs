@@ -40,7 +40,7 @@ function persist(job, jd) {
 
 function logger(job, jd) {
   return (msg) => {
-    appendLog(job.id, msg);
+    appendLog(job.id, msg, job.tenantId);
     job.activity = String(msg).slice(0, 240);
   };
 }
@@ -64,6 +64,7 @@ export function createJobRecord(input) {
   const now = new Date().toISOString();
   return {
     id: input.id,
+    tenantId: input.tenantId || null,
     createdAt: now,
     updatedAt: now,
     status: "queued",
@@ -127,8 +128,8 @@ async function deliverArtifacts({ job, jd, options, storyboard, tts, log }) {
 
 export async function processJob(job) {
   const cfg = getConfig();
-  const brand = loadBrand();
-  const jd = ensureJobDir(job.id);
+  const brand = loadBrand(job.tenantId);
+  const jd = ensureJobDir(job.id, job.tenantId);
   const log = logger(job, jd);
   job.status = "running";
   job.steps = makeSteps();
