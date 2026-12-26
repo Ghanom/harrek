@@ -1,0 +1,26 @@
+{
+  "title": "Render test",
+  "music": { "bpm": 104, "mood": "energetic" },
+  "scenes": [
+    {
+      "role": "hook",
+      "template": "kinetic_text",
+      "headline": "اختبار",
+      "subtext": "تجربة رندر",
+      "badge": "TEST",
+      "items": [],
+      "narration": "",
+      "duration": 2
+    },
+    {
+      "role": "cta",
+      "template": "result_cta",
+      "headline": "نتيجة",
+      "subtext": "تم",
+      "cta": "ابدأ",
+      "items": [],
+      "narration": "",
+      "duration": 2
+    }
+  ]
+}
