@@ -1,8 +1,8 @@
 # Project Status
 
 Last updated: 2026-12-26
-Last audit: 2026-12-26, mode: AUDIT
-Last phase: Phase 2 (branch) — sharp 0.33.5 -> 0.35.6 upgrade with image regression tests (2026-12-26)
+Last audit: 2026-12-26, mode: MERGE
+Last phase: Phase 2.1 controlled merge — sharp, worker-security, render-tests, cloud3d-verify merged into main (2026-12-26)
 Auditor / implementer: Buffy (Freebuff coding agent)
 
 ## Summary
@@ -60,7 +60,7 @@ Finding counts after Phase 1: critical 0, high 1, medium 6, low 4. After Phase 2
 
 ## Remaining tasks
 
-- [x] Upgrade sharp 0.33.5 → 0.35.6 (high) — Phase 2 branch phase2/sharp-0.35.6: sharp bumped to ^0.35.6 (libvips 8.18.8); image-processing regression tests added (tests/image-sharp.test.mjs, 10 pass); audit 6 (5 moderate, 1 high: sharp) -> 5 (5 moderate, 0 high). Sharp high gone. Not yet merged to main.
+- [x] Upgrade sharp 0.33.5 → 0.35.6 (high) — MERGED into main (Phase 2.1): sharp ^0.35.6 (libvips 8.18.8); tests/image-sharp.test.mjs 10 pass; audit 5 moderate / 0 high. Merge commit 7fe27cb.
 - [ ] Reduce the 5 moderate semver/Remotion advisories (moderate) — needs a Remotion 4.1+ upgrade; inspect changelog and run a render before adopting.
 - [ ] Fix CORS wildcard in Cloudflare Worker (medium) — deploy/cloudflare-worker.js; allowlist known origins.
 - [ ] Block SVG upload or serve it with content-disposition (medium) — server/index.mjs ALLOWED_EXT filter.
@@ -290,3 +290,17 @@ Unverified (and why):
 - cloud3d/test/check-ffprobe.py (new)
 - .github/workflows/test-cloud3d-render.yml (new)
 - PROJECT_STATUS.md (this section)
+
+## Phase 2.1 controlled merge (2026-12-26)
+
+All four Phase 2 branches merged into main in order: sharp, worker-security, render-tests, cloud3d-verify. Main HEAD: 76eda1af88ba84f75b6f5fa1bf50ac7db90a1018. Merge report: docs/PHASE2_MERGE_REPORT.md.
+
+- npm test: 26/26 pass (10 sharp + 13 worker-security + 3 smoke).
+- check:skills: OK.
+- node --check: all server/*.mjs and deploy/cloudflare-worker.js pass.
+- cloud3d/test/shapes.test.mjs: 30/30 pass.
+- tests/render/ffmpeg.test.mjs: 1/1 pass (local).
+- tests/render/remotion, hyperframes, e2e: blocked locally by missing chromium system libs; passing in CI run 51943856180.
+- npm audit --omit=dev: 5 moderate (semver ReDoS in Remotion chain), 0 high. Tested fix on branch phase2/remotion-semver (commit 2fd325d8e7d24339b4c6ef18a132058223545e52): audit 0, tests pass.
+- Security code review: production origins in ALLOWED_ORIGINS; SVG/active types rejected; media job IDs validated; no error leakage; no secrets committed.
+- Production Cloudflare Worker not tested (no account). Cloud3D GPU/RunPod paths unverified.
