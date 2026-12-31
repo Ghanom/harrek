@@ -42,8 +42,11 @@ const attachments = (Array.isArray(input.attachments) ? input.attachments : []).
   return { ...a, localPath: localPath && fs.existsSync(localPath) ? localPath : null };
 });
 
+const RUNNER_TENANT_ID = "00000000-0000-0000-0000-000000000000";
+
 const job = createJobRecord({
   id: jobId,
+  tenantId: RUNNER_TENANT_ID,
   brief: input.brief,
   duration: Number(input.duration) || 30,
   aspect: input.aspect || "portrait",
@@ -142,7 +145,7 @@ async function uploadRelease() {
   if (!release) return null;
 
   const uploadUrl = release.upload_url.replace(/\{.*\}$/, "");
-  const jd = jobDir(job.id);
+  const jd = jobDir(job.id, job.tenantId);
   const filesToUpload = Object.values(OUTPUT_FILES).filter((f) => fs.existsSync(path.join(jd, f)));
   for (const f of filesToUpload) {
     const filePath = path.join(jd, f);
@@ -186,7 +189,7 @@ await callback({
 
 // write a final summary file
 try {
-  fs.writeFileSync(path.join(jobDir(job.id), "runner-result.json"), JSON.stringify({ status: result.status, tag, resultUrl, finishedAt: new Date().toISOString() }, null, 2));
+  fs.writeFileSync(path.join(jobDir(job.id, job.tenantId), "runner-result.json"), JSON.stringify({ status: result.status, tag, resultUrl, finishedAt: new Date().toISOString() }, null, 2));
 } catch {}
 
 if (result.status !== "done") {
