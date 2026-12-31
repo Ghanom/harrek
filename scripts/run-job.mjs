@@ -90,6 +90,11 @@ async function callback(payload) {
 
 await callback({ id: job.id, status: "queued", job });
 
+// Report the running transition explicitly so the worker observes
+// queued -> running before processing begins.
+job.status = "running";
+await callback({ id: job.id, status: "running", job });
+
 // ---------- run pipeline ----------
 let result = job;
 try {
@@ -106,95 +111,4 @@ console.log(`[harrek-runner] pipeline finished: ${result.status}`);
 const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
 const repo = process.env.GITHUB_REPOSITORY; // owner/repo
 const tag = `job-${job.id}`;
-const releaseName = `Harrek job ${job.id}`;
-
-async function ghApi(pathname, opts = {}) {
-  const res = await fetch(`https://api.github.com${pathname}`, {
-    ...opts,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28",
-      ...(opts.headers || {}),
-    },
-  });
-  return res;
-}
-
-async function uploadRelease() {
-  if (!token || !repo) {
-    console.warn("[harrek-runner] no GITHUB_TOKEN/GITHUB_REPOSITORY; skipping release upload");
-    return null;
-  }
-  // create or get release
-  let release = null;
-  let createRes = await ghApi(`/repos/${repo}/releases`, {
-    method: "POST",
-    body: JSON.stringify({ tag_name: tag, name: releaseName, body: `Harrek render for job ${job.id}`, draft: false, prerelease: false }),
-  });
-  if (createRes.status === 422) {
-    // already exists
-    const getRes = await ghApi(`/repos/${repo}/releases/tags/${tag}`);
-    if (getRes.ok) release = await getRes.json();
-  } else if (createRes.ok) {
-    release = await createRes.json();
-  } else {
-    console.warn(`[harrek-runner] release create failed: ${createRes.status} ${await createRes.text()}`);
-    return null;
-  }
-  if (!release) return null;
-
-  const uploadUrl = release.upload_url.replace(/\{.*\}$/, "");
-  const jd = jobDir(job.id, job.tenantId);
-  const filesToUpload = Object.values(OUTPUT_FILES).filter((f) => fs.existsSync(path.join(jd, f)));
-  for (const f of filesToUpload) {
-    const filePath = path.join(jd, f);
-    const stat = fs.statSync(filePath);
-    const uploadRes = await fetch(`${uploadUrl}?name=${encodeURIComponent(f)}`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/octet-stream",
-        "Content-Length": String(stat.size),
-      },
-      body: fs.createReadStream(filePath),
-      duplex: "half",
-    });
-    if (!uploadRes.ok) {
-      console.warn(`[harrek-runner] upload ${f} failed: ${uploadRes.status} ${await uploadRes.text()}`);
-    } else {
-      console.log(`[harrek-runner] uploaded ${f} (${stat.size} bytes)`);
-    }
-  }
-  return release;
-}
-
-let release = null;
-if (result.status === "done") {
-  release = await uploadRelease();
-}
-
-const owner = repo ? repo.split("/")[0] : "";
-const resultUrl = (release && repo)
-  ? `https://github.com/${repo}/releases/download/${tag}/final.mp4`
-  : null;
-
-await callback({
-  id: job.id,
-  status: result.status,
-  job: result,
-  resultUrl,
-  tag,
-});
-
-// write a final summary file
-try {
-  fs.writeFileSync(path.join(jobDir(job.id, job.tenantId), "runner-result.json"), JSON.stringify({ status: result.status, tag, resultUrl, finishedAt: new Date().toISOString() }, null, 2));
-} catch {}
-
-if (result.status !== "done") {
-  console.error(`[harrek-runner] FAILED: ${result.error || "unknown"}`);
-  process.exit(1);
-}
-console.log(`[harrek-runner] DONE. resultUrl=${resultUrl}`);
-process.exit(0);
+const releaseName = `Harrek job ${job.id}
