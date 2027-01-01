@@ -99,9 +99,12 @@ export async function xfadeMaster({ clips, scenes, out, width, height, fps, bg =
   } else {
     let prev = "v0";
     for (let i = 1; i < n; i++) {
-      const td = scenes[i].transition.duration;
-      const offset = Math.max(0, scenes[i].start - td);
-      const type = XFADE[scenes[i].transition.type] || "fade";
+      const rawTd = scenes[i]?.transition?.duration;
+      const td = Number.isFinite(rawTd) ? Math.max(0, rawTd) : 0;
+      const rawStart = scenes[i]?.start;
+      const start = Number.isFinite(rawStart) ? rawStart : 0;
+      const offset = Math.max(0, start - td);
+      const type = XFADE[scenes[i]?.transition?.type] || "fade";
       const label = i === n - 1 ? "vout" : `x${i}`;
       fc.push(`[${prev}][v${i}]xfade=transition=${type}:duration=${td.toFixed(3)}:offset=${offset.toFixed(3)}[${label}]`);
       prev = label;

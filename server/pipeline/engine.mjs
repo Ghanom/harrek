@@ -19,7 +19,7 @@ export class RenderError extends Error {
 export function renderDuration(scene, isFirst) {
   return engineOf(scene.template) === "hyperframes"
     ? hfRenderDuration(scene, isFirst)
-    : Number((scene.frames / 30 + (isFirst ? 0 : scene.transition.duration)).toFixed(3));
+    : Number((scene.frames / 30 + (isFirst ? 0 : Math.max(0, Number(scene?.transition?.duration) || 0))).toFixed(3));
 }
 
 function ensureRemotionAssets() {
@@ -111,7 +111,7 @@ export async function renderScenes({ storyboard, options, brand, jobDir, log = (
     ensureRemotionAssets();
     const jobs = remotionScenes.map(({ s, i }) => {
       const clipPath = path.join(clipsDir, `${s.id}_${s.template}_h264.mp4`);
-      const renderDuration = Number((s.frames / 30 + (i === 0 ? 0 : s.transition.duration)).toFixed(3));
+      const renderDuration = Number((s.frames / 30 + (i === 0 ? 0 : Math.max(0, Number(s?.transition?.duration) || 0))).toFixed(3));
       return {
         id: s.id,
         template: s.template,

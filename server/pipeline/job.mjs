@@ -40,7 +40,7 @@ function persist(job, jd) {
 
 function logger(job, jd) {
   return (msg) => {
-    appendLog(job.id, msg);
+    appendLog(job.id, msg, job.tenantId);
     job.activity = String(msg).slice(0, 240);
   };
 }
@@ -64,6 +64,9 @@ export function createJobRecord(input) {
   const now = new Date().toISOString();
   return {
     id: input.id,
+    tenantId: input.tenantId || null,
+    projectId: input.projectId || null,
+    template: input.template || input.template_id || null,
     createdAt: now,
     updatedAt: now,
     status: "queued",
@@ -90,6 +93,8 @@ export function createJobRecord(input) {
       reference: input.reference,
       referenceFile: input.referenceFile || null,
       attachments: input.attachments || [],
+      template: input.template || input.template_id || null,
+      projectId: input.projectId || null,
     },
     provider: null,
     model: null,
@@ -128,7 +133,7 @@ async function deliverArtifacts({ job, jd, options, storyboard, tts, log }) {
 export async function processJob(job) {
   const cfg = getConfig();
   const brand = loadBrand();
-  const jd = ensureJobDir(job.id);
+  const jd = ensureJobDir(job.id, job.tenantId);
   const log = logger(job, jd);
   job.status = "running";
   job.steps = makeSteps();
@@ -301,7 +306,7 @@ export async function processJob(job) {
             for (let i = 0; i < storyboard.scenes.length; i++) {
               const s = storyboard.scenes[i];
               if (s.template === "ai_scene" && !s.html) {
-                const dur = Number((s.frames / 30 + (i === 0 ? 0 : s.transition.duration)).toFixed(3));
+                const dur = Number((s.frames / 30 + (i === 0 ? 0 : Math.max(0, Number(s?.transition?.duration) || 0))).toFixed(3));
                 s.html = fallbackSceneHtml({ scene: s, options, duration: dur, index: i });
               }
             }
@@ -314,7 +319,7 @@ export async function processJob(job) {
               const r = writeHfComposition({ scene: s, storyboard, options, brand, jobDir: jd, index: i, total: storyboard.scenes.length });
               manifest.scenes.push({ id: s.id, template: s.template, generator: isAiScene(s) ? "ai" : "template", engine, source: path.relative(jd, path.join(r.dir, "index.html")), renderDuration: r.dur });
             } else {
-              manifest.scenes.push({ id: s.id, template: s.template, generator: "template", engine, source: "remotion/templates + remotion/Scene.tsx", renderDuration: Number((s.frames / 30 + (i === 0 ? 0 : s.transition.duration)).toFixed(3)) });
+              manifest.scenes.push({ id: s.id, template: s.template, generator: "template", engine, source: "remotion/templates + remotion/Scene.tsx", renderDuration: Number((s.frames / 30 + (i === 0 ? 0 : Math.max(0, Number(s?.transition?.duration) || 0))).toFixed(3)) });
             }
           });
           manifest.templateMap = Object.fromEntries(Object.entries(TEMPLATES).map(([k, v]) => [k, v.engine]));

@@ -139,7 +139,8 @@ export async function generateAllScenes({ storyboard, options, brand, reference,
   if (!jobs.length) return { generated: 0, failed: [] };
   const durOf = (s, isFirst) => {
     const base = s.frames / 30;
-    return Number((base + (isFirst ? 0 : s.transition.duration)).toFixed(3));
+    const td = Math.max(0, Number(s?.transition?.duration) || 0);
+    return Number((base + (isFirst ? 0 : td)).toFixed(3));
   };
   const parallel = Math.max(1, Math.min(jobs.length, Number(process.env.HARREK_SCENE_PARALLEL) || 2));
   let cursor = 0;

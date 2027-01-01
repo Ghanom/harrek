@@ -18,7 +18,8 @@ function escHtml(s) {
 
 export function hfRenderDuration(scene, isFirst) {
   const base = scene.frames / 30;
-  return Number((base + (isFirst ? 0 : scene.transition.duration)).toFixed(3));
+  const td = Math.max(0, Number(scene?.transition?.duration) || 0);
+  return Number((base + (isFirst ? 0 : td)).toFixed(3));
 }
 
 /** Writes build/hf/<sceneId>/index.html (+ gsap + fonts) and returns the directory. */

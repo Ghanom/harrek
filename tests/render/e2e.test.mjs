@@ -6,6 +6,7 @@ import { createJobRecord, processJob } from "../../server/pipeline/job.mjs";
 import { probe } from "../../server/pipeline/ffmpeg.mjs";
 
 const ROOT = process.cwd();
+const TENANT = "e2e-test-tenant";
 
 test("end-to-end job produces a real final MP4", async () => {
   process.env.NO_REMOTE = "1";
@@ -16,6 +17,7 @@ test("end-to-end job produces a real final MP4", async () => {
   const id = `e2e-${Date.now()}`;
   const job = createJobRecord({
     id,
+    tenantId: TENANT,
     brief: "render test",
     duration: 4,
     aspect: "portrait",
@@ -39,7 +41,7 @@ test("end-to-end job produces a real final MP4", async () => {
   const result = await processJob(job);
   assert.equal(result.status, "done", result.error || "job not done");
 
-  const jd = path.join(ROOT, "data", "jobs", id);
+  const jd = path.join(ROOT, "data", "jobs", TENANT, id);
   const finalPath = path.join(jd, "final.mp4");
   assert.ok(fs.existsSync(finalPath) && fs.statSync(finalPath).size > 0, "final.mp4 missing/empty");
 

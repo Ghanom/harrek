@@ -197,27 +197,34 @@ export function normalizeStoryboard(raw, opts) {
     };
   });
 
-  const minFrames = 2 * fps;
-  const weights = scenes0.map((s, i) => (Number.isFinite(s.duration) && s.duration > 0 ? s.duration : opts.duration / scenes0.length));
-  const wSum = weights.reduce((a, b) => a + b, 0);
+  // Keep the 2s-per-scene floor only when the total duration can support it;
+  // otherwise shrink the floor so short renders (and short clips) never produce
+  // negative frame counts for the trailing scenes.
+  const n = scenes0.length;
+  const minFrames = Math.max(1, Math.min(2 * fps, Math.floor(totalFrames / Math.max(1, n))));
+  const weights = scenes0.map((s, i) => (Number.isFinite(s.duration) && s.duration > 0 ? s.duration : opts.duration / n));
+  const wSum = weights.reduce((a, b) => a + b, 0) || 1;
   let frames = weights.map((w) => Math.max(minFrames, Math.round((w / wSum) * totalFrames)));
   let diff = totalFrames - frames.reduce((a, b) => a + b, 0);
+  // Distribute the remaining frame difference one frame at a time, never pushing
+  // any scene below minFrames, so trailing scenes never go negative.
   let guard = 0;
-  while (diff !== 0 && guard++ < 5000) {
-    let idx = -1;
-    let best = Infinity;
-    for (let i = 0; i < frames.length; i++) {
-      if (diff < 0 && frames[i] <= minFrames) continue;
-      if (frames[i] < best) {
-        best = frames[i];
-        idx = i;
-      }
+  while (diff !== 0 && guard++ < 100000) {
+    if (diff > 0) {
+      let idx = 0, best = Infinity;
+      for (let i = 0; i < n; i++) if (frames[i] < best) { best = frames[i]; idx = i; }
+      frames[idx] += 1;
+      diff -= 1;
+    } else {
+      let idx = -1, best = -Infinity;
+      for (let i = 0; i < n; i++) if (frames[i] > minFrames && frames[i] > best) { best = frames[i]; idx = i; }
+      if (idx === -1) break;
+      frames[idx] -= 1;
+      diff += 1;
     }
-    if (idx === -1) break;
-    frames[idx] += diff > 0 ? 1 : -1;
-    diff += diff > 0 ? -1 : 1;
   }
-  if (diff !== 0) frames[frames.length - 1] += diff;
+  // Final safety: clamp any non-positive frame count up to minFrames.
+  for (let i = 0; i < n; i++) if (!Number.isFinite(frames[i]) || frames[i] < 1) frames[i] = Math.max(1, minFrames);
 
   const trimNarration = (text, max) => {
     const t = String(text || "").trim();
@@ -237,7 +244,13 @@ export function normalizeStoryboard(raw, opts) {
     const startFrame = cursor;
     cursor += frames[i];
     const duration = frames[i] / fps;
-    const td = Math.min(Math.max(0.25, Math.min(0.6, s.transition.duration)), duration / 3);
+    const rawTd = Number(s.transition.duration);
+    const safeRaw = Number.isFinite(rawTd) ? rawTd : 0.45;
+    const capped = Math.min(0.6, Math.max(0.25, safeRaw));
+    const maxTd = Math.max(0, duration / 3);
+    const floored = Math.max(0, Math.min(capped, maxTd));
+    // Avoid tiny/near-zero transitions that produce invalid xfade durations.
+    const td = floored < 0.05 ? 0 : floored;
     return {
       ...s,
       narration: trimNarration(s.narration, Math.max(8, narrationLimit(duration))),
