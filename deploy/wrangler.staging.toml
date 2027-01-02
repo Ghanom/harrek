@@ -1,0 +1,46 @@
+# Cloudflare Worker B (Harrek) — STAGING ONLY.
+# Do NOT use this file for Production. Production uses deploy/wrangler.toml.
+# Worker name is staging-only; bindings point at staging KV and staging Durable Objects.
+name = "harrek-worker-b-staging"
+main = "cloudflare-worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+GITHUB_OWNER = "Ghanom"
+GITHUB_REPO = "harrek"
+WORKFLOW_FILE = "render-staging.yml"
+WORKFLOW_FILE_3D = "render3d.yml"
+WORKFLOW_REF = "fix/phase-3.20.11-runner"
+OPENROUTER_MODEL = "meta/muse-ember-1.1:free"
+OPENROUTER_FALLBACK_MODEL = "z-ai/glm-5.3:free"
+ALLOWED_ORIGINS = "http://localhost:3000,http://127.0.0.1:3000"
+SUPABASE_URL = "https://oyjdlhfqojpuizrakrbr.supabase.co"
+SUPABASE_ANON_KEY = "sb_publishable_7kU99rTtmLmyoy-bjyUNtQ_1HM08Ray"
+HARREK_DO_COORDINATION_ENABLED = "true"
+
+# Staging KV namespace for job state and rate limits.
+[[kv_namespaces]]
+binding = "JOBS"
+id = "a2b553d0334c4c03abc20204ed464adf"
+preview_id = "a2b553d0334c4c03abc20204ed464adf"
+
+# Staging Durable Objects (SQLite-backed, Workers Free plan).
+[[durable_objects.bindings]]
+name = "IDEMPOTENCY_COORDINATOR"
+class_name = "IdempotencyCoordinator"
+
+[[durable_objects.bindings]]
+name = "JOB_COORDINATOR"
+class_name = "JobCoordinator"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["IdempotencyCoordinator", "JobCoordinator"]
+
+# Secrets (set with `wrangler secret put`, never in this file):
+#   GITHUB_TOKEN     PAT with repo + workflow scope (staging-only if dispatch testing is needed)
+#   CALLBACK_SECRET  shared with GitHub Actions
+#   SUPABASE_MEDIA_SERVICE_KEY  (secret) service role key for private media bucket
+# Optional var:
+#   MEDIA_BACKEND    github (default) or supabase

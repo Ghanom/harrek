@@ -101,6 +101,11 @@ on:
         required: false
         type: string
         default: ""
+      mediaBackend:
+        description: "Media backend (github or supabase)"
+        required: false
+        type: string
+        default: "github"
 
 permissions:
   contents: write
@@ -164,6 +169,8 @@ jobs:
           if (!Number.isFinite(duration) || duration < 1 || duration > 120) { console.error("invalid duration"); process.exit(1); }
           const language = String(input.language || "ar");
           if (!["ar","fr","en"].includes(language)) { console.error("invalid language"); process.exit(1); }
+          const mediaBackend = String(input.mediaBackend || "github");
+          if (!["github", "supabase"].includes(mediaBackend)) { console.error("invalid mediaBackend"); process.exit(1); }
           const boolFields = ["voice","subtitles","music","autoEditor","reverse"];
           for (const f of boolFields) {
             const v = String(input[f] ?? "");
@@ -182,6 +189,7 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           CALLBACK_URL: ${{ vars.CALLBACK_URL }}
           CALLBACK_SECRET: ${{ secrets.CALLBACK_SECRET }}
+          MEDIA_BACKEND: ${{ inputs.mediaBackend }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: node scripts/run-job.mjs

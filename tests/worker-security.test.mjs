@@ -187,12 +187,24 @@ test("worker: media route rejects disallowed file", async () => {
   assert.equal(res.status, 404);
 });
 
-test("worker: media route redirects for valid id and file", async () => {
+async function sha256Hex(str) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function seedJob(env, id, ownerToken) {
+  const job = { id, ownerHash: await sha256Hex(ownerToken), status: "done", outputs: { video: "final.mp4" } };
+  await env.JOBS.put(`job:${id}`, JSON.stringify(job));
+}
+
+test("worker: media route redirects for valid id and file (owner)", async () => {
   const worker = await loadWorker();
   const env = makeEnv();
+  const token = "owner-token-abc";
+  await seedJob(env, "20250101-000000-abcdef12", token);
   const req = new Request("https://example.com/media/20250101-000000-abcdef12/final.mp4", {
     method: "GET",
-    headers: { Origin: "https://kasso.eu.cc" },
+    headers: { Origin: "https://kasso.eu.cc", "X-Harrek-Owner": token },
   });
   const res = await call(worker, req, env);
   assert.equal(res.status, 302);
@@ -215,6 +227,7 @@ test("worker: status callback rejects wrong secret (constant-time path)", async 
 test("worker: status callback accepts correct secret", async () => {
   const worker = await loadWorker();
   const env = makeEnv();
+  await env.JOBS.put("job:abc", JSON.stringify({ id: "abc", status: "running" }));
   const req = new Request("https://example.com/api/jobs/abc/status", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Harrek-Secret": "topsecret" },
@@ -222,6 +235,18 @@ test("worker: status callback accepts correct secret", async () => {
   });
   const res = await call(worker, req, env);
   assert.equal(res.status, 200);
+});
+
+test("worker: status callback rejects unknown job", async () => {
+  const worker = await loadWorker();
+  const env = makeEnv();
+  const req = new Request("https://example.com/api/jobs/does-not-exist/status", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Harrek-Secret": "topsecret" },
+    body: JSON.stringify({ status: "done" }),
+  });
+  const res = await call(worker, req, env);
+  assert.equal(res.status, 404);
 });
 
 test("worker: wildcard origin is not reflected (old bad behaviour fails)", async () => {
@@ -234,4 +259,135 @@ test("worker: wildcard origin is not reflected (old bad behaviour fails)", async
   const res = await call(worker, req, env);
   assert.notEqual(res.headers.get("access-control-allow-origin"), "*");
   assert.equal(res.headers.get("access-control-allow-origin"), null);
+});
+
+
+// ---------- Phase 3.18.4 media authorization tests ----------
+
+test("media-auth: owner can access their own media (header)", async () => {
+  const worker = await loadWorker();
+  const env = makeEnv();
+  const token = "owner-1";
+  await seedJob(env, "20250101-000000-owner1", token);
+  const req = new Request("https://example.com/media/20250101-000000-owner1/poster.jpg", {
+    method: "GET", headers: { "X-Harrek-Owner": token },
+  });
+  const res = await call(worker, req, env);
+  assert.equal(res.status, 302);
+  assert.ok(res.headers.get("location").includes("poster.jpg"));
+});
+
+test("media-auth: query token is no longer accepted", async () => {
+  const worker = await loadWorker();
+  const env = makeEnv();
+  const token = "owner-q";
+  await seedJob(env, "20250101-000000-ownerq", token);
+  const req = new Request("https://example.com/media/20250101-000000-ownerq/final.mp4?owner=" + encodeURIComponent(token), {
+    method: "GET",
+  });
+  const res = await call(worker, req, env);
+  assert.equal(res.status, 404);
+});
+
+test("media-auth: owner can access their own media (header only)", async () => {
+  const worker = await loadWorker();
+  const env = makeEnv();
+  const token = "owner-h";
+  await seedJob(env, "20250101-000000-ownerh", token);
+  const req = new Request("https://example.com/media/20250101-000000-ownerh/final.mp4", {
+    method: "GET", headers: { "X-Harrek-Owner": token },
+  });
+  const res = await call(worker, req, env);
+  assert.equal(res.status, 302);
+});
+
+test("media-auth: different owner cannot access media", async () => {
+  const worker = await loadWorker();
+  const env = makeEnv();
+  await seedJob(env, "20250101-000000-owner2", "owner-A");
+  const req = new Request("https://example.com/media/20250101-000000-owner2/final.mp4", {
+    method: "GET", headers: { "X-Harrek-Owner": "owner-B" },
+  });
+  const res = await call(worker, req, env);
+  assert.equal(res.status, 404);
+  const text = await res.text();
+  assert.ok(!text.includes("ownerHash"), "no ownerHash leak");
+  assert.ok(!text.includes("owner-A"), "no owner token leak");
+});
+
+test("media-auth: missing token is rejected", async () => {
+  const worker = await loadWorker();
+  const env = makeEnv();
+  await seedJob(env, "20250101-000000-owner3", "owner-A");
+  const req = new Request("https://example.com/media/20250101-000000-owner3/final.mp4", { method: "GET" });
+  const res = await call(worker, req, env);
+  assert.equal(res.status, 404);
+});
+
+test("media-auth: invalid token is rejected", async () => {
+  const worker = await loadWorker();
+  const env = makeEnv();
+  await seedJob(env, "20250101-000000-owner4", "owner-A");
+  const req = new Request("https://example.com/media/20250101-000000-owner4/final.mp4", {
+    method: "GET", headers: { "X-Harrek-Owner": "not-the-token" },
+  });
+  const res = await call(worker, req, env);
+  assert.equal(res.status, 404);
+});
+
+test("media-auth: unknown job is rejected safely", async () => {
+  const worker = await loadWorker();
+  const env = makeEnv();
+  const req = new Request("https://example.com/media/20250101-000000-nope/final.mp4", {
+    method: "GET", headers: { "X-Harrek-Owner": "any" },
+  });
+  const res = await call(worker, req, env);
+  assert.equal(res.status, 404);
+});
+
+test("media-auth: invalid file name and path traversal rejected", async () => {
+  const worker = await loadWorker();
+  const env = makeEnv();
+  const token = "owner-t";
+  await seedJob(env, "20250101-000000-ownert", token);
+  const cases = [
+    "https://example.com/media/20250101-000000-ownert/evil.exe",
+    "https://example.com/media/a%2Fb/final.mp4",
+    "https://example.com/media/20250101-000000-ownert/../secret.txt",
+  ];
+  for (const u of cases) {
+    const req = new Request(u, { method: "GET", headers: { "X-Harrek-Owner": token } });
+    const res = await call(worker, req, env);
+    assert.equal(res.status, 404, u);
+  }
+});
+
+test("media-auth: no ownership info leaks (unknown vs forbidden identical)", async () => {
+  const worker = await loadWorker();
+  const env = makeEnv();
+  await seedJob(env, "20250101-000000-leak", "owner-A");
+  const r1 = await call(worker, new Request("https://example.com/media/20250101-000000-leak/final.mp4", { method: "GET", headers: { "X-Harrek-Owner": "wrong" } }), env);
+  const r2 = await call(worker, new Request("https://example.com/media/20250101-000000-doesnotexist/final.mp4", { method: "GET", headers: { "X-Harrek-Owner": "wrong" } }), env);
+  assert.equal(r1.status, 404);
+  assert.equal(r2.status, 404);
+  const t1 = await r1.text();
+  const t2 = await r2.text();
+  assert.equal(t1, t2, "responses should be indistinguishable");
+});
+
+test("worker: media route returns 404 for non-done job", async () => {
+  const worker = await loadWorker();
+  const env = makeEnv();
+  const token = "owner-status";
+  await seedJob(env, "20250101-000000-status1", token);
+  // mutate seeded job to running
+  const raw = await env.JOBS.get("job:20250101-000000-status1");
+  const job = JSON.parse(raw);
+  job.status = "running";
+  await env.JOBS.put("job:20250101-000000-status1", JSON.stringify(job));
+  const req = new Request("https://example.com/media/20250101-000000-status1/final.mp4", {
+    method: "GET", headers: { "X-Harrek-Owner": token },
+  });
+  const res = await call(worker, req, env);
+  assert.equal(res.status, 404);
 });

@@ -4,6 +4,7 @@
 // Release tagged `job-<id>` and (optionally) reports status to a callback URL.
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
 import { getConfig, ROOT, toolEnv, ensureFontConfig } from "../server/env.mjs";
 import { createJobRecord } from "../server/pipeline/job.mjs";
 import { processJob } from "../server/pipeline/job.mjs";
@@ -42,7 +43,10 @@ const attachments = (Array.isArray(input.attachments) ? input.attachments : []).
   return { ...a, localPath: localPath && fs.existsSync(localPath) ? localPath : null };
 });
 
+import { resolveMediaBackend } from "./media-backend.mjs";
+
 const RUNNER_TENANT_ID = "00000000-0000-0000-0000-000000000000";
+const MEDIA_BACKEND = resolveMediaBackend(input.mediaBackend || process.env.MEDIA_BACKEND);
 
 const job = createJobRecord({
   id: jobId,
@@ -67,6 +71,7 @@ const job = createJobRecord({
   referenceFile: null,
   attachments,
 });
+job.mediaBackend = MEDIA_BACKEND;
 
 fs.mkdirSync(JOBS_DIR, { recursive: true });
 saveJob(job);
@@ -174,12 +179,72 @@ async function uploadRelease() {
   return release;
 }
 
-let release = null;
-if (result.status === "done") {
-  release = await uploadRelease();
+function mediaMime(fileName) {
+  const name = String(fileName || "").toLowerCase();
+  if (name.endsWith(".mp4")) return "video/mp4";
+  if (name.endsWith(".jpg") || name.endsWith(".jpeg")) return "image/jpeg";
+  if (name.endsWith(".json")) return "application/json";
+  return "text/plain";
 }
 
-const owner = repo ? repo.split("/")[0] : "";
+async function sha256File(filePath) {
+  const hash = crypto.createHash("sha256");
+  const stream = fs.createReadStream(filePath);
+  for await (const chunk of stream) hash.update(chunk);
+  return hash.digest("hex");
+}
+
+async function uploadSupabaseMedia() {
+  const cbUrl = process.env.CALLBACK_URL;
+  const secret = process.env.CALLBACK_SECRET;
+  if (!cbUrl) throw new Error("CALLBACK_URL missing");
+  const jd = jobDir(job.id, job.tenantId);
+  const filesToUpload = Object.values(OUTPUT_FILES).filter((f) => fs.existsSync(path.join(jd, f)));
+  const authRes = await fetch(`${cbUrl}/api/jobs/${job.id}/media/authorize`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Harrek-Secret": secret || "" },
+    body: JSON.stringify({ files: filesToUpload }),
+  });
+  if (!authRes.ok) throw new Error(`authorize failed: ${authRes.status} ${await authRes.text()}`);
+  const authData = await authRes.json();
+  const authByFile = new Map((authData.files || []).map((item) => [item.name, item]));
+  const uploaded = [];
+  for (const f of filesToUpload) {
+    const auth = authByFile.get(f);
+    if (!auth || !auth.uploadUrl) throw new Error(`missing authorization for ${f}`);
+    const filePath = path.join(jd, f);
+    const stat = fs.statSync(filePath);
+    const mime = mediaMime(f);
+    const sha256 = await sha256File(filePath);
+    const uploadRes = await fetch(auth.uploadUrl, {
+      method: "PUT",
+      headers: { "Content-Type": mime, "Content-Length": String(stat.size) },
+      body: fs.createReadStream(filePath),
+      duplex: "half",
+    });
+    if (!uploadRes.ok) throw new Error(`upload ${f} failed: ${uploadRes.status} ${await uploadRes.text()}`);
+    uploaded.push({ name: f, size: stat.size, mime, sha256 });
+  }
+  return uploaded;
+}
+
+let release = null;
+let uploadManifest = null;
+if (result.status === "done") {
+  if (MEDIA_BACKEND === "supabase") {
+    try {
+      const uploaded = await uploadSupabaseMedia();
+      uploadManifest = { jobId: job.id, mediaBackend: "supabase", files: uploaded, completedAt: new Date().toISOString() };
+    } catch (err) {
+      result.status = "failed";
+      result.error = err.message || String(err);
+      saveJob(result);
+    }
+  } else {
+    release = await uploadRelease();
+  }
+}
+
 const resultUrl = (release && repo)
   ? `https://github.com/${repo}/releases/download/${tag}/final.mp4`
   : null;
@@ -190,6 +255,7 @@ await callback({
   job: result,
   resultUrl,
   tag,
+  manifest: uploadManifest,
 });
 
 // write a final summary file

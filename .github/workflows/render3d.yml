@@ -25,6 +25,11 @@ on:
         required: false
         default: "6"
         type: string
+      mediaBackend:
+        description: "Media backend (github or supabase)"
+        required: false
+        default: "github"
+        type: string
 
 permissions:
   contents: write
@@ -34,6 +39,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
+      MEDIA_BACKEND: ${{ inputs.mediaBackend }}
       IMAGE: ghcr.io/ghanom/harrek-cloud3d:latest
       MCP_BASE: http://127.0.0.1:21849
       MCP_TOKEN: test
@@ -57,6 +63,13 @@ jobs:
 
       - name: Install edge-tts
         run: pip install --quiet edge-tts
+
+      - name: Validate inputs
+        run: |
+          set -euo pipefail
+          node -e "const v=String(process.env.MEDIA_BACKEND||'github').trim().toLowerCase(); if(!['github','supabase'].includes(v)){console.error('invalid mediaBackend');process.exit(1);} console.log('mediaBackend='+v);"
+        env:
+          MEDIA_BACKEND: ${{ inputs.mediaBackend }}
 
       - name: Plan the scene from the brief
         run: |
@@ -216,6 +229,7 @@ jobs:
           PY
 
       - name: Publish release job-${{ inputs.jobId }}
+        if: ${{ inputs.mediaBackend != 'supabase' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
