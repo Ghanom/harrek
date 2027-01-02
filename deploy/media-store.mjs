@@ -146,7 +146,23 @@ export async function signMediaUpload(env, key) {
     const token = data && typeof data.token === "string" ? data.token.trim() : "";
     if (!token) return { ok: false, kind: "upstream", status: 502, uploadUrl: null };
     const signed = data.url && typeof data.url === "string" ? data.url.trim() : "";
-    const uploadPath = signed && signed.includes("/upload/sign/") ? signed : `/storage/v1/object/upload/sign/${MEDIA_BUCKET}/${encodedKey}`;
+    let uploadPath = signed && signed.includes("/upload/sign/") ? signed : `/storage/v1/object/upload/sign/${MEDIA_BUCKET}/${encodedKey}`;
+    // Supabase returns a path relative to the Storage base; make sure the
+    // /storage/v1 prefix is present when the project URL is used as base.
+    if (uploadPath.startsWith("/") && !uploadPath.startsWith("/storage/v1")) {
+      uploadPath = "/storage/v1" + uploadPath;
+    }
+    // Supabase may already embed the token in the signed URL. Avoid appending
+    // a duplicate token in that case.
+    const hasToken = /[?&]token=/.test(uploadPath);
+    if (hasToken) {
+      return {
+        ok: true,
+        kind: "ok",
+        status: 200,
+        uploadUrl: `${baseUrl}${uploadPath.startsWith("/") ? "" : "/"}${uploadPath}`,
+      };
+    }
     const sep = uploadPath.includes("?") ? "&" : "?";
     return {
       ok: true,
