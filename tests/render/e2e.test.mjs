@@ -39,7 +39,7 @@ test("end-to-end job produces a real final MP4", async () => {
   const result = await processJob(job);
   assert.equal(result.status, "done", result.error || "job not done");
 
-  const jd = path.join(ROOT, "data", "jobs", id);
+  const jd = path.join(ROOT, "data", "jobs", "default", id);
   const finalPath = path.join(jd, "final.mp4");
   assert.ok(fs.existsSync(finalPath) && fs.statSync(finalPath).size > 0, "final.mp4 missing/empty");
 

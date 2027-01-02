@@ -64,6 +64,7 @@ export function createJobRecord(input) {
   const now = new Date().toISOString();
   return {
     id: input.id,
+    tenantId: (input && input.tenantId) ? String(input.tenantId).trim() : "default",
     createdAt: now,
     updatedAt: now,
     status: "queued",
@@ -128,7 +129,7 @@ async function deliverArtifacts({ job, jd, options, storyboard, tts, log }) {
 export async function processJob(job) {
   const cfg = getConfig();
   const brand = loadBrand();
-  const jd = ensureJobDir(job.id);
+  const jd = ensureJobDir(job.id, job.tenantId);
   const log = logger(job, jd);
   job.status = "running";
   job.steps = makeSteps();
